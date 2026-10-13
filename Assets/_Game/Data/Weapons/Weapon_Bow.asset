@@ -1,0 +1,35 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: eb7813b32951cd64fac6565b273770c1, type: 3}
+  m_Name: Weapon_Bow
+  m_EditorClassIdentifier: Razef.Runtime::Razef.Stats.WeaponDefinition
+  id: bow
+  displayName: Panah
+  color: {r: 0.35, g: 0.75, b: 0.35, a: 1}
+  attackType: 3
+  damage: 12
+  attackCooldown: 0.3
+  range: 15
+  movePercent: 0.15
+  defense: -0.15
+  aoeRadius: 0
+  castDelay: 0
+  knockback: 0
+  projectileSpeed: 25
+  arcAngle: 0
+  pierceWidth: 0
+  spreadAngle: 30
+  isUnarmed: 0
+  buffs:
+  - {fileID: 11400000, guid: 72ab582849a76914eb9429025faa7ca2, type: 2}
+  - {fileID: 11400000, guid: 5821c782cc6bfb04386d784354b72c1c, type: 2}
+  - {fileID: 11400000, guid: db431d8bbf2b3204685807c1beb64514, type: 2}

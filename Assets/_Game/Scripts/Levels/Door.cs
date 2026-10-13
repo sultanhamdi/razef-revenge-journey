@@ -1,0 +1,67 @@
+using System;
+using UnityEngine;
+
+namespace Razef.Levels
+{
+    /// <summary>Exit door: the panel slides into the floor with Vector3.Lerp; walking through the open doorway into the
+    /// pass zone fires <see cref="PlayerPassed"/> once.</summary>
+    public class Door : MonoBehaviour
+    {
+        const float OpenDuration = 0.6f;
+
+        public Transform panel;
+        public Vector3 openOffset = new Vector3(0f, -3.2f, 0f);
+        public bool startOpen;
+        [Tooltip("Door-local box beyond the doorway that counts as 'passed through'.")]
+        public Bounds passZone = new Bounds(new Vector3(0f, 1f, 1.5f), new Vector3(3f, 2f, 1.5f));
+
+        Vector3 closedLocal;
+        float openAmount;
+        Transform player;
+        bool playerInZone;
+
+        public bool IsOpen { get; private set; }
+        public event Action PlayerPassed;
+
+        void Awake()
+        {
+            if (panel != null) closedLocal = panel.localPosition;
+            IsOpen = startOpen;
+            openAmount = startOpen ? 1f : 0f;
+            ApplyPanel();
+        }
+
+        public void Bind(Transform playerTransform) => player = playerTransform;
+
+        public void Open() => IsOpen = true;
+
+        public void Close() => IsOpen = false;
+
+        void Update()
+        {
+            float target = IsOpen ? 1f : 0f;
+            if (!Mathf.Approximately(openAmount, target))
+            {
+                openAmount = Mathf.MoveTowards(openAmount, target, Time.deltaTime / OpenDuration);
+                ApplyPanel();
+            }
+
+            if (player == null) return;
+            bool inZone = passZone.Contains(transform.InverseTransformPoint(player.position + Vector3.up));
+            if (inZone && !playerInZone && IsOpen && openAmount >= 0.99f) PlayerPassed?.Invoke();
+            playerInZone = inZone;
+        }
+
+        void ApplyPanel()
+        {
+            if (panel != null) panel.localPosition = Vector3.Lerp(closedLocal, closedLocal + openOffset, openAmount);
+        }
+
+        void OnDrawGizmosSelected()
+        {
+            Gizmos.matrix = transform.localToWorldMatrix;
+            Gizmos.color = new Color(0f, 1f, 0f, 0.3f);
+            Gizmos.DrawCube(passZone.center, passZone.size);
+        }
+    }
+}

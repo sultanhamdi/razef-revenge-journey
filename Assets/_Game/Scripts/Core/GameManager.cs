@@ -1,0 +1,206 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Razef.AI;
+using Razef.Combat;
+using Razef.Levels;
+using Razef.Player;
+using Razef.Progression;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+
+namespace Razef.Core
+{
+    /// <summary>Runs the loop (design doc §2): owns the player, the build and the <see cref="GameFlow"/>, and reacts to
+    /// phase changes by loading levels, healing, opening doors/altars and raising events for the UI.</summary>
+    [DefaultExecutionOrder(-50)]
+    public class GameManager : MonoBehaviour
+    {
+        public const string SafeRoomTitle = "Pilih Senjata Awal";
+        public const string MathGateTitle = "MathGate — Altar Grimoire";
+
+        public GameConfig config;
+        public LevelManager levelManager;
+        public CameraFollow cameraFollow;
+
+        readonly System.Random rng = new System.Random();
+        List<ChoiceOption> pendingOptions;
+        LevelRoot boundLevel;
+        EnemySquad boundSquad;
+
+        public GameFlow Flow { get; private set; }
+        public PlayerBuild Build { get; private set; }
+        public PlayerCombat Player { get; private set; }
+        public float PlayTime { get; private set; }
+        public int Kills { get; private set; }
+        public ChoiceRequest? PendingChoice { get; private set; }
+
+        public event Action<ChoiceRequest> ChoiceRequested;
+        public event Action<RunSummary> RunEnded;
+        public event Action<RunPhase> PhaseChanged;
+
+        void Awake()
+        {
+            Time.timeScale = 1f;
+            Player = Instantiate(config.playerPrefab).GetComponent<PlayerCombat>();
+            Build = new PlayerBuild(config.fists);
+            Player.Initialize(Build);
+            Player.Health.Died += OnPlayerDied;
+            if (cameraFollow != null) cameraFollow.target = Player.transform;
+
+            Flow = new GameFlow();
+            Flow.PhaseChanged += OnPhaseChanged;
+
+            if (config.uiPrefab != null)
+                Instantiate(config.uiPrefab).GetComponent<Razef.UI.GameUI>().Bind(this);
+        }
+
+        void Start() => Flow.Reset();
+
+        void Update()
+        {
+            if (!Flow.IsTerminal) PlayTime += Time.deltaTime;
+            // Works while paused too (timeScale 0) so the AI's state can be inspected mid-fight.
+            if (Player.Input.ToggleDebugPressed) Razef.DebugTools.AIDebugMode.Toggle();
+        }
+
+        /// <summary>Resolve "level cleared" only after every Update and coroutine of the frame has run, so a hit that
+        /// kills the player later in the same frame still means Game Over (not a heal or a Victory).</summary>
+        void LateUpdate()
+        {
+            if (Flow.ClearPending) Flow.CommitPendingClear(Player.Health.IsDead);
+        }
+
+        void OnDestroy()
+        {
+            if (Flow != null) Flow.PhaseChanged -= OnPhaseChanged;
+            if (Player != null) Player.Health.Died -= OnPlayerDied;
+            UnbindLevel();
+        }
+
+        void OnPhaseChanged(RunPhase from, RunPhase to)
+        {
+            switch (to)
+            {
+                case RunPhase.SafeRoom:
+                    if (from != RunPhase.Choosing) LoadLevel(0);
+                    break;
+                case RunPhase.Combat:
+                    LoadLevel(Flow.LevelIndex);
+                    break;
+                case RunPhase.Cleared:
+                    if (from == RunPhase.Combat) Player.Health.HealPercentOfMax(config.clearHealPercent);
+                    break;
+                case RunPhase.Choosing:
+                    RequestChoice();
+                    break;
+                case RunPhase.Victory:
+                case RunPhase.GameOver:
+                    RunEnded?.Invoke(BuildSummary());
+                    break;
+            }
+            RefreshDoorAndAltar();
+            PhaseChanged?.Invoke(to);
+        }
+
+        void LoadLevel(int index)
+        {
+            UnbindLevel();
+            levelManager.Load(config.levels[index], Player);
+            boundLevel = levelManager.Current;
+            boundSquad = levelManager.Squad;
+            boundLevel.exitDoor.PlayerPassed += OnDoorPassed;
+            boundLevel.altar.Interacted += OnAltarInteracted;
+            boundSquad.AllDead += OnAllEnemiesDead;
+            boundSquad.EnemyDied += OnEnemyDied;
+            if (cameraFollow != null) cameraFollow.SnapToTarget();
+        }
+
+        void UnbindLevel()
+        {
+            if (boundLevel != null)
+            {
+                boundLevel.exitDoor.PlayerPassed -= OnDoorPassed;
+                boundLevel.altar.Interacted -= OnAltarInteracted;
+            }
+            if (boundSquad != null)
+            {
+                boundSquad.AllDead -= OnAllEnemiesDead;
+                boundSquad.EnemyDied -= OnEnemyDied;
+            }
+            boundLevel = null;
+            boundSquad = null;
+        }
+
+        void RefreshDoorAndAltar()
+        {
+            if (boundLevel == null) return;
+            if (Flow.DoorShouldBeOpen) boundLevel.exitDoor.Open();
+            else boundLevel.exitDoor.Close();
+            boundLevel.altar.SetAvailable(Flow.AltarAvailable);
+        }
+
+        void RequestChoice()
+        {
+            bool safeRoom = Flow.LevelIndex == 0;
+            pendingOptions = safeRoom
+                ? ChoiceGenerator.ForSafeRoom(config.armedWeapons, rng)
+                : ChoiceGenerator.ForMathGate(Build, config.armedWeapons, rng);
+            var request = new ChoiceRequest
+            {
+                Title = safeRoom ? SafeRoomTitle : MathGateTitle,
+                Threat = safeRoom ? "" : ThreatEstimate.Format(config.levels[Flow.LevelIndex + 1]),
+                Options = pendingOptions,
+            };
+            PendingChoice = request;
+            if (ChoiceRequested != null) ChoiceRequested.Invoke(request);
+            else Debug.Log($"[GameManager] {request.Title} | {request.Threat} | {string.Join(" / ", pendingOptions.Select(o => o.DisplayName))}");
+        }
+
+        public void SubmitChoice(ChoiceOption option)
+        {
+            if (Flow.Phase != RunPhase.Choosing || pendingOptions == null || !pendingOptions.Contains(option)) return;
+            Build.Apply(option);
+            pendingOptions = null;
+            PendingChoice = null;
+            Flow.OnChoiceMade();
+        }
+
+        public void Restart()
+        {
+            Time.timeScale = 1f;
+            SceneManager.LoadScene(gameObject.scene.name);
+        }
+
+        public RunSummary BuildSummary() => new RunSummary
+        {
+            PlayTime = PlayTime,
+            Kills = Kills,
+            WeaponName = Build.Weapon.displayName,
+            BuffNames = Build.Buffs.Select(b => b.displayName).ToArray(),
+            Victory = Flow.Phase == RunPhase.Victory,
+            BareHandRun = Flow.Phase == RunPhase.Victory && !Build.EverArmed,
+        };
+
+        void OnDoorPassed() => Flow.OnDoorPassed();
+        void OnAltarInteracted() => Flow.OnAltarInteracted();
+        void OnAllEnemiesDead() => Flow.OnAllEnemiesDead();
+        void OnEnemyDied(EnemyBrain _) => Kills++;
+        void OnPlayerDied(Health _) => Flow.OnPlayerDied();
+
+        // ---- Scripted checks (Unity MCP) ----
+
+        public void DebugKillAllEnemies()
+        {
+            if (levelManager.Squad == null) return;
+            foreach (var brain in levelManager.Squad.Members.ToList())
+                brain.Health.ApplyDamage(new DamageInfo { Amount = 1e6f });
+            // Scripted checks may read the phase before the next LateUpdate runs.
+            if (Flow.ClearPending) Flow.CommitPendingClear(Player.Health.IsDead);
+        }
+
+        public void DebugInteractAltar() => Flow.OnAltarInteracted();
+
+        public void DebugPassDoor() => Flow.OnDoorPassed();
+    }
+}

@@ -1,0 +1,35 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: eb7813b32951cd64fac6565b273770c1, type: 3}
+  m_Name: Weapon_Hammer
+  m_EditorClassIdentifier: Razef.Runtime::Razef.Stats.WeaponDefinition
+  id: hammer
+  displayName: Palu
+  color: {r: 0.45, g: 0.45, b: 0.5, a: 1}
+  attackType: 2
+  damage: 30
+  attackCooldown: 1.5
+  range: 3.5
+  movePercent: -0.2
+  defense: 0.2
+  aoeRadius: 3.5
+  castDelay: 0
+  knockback: 8
+  projectileSpeed: 0
+  arcAngle: 0
+  pierceWidth: 0
+  spreadAngle: 0
+  isUnarmed: 0
+  buffs:
+  - {fileID: 11400000, guid: 074a6ac6ab04cb742ab32efc1ac20292, type: 2}
+  - {fileID: 11400000, guid: b85e29adbffc26a48b9de06676211741, type: 2}
+  - {fileID: 11400000, guid: e9628dbe965028b47a5db512eaec984b, type: 2}

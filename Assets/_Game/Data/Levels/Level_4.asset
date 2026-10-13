@@ -1,0 +1,24 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ddda0469e89713b4e9795b0d346b0948, type: 3}
+  m_Name: Level_4
+  m_EditorClassIdentifier: Razef.Runtime::Razef.Levels.LevelDefinition
+  levelNumber: 4
+  displayName: The Ambush
+  prefab: {fileID: 776753214628367098, guid: f8bc6ab9ff455ab45bb891afe69ea8d8, type: 3}
+  enemies:
+  - enemy: {fileID: 11400000, guid: 099e0f45cd3e1b742b39a8ac73b728f1, type: 2}
+    count: 2
+  - enemy: {fileID: 11400000, guid: ede31f30a5ece2641ba4a510c1b64a23, type: 2}
+    count: 1
+  - enemy: {fileID: 11400000, guid: 6b5fdb63af94f634ba8c82cd9656f544, type: 2}
+    count: 2

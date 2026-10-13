@@ -1,0 +1,132 @@
+using System;
+using System.Collections.Generic;
+using Razef.Core;
+using Razef.Stats;
+using UnityEngine;
+
+namespace Razef.Combat
+{
+    public struct AttackRequest
+    {
+        public ComputedStats Stats;
+        /// <summary>Attacker's feet position; projectiles spawn at chest height in front of it.</summary>
+        public Vector3 Origin;
+        public Vector3 Direction;
+        public GameObject Instigator;
+        public Team Team;
+        public Projectile ProjectilePrefab;
+        public Action<float> OnDamageDealt;
+    }
+
+    /// <summary>Performs one attack of any weapon type (design doc §4).</summary>
+    public static class WeaponAttackExecutor
+    {
+        /// <summary>Melee shapes are measured to the target's centre; this pads them by roughly a body radius.</summary>
+        public const float BodyAllowance = 0.4f;
+        public const float ProjectileHeight = 1.2f;
+
+        public static void Execute(in AttackRequest r)
+        {
+            var s = r.Stats;
+            Vector3 dir = r.Direction;
+            dir.y = 0f;
+            dir = dir.sqrMagnitude > 1e-6f ? dir.normalized : Vector3.forward;
+            int mask = Layers.Mask(r.Team == Team.Player ? Layers.Enemy : Layers.Player);
+
+            switch (s.AttackType)
+            {
+                case AttackType.MeleeArc:
+                {
+                    float reach = s.Range + BodyAllowance;
+                    foreach (var h in Targets(r.Origin, reach, mask, r.Team))
+                        if (HitMath.IsInArc(r.Origin, dir, h.transform.position, reach, s.ArcAngle))
+                            Hit(h, r, s.Damage, s.Knockback, dir);
+                    break;
+                }
+                case AttackType.Pierce:
+                {
+                    float length = s.Range + BodyAllowance;
+                    float width = s.PierceWidth + BodyAllowance * 2f;
+                    Vector3 mid = r.Origin + dir * (length * 0.5f);
+                    foreach (var h in Targets(mid, length * 0.5f + width, mask, r.Team))
+                        if (HitMath.IsInPierceLine(r.Origin, dir, h.transform.position, length, width))
+                            Hit(h, r, s.Damage, s.Knockback, dir);
+                    break;
+                }
+                case AttackType.Radial:
+                {
+                    foreach (var h in Targets(r.Origin, s.AoERadius + BodyAllowance, mask, r.Team))
+                        Hit(h, r, s.Damage, s.Knockback, h.transform.position - r.Origin);
+                    break;
+                }
+                case AttackType.Projectile:
+                {
+                    int count = Mathf.Max(1, s.ProjectileCount);
+                    float spread = count > 1 ? s.SpreadAngle : 0f;
+                    for (int i = 0; i < count; i++)
+                    {
+                        float angle = count > 1 ? -spread * 0.5f + spread * i / (count - 1) : 0f;
+                        Fire(r, Quaternion.Euler(0f, angle, 0f) * dir, 0f);
+                    }
+                    break;
+                }
+                case AttackType.MagicProjectile:
+                    Fire(r, dir, s.AoERadius);
+                    break;
+            }
+        }
+
+        static void Fire(in AttackRequest r, Vector3 dir, float explosionRadius)
+        {
+            if (r.ProjectilePrefab == null) return;
+            var s = r.Stats;
+            var p = UnityEngine.Object.Instantiate(r.ProjectilePrefab);
+            p.Launch(r.Origin + Vector3.up * ProjectileHeight + dir * 0.7f, dir, new ProjectileSpec
+            {
+                Team = r.Team,
+                Damage = s.Damage,
+                Speed = s.ProjectileSpeed,
+                MaxDistance = s.Range,
+                ExplosionRadius = explosionRadius,
+                HomingAngle = s.HomingAngle,
+                Knockback = s.Knockback,
+                Instigator = r.Instigator,
+                OnDamageDealt = r.OnDamageDealt,
+            });
+        }
+
+        static List<Health> Targets(Vector3 center, float radius, int mask, Team attacker)
+        {
+            var result = new List<Health>();
+            foreach (var c in Physics.OverlapSphere(center, radius, mask, QueryTriggerInteraction.Ignore))
+            {
+                var h = c.GetComponentInParent<Health>();
+                if (h != null && !h.IsDead && h.team != attacker && !result.Contains(h)) result.Add(h);
+            }
+            return result;
+        }
+
+        /// <summary>Walls and cover block melee and blast damage (chest to chest), so hiding behind cover works.</summary>
+        public static bool HasClearLine(Vector3 fromFeet, Vector3 toFeet)
+        {
+            Vector3 from = fromFeet + Vector3.up * ProjectileHeight;
+            Vector3 to = toFeet + Vector3.up * 1f;
+            return !Physics.Linecast(from, to, Layers.Mask(Layers.Obstacle), QueryTriggerInteraction.Ignore);
+        }
+
+        static void Hit(Health target, in AttackRequest r, float damage, float knockback, Vector3 pushDirection)
+        {
+            if (!HasClearLine(r.Origin, target.transform.position)) return;
+            float dealt = target.ApplyDamage(new DamageInfo
+            {
+                Amount = damage,
+                SourcePosition = r.Origin,
+                Instigator = r.Instigator,
+                Knockback = knockback,
+            });
+            if (dealt > 0f) r.OnDamageDealt?.Invoke(dealt);
+            if (knockback > 0f && target.TryGetComponent<IKnockbackReceiver>(out var receiver))
+                receiver.ApplyKnockback(pushDirection, knockback);
+        }
+    }
+}

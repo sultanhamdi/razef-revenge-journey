@@ -1,0 +1,35 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: eb7813b32951cd64fac6565b273770c1, type: 3}
+  m_Name: Weapon_Staff
+  m_EditorClassIdentifier: Razef.Runtime::Razef.Stats.WeaponDefinition
+  id: staff
+  displayName: Tongkat Sihir
+  color: {r: 0.6, g: 0.4, b: 0.95, a: 1}
+  attackType: 4
+  damage: 25
+  attackCooldown: 1
+  range: 12
+  movePercent: 0
+  defense: 0
+  aoeRadius: 2.5
+  castDelay: 0.2
+  knockback: 0
+  projectileSpeed: 15
+  arcAngle: 0
+  pierceWidth: 0
+  spreadAngle: 0
+  isUnarmed: 0
+  buffs:
+  - {fileID: 11400000, guid: e28abe40688dd184997de8e9b46d72b0, type: 2}
+  - {fileID: 11400000, guid: b2c085beb4bcf0f499460906e5a027b7, type: 2}
+  - {fileID: 11400000, guid: 8d83a19587d09fa4ba77d6c0c7bc21e2, type: 2}

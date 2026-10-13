@@ -1,0 +1,62 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8317ad9d92bbf47418f54e352c7b8ea1, type: 3}
+  m_Name: Enemy_Shooter
+  m_EditorClassIdentifier: Razef.Runtime::Razef.AI.EnemyDefinition
+  id: shooter
+  displayName: Shooter
+  archetype: 1
+  isElite: 0
+  maxHP: 40
+  damage: 10
+  moveSpeed: 4
+  attackRange: 12
+  fovAngle: 90
+  viewDistance: 18
+  attackCooldown: 1.2
+  windup: 0
+  projectileSpeed: 12
+  scale: 1
+  color: {r: 0.95, g: 0.85, b: 0.2, a: 1}
+  tuning:
+    hysteresis: 0.1
+    memoryDuration: 8
+    squadShareWindow: 0.5
+    patrolScore: 0.15
+    searchScore: 0.5
+    chaseBase: 0.4
+    chaseAggressionWeight: 0.4
+    attackScore: 0.9
+    holdAggressionThreshold: 0.5
+    holdExtraDistance: 0.5
+    lowDefPivot: 0.1
+    lowDefRange: 0.6
+    lowDefMaxBonus: 0.5
+    highDmgPivot: 15
+    highDmgRange: 30
+    highDmgMaxPenalty: 0.3
+    shootScore: 0.7
+    coverMeleeScore: 0.85
+    coverMeleeDistance: 8
+    coverLowHpThreshold: 0.5
+    coverSafeDuration: 2.5
+    peekDuration: 2
+    coverFatigueMultiplier: 0.5
+    fleeScore: 0.95
+    fleeDistance: 4
+    flankScore: 0.6
+    backstabScore: 0.95
+    backstabMinAngle: 90
+    flankRadius: 3.5
+    flankAngle: 135
+    backstabMultiplier: 1.5
+  prefab: {fileID: 2079633928913792821, guid: d7b7b3e50130e514eb7c09568929c4f4, type: 3}

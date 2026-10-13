@@ -1,0 +1,31 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 303495aaa6b6fca4595b9a4e50ca6ac3, type: 3}
+  m_Name: GameConfig
+  m_EditorClassIdentifier: Razef.Runtime::Razef.Core.GameConfig
+  levels:
+  - {fileID: 11400000, guid: d7a27b4d3d13b5c44a47ca8d076b381c, type: 2}
+  - {fileID: 11400000, guid: 7fbd1ab78d9afa64f81bb979a62ac075, type: 2}
+  - {fileID: 11400000, guid: 6c124e8cae205c744bb41106681bb3ea, type: 2}
+  - {fileID: 11400000, guid: 4d9c6c18cc875384095a82a495d97247, type: 2}
+  - {fileID: 11400000, guid: 9a842e806fc5c0244a87135847733619, type: 2}
+  - {fileID: 11400000, guid: 35206fcff08a44b42a47d2a16ef022b1, type: 2}
+  fists: {fileID: 11400000, guid: 8dddab39cb71d984d8b3739a1d9884a3, type: 2}
+  armedWeapons:
+  - {fileID: 11400000, guid: 3c9fd9abd19fa6e40b2b5e82217a35ee, type: 2}
+  - {fileID: 11400000, guid: eea7d683fa711fb4eac9d74465e22ea5, type: 2}
+  - {fileID: 11400000, guid: a19c5dba2b7123e44a7af5f38a644f94, type: 2}
+  - {fileID: 11400000, guid: d164149652436f64c96ac5c5c80c956e, type: 2}
+  - {fileID: 11400000, guid: 36b32cab284dcc348bcf4eec7f09ebb3, type: 2}
+  playerPrefab: {fileID: 944404843758210358, guid: a00a06692f40e7c4e8a5e0ed7f176f53, type: 3}
+  uiPrefab: {fileID: 4003706504947112687, guid: 578a7d8cf92be6e4985515fb4747fda0, type: 3}
+  clearHealPercent: 0.3
