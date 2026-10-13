@@ -1,0 +1,368 @@
+# Razef's Revenge Journey — Dokumen Desain Prototype
+
+Dokumen ini mencatat **semua keputusan desain dan detail implementasi** prototype. Sumber utamanya adalah [GDD](../game_design_document_isaac_s_equation.md). Judul di GDD ("Isaac's Equation: Dungeon Gate") hanya judul sementara. Semua yang **tidak ada di GDD** dan diputuskan saat diskusi ditandai **[Asumsi]**.
+
+- **Status:** prototype selesai — full loop bisa dimainkan di `Assets/_Game/Scenes/Game.unity` (lihat §14 Cara main & debug, §15 Cara build & tes)
+- **Engine:** Unity 6000.6.0f1, URP, Input System baru
+- **Target:** PC (Windows) dan WebGL
+- **Scope prototype:** full loop (Safe Room + 5 level, 5 senjata + tangan kosong, 15 buff, 3 tipe musuh, MathGate, AI Debug Mode). Grafiknya **greybox** (bentuk dasar Unity) tanpa aset.
+
+---
+
+## 1. Kontrol & Kamera
+
+| Input | Aksi |
+|---|---|
+| WASD | Bergerak |
+| Mouse | Membidik (player selalu menghadap ke kursor di lantai) |
+| Klik kiri | Menyerang |
+| Space | **Dodge/dash** [Asumsi] |
+| E | Interaksi dengan Altar |
+| 1–4 / klik | Memilih kartu di panel MathGate |
+| F1 | Toggle AI Debug Mode |
+| Esc | Pause menu |
+
+- **Dodge** [Asumsi]: dash sejauh 4 unit dalam 0,2 detik. Player kebal selama dash (i-frame). Cooldown 1 detik. Jarak dash tidak dipengaruhi Move Speed.
+- **Kamera**: top-down miring sekitar 55°, mengikuti player dengan smoothing (script sendiri, tanpa Cinemachine).
+
+---
+
+## 2. Alur Game
+
+```
+Safe Room ──(pintu, boleh tanpa memilih senjata)──► Level 1 ──► MathGate ──► Level 2 ──► … ──► Level 5 ──► Victory
+                                                     ▲ HP 0 di mana saja ──► Game Over
+```
+
+1. **Safe Room**: Altar menawarkan **3 senjata acak** dari 5. Player menekan E untuk memilih. **Pintu sudah terbuka sejak awal**, jadi player boleh langsung masuk ke Level 1 tanpa memilih dan bermain dengan **Tinju**.
+2. **Masuk level**: prefab level dimuat, player dipindah ke titik spawn, NavMesh di-bake, musuh dimunculkan, dan **pintu terkunci**.
+3. **Semua musuh mati**: player **di-heal 30% dari Max HP** [Asumsi] (tidak melebihi Max HP), dan **Altar Grimoire** muncul di tengah ruangan.
+4. **E di Altar**: game di-pause (`Time.timeScale = 0`) dan panel MathGate tampil. Pilihan player permanen. Setelah memilih, pintu terbuka.
+5. **Masuk pintu**: lanjut ke level berikutnya (kembali ke langkah 2).
+6. **Level 5 selesai**: Victory. Tidak ada MathGate setelah Level 5.
+7. **HP 0**: Game Over.
+
+HP **terbawa** antar level. Pemulihan HP hanya dari heal 30% per level dan Lifesteal.
+
+---
+
+## 3. Player & Sistem Stat
+
+**Stat dasar** (GDD): HP 100, Damage 10, Move Speed 5,0, Defense 0%.
+
+### 3.1 Aturan perhitungan
+- **Damage final** = Dmg senjata yang dipegang. **Base Damage 10 adalah damage Tinju** (tangan kosong).
+- **Multiplier** (×0,7, ×2,5, …) dikalikan berurutan, termasuk kalau buff yang sama diambil dua kali (Heavy Blade dua kali = Damage ×1,7×1,7).
+- **Defense** dijumlahkan dalam **poin persen** [Asumsi], lalu dibatasi antara **−100% dan 75%**. Contoh: Pedang +10%, lalu Dual Wield −40%, hasilnya −30%.
+- **Damage yang diterima** = damage × (1 − Defense). Defense negatif berarti menerima damage lebih besar (Defense −30% → damage ×1,3).
+- **Move Speed** = 5,0 × (1 + modifier Move senjata) × multiplier buff.
+- **Attack Speed** di GDD adalah *jeda antar serangan* (detik). Jadi ×0,5 = dua kali lebih cepat, ×1,6 = lebih lambat.
+- Kalau **Max HP turun** (Bloodthirsty), HP saat ini dipotong supaya tidak melebihi Max HP baru.
+- **Lifesteal** = persentase damage yang diberikan dikembalikan sebagai HP. Nilainya dijumlahkan kalau diambil berkali-kali.
+
+### 3.2 Tangan kosong (Tinju) [Asumsi, ide tim]
+
+| | Range | Jeda | Move | Def | Dmg |
+|---|---|---|---|---|---|
+| Tinju | 1,5 (busur 90°) | 0,4 s | +0% | +0% | 10 |
+
+- Tinju tidak punya buff.
+- Selama tangan kosong, MathGate menawarkan **4 senjata acak** ditambah tombol **"Tetap Tangan Kosong"**.
+- Setelah memegang senjata, player tidak bisa kembali ke tangan kosong.
+- Kalau player menang tanpa pernah memegang senjata, layar Victory menampilkan **"Razef Bare-Hand Run!"**.
+
+---
+
+## 4. Senjata
+
+| Senjata | Range | Jeda | Move | Def | Dmg | Cara menyerang |
+|---|---|---|---|---|---|---|
+| **Pedang** | 2,5 | 0,5 s | +0% | +10% | 15 | Mengenai semua musuh dalam busur 90° di depan |
+| **Panah** | 15,0 | 0,3 s | +15% | −15% | 12 | Proyektil (kecepatan 25 [Asumsi]), hilang setelah menempuh jarak Range |
+| **Tombak** | 4,5 | 0,8 s | −5% | +0% | 18 | Menembus semua musuh dalam satu garis (lebar 1 unit [Asumsi]) |
+| **Palu** | 3,5 (360°) | 1,5 s | −20% | +20% | 30 | Mengenai semua musuh di sekeliling, dengan knockback (gaya 8 [Asumsi]) |
+| **Tongkat** | 12,0 | 1,0 s | +0% | +0% | 25 | Jeda cast 0,2 s, lalu proyektil (kecepatan 15 [Asumsi]) yang meledak dengan radius 2,5 [Asumsi] |
+
+Range Palu adalah radius area 360°. Radius ini yang diperbesar oleh buff Earthquake.
+
+---
+
+## 5. MathGate
+
+### 5.1 Isi pilihan
+| Situasi | Opsi yang ditawarkan |
+|---|---|
+| Safe Room | 3 senjata acak dari 5 + tombol "Tetap Tangan Kosong" (membuka Altar tidak lagi memaksa player mengambil senjata) |
+| MathGate, memegang senjata | **2 senjata lain** (acak, bukan senjata saat ini) + **2 buff** acak milik senjata saat ini |
+| MathGate, tangan kosong | 4 senjata acak + tombol "Tetap Tangan Kosong" |
+
+- **Ganti senjata = semua buff senjata lama hilang** [Asumsi]. Senjata baru mulai dari stat dasarnya.
+- Buff yang **berupa efek khusus** (Spread Shot, Homing Missile, Lightweight Alloy) **tidak ditawarkan lagi** kalau sudah dimiliki, karena mengambilnya lagi hanya menambah penalti. Buff berbasis angka boleh muncul dan ditumpuk lagi. Setiap senjata hanya punya maksimal 1 buff efek khusus, jadi selalu tersisa minimal 2 buff untuk ditawarkan.
+
+### 5.2 Daftar buff (GDD §3.2)
+
+| Senjata | Buff | Keuntungan | Trade-off |
+|---|---|---|---|
+| Pedang | Bloodthirsty | Lifesteal +5% | Max HP ×0,7 |
+| Pedang | Dual Wield | Jeda serangan ×0,5 | Defense −40 poin |
+| Pedang | Heavy Blade | Damage ×1,7 | Move ×0,75 |
+| Panah | Spread Shot | 3 proyektil (sebaran 30° [Asumsi]) | Range ×0,5 |
+| Panah | Sniper String | Damage ×2,5 | Jeda serangan ×1,6 |
+| Panah | Agility Draw | Move ×1,3 | Damage ×0,7 |
+| Tombak | Phalanx Stance | Defense +60 poin | Move ×0,6 |
+| Tombak | Long Reach | Range ×1,75 | Jeda serangan ×1,3 |
+| Tombak | Lightning Thrust | Jeda serangan ×0,3 | Damage ×0,6 |
+| Palu | Earthquake | Radius AoE ×2,0 | Damage ×0,6 |
+| Palu | Berserker Smash | Damage ×2,2 | Defense −50 poin |
+| Palu | Lightweight Alloy | Penalti Move −20% Palu dihapus (Move kembali normal) [Interpretasi "+1.0 (Normal)"] | Knockback = 0 |
+| Tongkat | Overcharge | Damage ×2,0 | Jeda cast +1,0 s |
+| Tongkat | Mana Shield | Defense +50 poin | Range ×0,6 |
+| Tongkat | Homing Missile | Proyektil mengejar target dalam sudut 45° | Damage ×0,6 |
+
+### 5.3 Threat Estimation
+Panel menampilkan komposisi musuh level berikutnya **persis** sesuai tabel level. Formatnya mengikuti GDD §7.1, ditambah rincian per tipe:
+`Threat Level: 4 Melee, 1 Ranged (2 Vanguard, 2 Flanker, 1 Shooter)`
+Vanguard dan Flanker dihitung sebagai Melee, Shooter sebagai Ranged.
+
+### 5.4 Tampilan kartu
+Setiap kartu menampilkan nama, jenis (Senjata Baru / Buff), dan **preview angka sebelum → sesudah** untuk setiap stat yang berubah, misalnya `Damage 18 → 30,6 · Move 4,75 → 3,56`. Bagian trade-off ditulis **merah**.
+
+---
+
+## 6. Level
+
+Semua level berada di **satu scene `Game`**. Setiap level adalah **prefab terpisah** yang dimuat dan dibongkar oleh `LevelManager`, lalu NavMesh di-bake saat runtime.
+
+| Level | Rintangan (GDD) | Musuh |
+|---|---|---|
+| Safe Room | Kosong, ada Altar senjata | — |
+| 1 — The Basics | Sedikit, ruangan relatif terbuka | 3 Vanguard |
+| 2 — Introduction to Ranged | Beberapa pilar di tengah | 2 Vanguard, 1 Shooter |
+| 3 — Tactical Cover | Banyak dinding sekat | 1 Vanguard, 3 Shooter |
+| 4 — The Ambush | Labirin simetris sederhana | 2 Vanguard, 1 Shooter, 2 Flanker |
+| 5 — The Final Swarm | Penuh lorong dan pilar | 2 Vanguard **Elite**, 2 Shooter, 1 Flanker |
+
+- Maksimal 5 musuh per level (dijaga oleh unit test).
+- Ukuran ruangan sekitar 26 × 20 unit [Asumsi]. Player masuk dari sisi selatan, pintu keluar ada di sisi utara.
+- Setiap prefab level berisi: titik spawn player, titik spawn musuh, **CoverPoint** (dekat rintangan, untuk Shooter), titik Altar, pintu, dan rute patrol.
+
+---
+
+## 7. Musuh
+
+### 7.1 Stat [Asumsi, angka awal untuk balancing]
+
+| Musuh | HP | Damage | Speed | Range serang | FOV | Jarak pandang | Jeda serang | Ancang-ancang |
+|---|---|---|---|---|---|---|---|---|
+| Vanguard | 60 | 15 (melee) | 3,5 | 2 | 110° | 12 | 1,5 s | 0,4 s |
+| Vanguard Elite (Lv 5) | 120 | 20 (melee) | 3,5 | 2 | 110° | 12 | 1,5 s | 0,4 s |
+| Shooter | 40 | 10 (proyektil, kecepatan 12) | 4 | 12 | 90° | 18 | 1,2 s | — |
+| Flanker | 30 | 12 (melee cepat) | 6 | 1,5 | 140° | 12 | 1,0 s | 0,2 s |
+
+- Semua angka disimpan di ScriptableObject `Data/Enemies/*`, jadi bisa diubah dari Inspector.
+- Selama ancang-ancang, musuh **berkedip putih**, sehingga serangannya bisa dibaca dan di-dodge.
+
+### 7.2 Modul AI (sama untuk semua tipe)
+
+| Modul | Tugas |
+|---|---|
+| **Perception** | Cone FOV dan `Physics.Raycast` dari mata musuh ke player untuk Line of Sight. Dinding, pilar, dan cover menghalangi pandangan. Musuh yang terkena serangan langsung sadar dan menoleh ke player. |
+| **Memory** | Menyimpan `LastKnownPosition` dan waktu terakhir melihat player. Kalau Line of Sight putus, musuh masuk state **Search** menuju posisi itu. Setelah 8 detik tanpa melihat player, musuh lupa dan kembali **Patrol**. |
+| **Motor** | Pembungkus `NavMeshAgent` (gerak, berhenti, mencari titik NavMesh terdekat). |
+| **UtilityBrain** | Setiap 0,2 detik menghitung skor 0–1 untuk setiap aksi, lalu memilih skor tertinggi. Aksi yang sedang aktif mendapat **bonus +0,1 (histeresis)** supaya state tidak berganti-ganti terus. |
+| **FSM** | Setiap aksi adalah state (`Enter`, `Tick`, `Exit`). State yang aktif ditampilkan di Debug Mode. |
+
+**"Sadar akan player"** artinya musuh sedang punya Line of Sight sendiri, **atau** menerima laporan posisi player dari `EnemySquad` dalam 0,5 detik terakhir. Selain itu, musuh hanya punya "ingatan" (`LastKnownPosition`), yang memicu Search.
+
+**Snapshot player** yang dibaca semua musuh: Defense, HP%, Damage, melee/ranged, Range, dan sisa cooldown serangan. Karena itu setiap pilihan di MathGate langsung mengubah perilaku musuh.
+
+### 7.3 Skor utility per tipe
+
+Bentuk rumus di bawah ini tetap. Konstantanya bisa disetel di data musuh.
+
+**Vanguard** (Patrol, Chase, Attack, Search)
+- `Aggression = 0,5 + bonusDefenseRendah − penaltiDamageTinggi`
+  - `bonusDefenseRendah = clamp01((0,1 − DefPlayer) / 0,6) × 0,5` → Def +10% bonusnya 0, Def −50% bonusnya +0,5
+  - `penaltiDamageTinggi = clamp01((DmgPlayer − 15) / 30) × 0,3`
+- `Patrol = 0,15`
+- `Search = 0,5` kalau punya ingatan (sendiri atau dari laporan squad) tapi tidak melihat player. Berlaku sama untuk ketiga tipe musuh.
+- `Chase = 0,4 + 0,4 × Aggression` kalau sadar akan player
+- `Attack = 0,9` kalau dalam range, punya Line of Sight, dan memegang token serangan
+- **Jarak aman** (hanya berlaku kalau senjata player **melee**; melawan Panah atau Tongkat, Vanguard selalu mendekat karena menahan diri di jarak 12+ tidak masuk akal):
+  - Kalau `Aggression < 0,5`, Chase berhenti di jarak *Range player + 0,5* dan baru maju saat serangan player sedang cooldown. Debug menampilkannya sebagai `CHASE (HOLD)`.
+  - Kalau Aggression tinggi (misalnya player memakai Berserker Smash), jarak aman diabaikan dan Vanguard langsung menyerbu.
+  - Contoh angka: Palu biasa → 0,35 (HOLD); Palu + Berserker Smash → 0,53 (menyerbu); Pedang biasa → 0,50 (menyerbu); Pedang + Heavy Blade → 0,40 (HOLD).
+  - *Catatan:* semula batasnya 0,6, tapi dengan angka itu Palu + Berserker Smash tetap HOLD, padahal GDD memakai Berserker Smash sebagai contoh "mengabaikan jarak aman". Karena itu batasnya diturunkan ke 0,5.
+
+**Shooter** (Patrol, Shoot, Take Cover, Flee, Search)
+- `Shoot = 0,7 × (0,5 + 0,5 × HP%Sendiri)` kalau punya Line of Sight dan jarak ≤ 12. Jarak idealnya 8–12.
+- `TakeCover = max(HPRendah, MeleeMendekat)` kalau ada cover yang valid:
+  - `HPRendah = 1 − HP%Sendiri` (hanya berlaku saat HP < 50%)
+  - `MeleeMendekat = 0,85` kalau player memakai senjata melee, jarak < 8, dan player sedang mendekat
+  - Setelah sekitar 2,5 detik aman di cover, skor ini turun, sehingga Shooter "mengintip" keluar untuk menembak lagi.
+- `Flee = 0,95` kalau player lebih dekat dari 4. Shooter mundur 6 unit lewat NavMesh **sambil tetap menghadap player** (kiting), supaya Line of Sight tidak putus dan ia bisa langsung menembak lagi setelah aman. Saat Shoot dan player lebih dekat dari 8, Shooter juga mundur ke jarak ±10.
+  - Kalau terpojok (semua arah kabur di luar NavMesh), Flee diblokir selama 1,5 detik. Shooter lalu menembak dari tempatnya, bukan diam membeku.
+- Peek (mengintip): setelah 2,5 detik di cover, skor Take Cover dikali 0,5 sampai 2 detik setelah keluar dari cover. Shooter keluar mencari Line of Sight, menembak, lalu kembali ke cover.
+- **Pemilihan cover:** dari semua CoverPoint, ambil yang **raycast dari player ke titik itu terhalang**, belum dipesan Shooter lain, dan jalur NavMesh-nya paling pendek.
+
+**Flanker** (Flank Position, Backstab, Patrol, Search)
+- `FlankPosition = 0,6` kalau sadar akan player. Targetnya adalah titik NavMesh di radius 3–4 dari player, di sudut 90–180° dari arah hadap player (samping/belakang). Titik ini dihitung ulang setiap 0,5 detik, jadi Flanker tidak pernah mendekat lurus.
+- `Backstab = 0,95` kalau jarak ≤ 1,5, berada di samping/belakang player (≥ 90° dari arah hadap), dan cooldown siap. Damage-nya **×1,5** [Asumsi]. Setelah menyerang, Flanker mundur ke sudut flank baru (*hit-and-run*).
+- Begitu sudah berada di belakang player dan serangannya siap, Flanker mendekat sampai jarak 1 unit dari belakang. Tanpa langkah ini ia hanya berdiri di cincin flank (3,5) dan tidak pernah masuk jarak backstab 1,5.
+- Kalau titik flank tidak ada di NavMesh, Flanker mencoba sudut 90°, lalu radius 2,5, lalu titik 2 unit di sisinya. Kalau semua gagal, ia berhenti dan mencoba lagi setiap 0,5 detik, karena posisi player berubah dan biasanya titik baru segera ditemukan.
+
+### 7.4 Koordinasi kelompok (`EnemySquad`, satu per level)
+- **Berbagi info:** kalau satu musuh melihat player, `LastKnownPosition` dibagikan ke semua musuh.
+- **Slot flank:** Flanker diberi sisi yang berbeda (kiri/kanan) supaya player terjepit.
+- **Token serangan:** maksimal **2 musuh melee** (Vanguard + Flanker) menyerang bersamaan. Sisanya **mengepung di cincin berjarak 3** dari player. Yang memegang token mendekat sampai 60% dari range serangnya.
+- **Reservasi cover:** dua Shooter tidak memakai cover yang sama.
+- Kalau player mati, semua musuh berhenti "sadar" dan kembali patroli.
+
+---
+
+## 8. UI
+
+- **HUD:** bar HP merah (HP saat ini / Max HP), nama dan warna senjata, daftar buff aktif, indikator cooldown dodge, "Level N/5", dan jumlah musuh tersisa.
+- **Panel pilihan** (dipakai bersama oleh Safe Room dan MathGate): lihat §5.
+- **Layar akhir** (Victory / Game Over): waktu main, jumlah kill, build akhir (senjata + buff), dan tombol Restart. Banner Bare-Hand Run muncul kalau syaratnya terpenuhi.
+- **Pause menu** (Esc): Lanjut, Ulang, Keluar. Tombol Keluar disembunyikan di WebGL.
+- **Satu pengatur pause (ModalStack):** pause menu, panel pilihan, dan layar akhir membuka dan menutup lewat satu tempat, dan game baru berjalan lagi setelah **semua** modal tertutup. Selama game di-pause, Altar mengabaikan tombol E, dan tombol 1–4 hanya bekerja kalau panel pilihan ada di paling atas.
+- Dibuat dengan uGUI dan TextMeshPro. Tekstur perkamen menyusul saat fase aset.
+
+---
+
+## 9. AI Debug Mode (F1)
+
+Visualisasi digambar dengan **LineRenderer**, supaya tampil juga di build Windows dan WebGL, bukan hanya di Editor:
+- garis luar **cone FOV** setiap musuh,
+- **garis merah** dari mata musuh ke player saat Line of Sight aktif,
+- **jalur NavMesh** musuh (`agent.path.corners`),
+- penanda CoverPoint: **hijau** kalau tersembunyi dari player, **merah** kalau terekspos.
+
+**Teks melayang** di atas kepala musuh yang selalu menghadap kamera:
+```
+State: TAKE COVER
+Target: Last Known Pos
+Flee 0.90 · Cover 0.75 · Shoot 0.20
+```
+`Target` bisa berisi Player, Last Known Pos, Cover, Flank Point, Patrol, atau None. Di Scene view, cone FOV juga digambar sebagai Gizmo saat musuh dipilih, dan cover point selalu tampil sebagai lingkaran kecil.
+
+Status F1 sengaja **tetap menyala setelah tombol Ulang** (supaya presentasi tidak perlu menekan F1 lagi), tetapi selalu mati di awal setiap sesi Play.
+
+---
+
+## 10. Visual Greybox
+
+| Objek | Bentuk & warna |
+|---|---|
+| Player | Kapsul biru dengan "hidung" penunjuk arah |
+| Vanguard / Elite | Kapsul merah besar / merah tua, lebih besar (skala 1,3) |
+| Shooter | Kapsul kuning |
+| Flanker | Kapsul ungu kecil |
+| Rintangan / cover | Kotak cokelat |
+| Pintu | Lempengan abu-abu (terbuka dengan geser `Vector3.Lerp`) |
+| Altar Grimoire | Silinder emas dengan partikel |
+| Proyektil | Bola kecil (kuning untuk musuh, biru untuk player) |
+
+Aturan GDD "tidak boleh ada primitive di rilis final" berlaku untuk fase aset, bukan prototype ini.
+
+---
+
+## 11. Struktur Project
+
+```
+Assets/_Game/
+  Scripts/  Core (GameManager, GameFlow, LevelManager, Layers, CameraFollow)
+            Stats (senjata, buff, kalkulator stat) · Progression (PlayerBuild, MathGate, preview)
+            Player · Combat (Health, serangan, proyektil) · AI (+ Utility/, States/)
+            Levels (LevelRoot, Door, Altar, CoverPoint) · UI · DebugTools (F1, AISandbox)
+  Editor/   Builders/ (pembangkit data, prefab, level, UI, scene) · TestRunnerBridge · DevTools
+  Data/     Weapons · Buffs · Enemies · Levels · GameConfig   (ScriptableObject: semua angka)
+  Prefabs/  Player · Enemies · Projectiles · Levels · UI · Debug
+  Scenes/   Game.unity (game) · AISandbox.unity (uji AI) · Sandbox.unity (uji gerak/senjata)
+  Tests/    EditMode
+```
+- Ada tiga assembly: `Razef.Runtime`, `Razef.Editor`, dan `Razef.Tests.EditMode`.
+- Logika inti (perhitungan stat, generator opsi MathGate, skor utility, alur game, matematika flank/cover) ditulis sebagai **class C# biasa**, bukan MonoBehaviour, supaya bisa di-unit-test.
+- Input memakai `InputSystem_Actions`, ditambah action **Aim** (posisi mouse), **Dodge** (Space), **ToggleDebug** (F1), dan **Pause** (Esc). Interact (E) diubah dari "tahan" menjadi "tekan".
+- Semua prefab, level, UI, dan scene **dibangkitkan dari kode** lewat menu `Razef/Build/*`. Kalau prefab level diedit manual lalu builder dijalankan lagi, hasil edit itu tertimpa (builder memakai mode overwrite).
+- **Domain reload dimatikan** saat masuk Play Mode (setting project). Karena itu variabel static (contohnya status F1) di-reset manual lewat `RuntimeInitializeOnLoadMethod`.
+- Layer: 6 Player, 7 Enemy, 8 Obstacle, 9 Projectile.
+- Cover point dibuat otomatis 1,2 unit dari setiap sisi rintangan yang panjangnya ≥ 1,2, dengan jarak antar titik minimal 0,8.
+
+---
+
+## 12. Testing
+
+- **Unit test EditMode (NUnit):**
+  - perhitungan stat untuk **ke-15 buff** sesuai angka GDD,
+  - rumus Defense/damage dan batasnya,
+  - generator opsi MathGate (termasuk kasus tangan kosong dan buff efek khusus yang sudah dimiliki),
+  - data level (komposisi sesuai GDD, maksimal 5 musuh),
+  - fungsi skor utility (misalnya: Aggression Vanguard naik saat Defense player rendah, skor Take Cover Shooter naik saat player melee mendekat).
+  - alur game (termasuk kasus player mati di frame yang sama dengan musuh terakhir → tetap Game Over), dan reset status F1 antar sesi Play.
+  - Totalnya **181 tes**, semuanya lulus.
+- **Main-tes di Editor:** Play Mode lewat Unity MCP. Setiap perilaku AI (patrol, chase/hold, token, search, cover, peek, flee, flank, backstab), seluruh loop sampai Victory/Game Over, Restart, UI, dan F1 sudah dicek, dan screenshot-nya ada di `Temp/Captures/`.
+
+---
+
+## 13. Di luar scope prototype
+
+Aset 3D, animasi Mixamo, SFX/ambience, VFX polish, tekstur UI perkamen.
+
+---
+
+## 14. Cara main & debug
+
+1. Buka `Assets/_Game/Scenes/Game.unity`, lalu tekan Play.
+2. Di Safe Room, dekati Altar emas dan tekan **E** untuk memilih senjata awal. Atau langsung masuk pintu utara untuk main **tangan kosong**.
+3. Bunuh semua musuh. Pintu terkunci sampai ruangan bersih. Setelah bersih, HP bertambah 30% dan Altar muncul.
+4. Tekan **E** di Altar, lalu pilih kartu dengan **1–4** atau klik. Masuk pintu untuk lanjut ke level berikutnya.
+
+**Legenda F1 (AI Debug Mode)**
+
+| Tampilan | Arti |
+|---|---|
+| Garis kuning (kipas) | Cone FOV musuh: sudut dan jarak pandang |
+| Garis merah | Line of Sight aktif: musuh sedang melihat player |
+| Garis cyan | Jalur NavMesh yang sedang ditempuh musuh |
+| Teks di atas kepala | `State`, `Target`, dan 3 skor utility tertinggi |
+| Bola hijau / merah di lantai | Cover point tersembunyi dari player / terekspos |
+
+F1 juga bisa dipakai saat game di-pause (Esc), jadi isi "pikiran" AI bisa dibaca dengan tenang.
+
+**Scene uji:** `AISandbox.unity` memuat satu level tanpa alur game (ubah `levelNumber` di komponen AISandbox). `Sandbox.unity` dipakai untuk mencoba gerak dan senjata.
+
+---
+
+## 15. Cara build & tes
+
+- **Membangun ulang konten:** menu **Razef → Build → Data Assets / Prefabs / Levels / UI / Game Scene**. Urutannya sama seperti daftar ini kalau semuanya mau dibangun dari nol.
+- **Menjalankan tes:**
+  - Menu **Razef → Run EditMode Tests** (hasilnya ditulis ke `Temp/razef-test-results.txt`), atau
+  - Window → General → Test Runner → EditMode → Run All.
+  - Simpan scene dulu: kalau ada scene yang belum disimpan, runner menolak jalan supaya Unity tidak tertahan oleh dialog "Scene(s) Have Been Modified".
+- **Build:** File → Build Profiles. Yang ada di daftar scene hanya `Game.unity`. Hasil build disimpan di `Builds/`, yang sudah diabaikan oleh git.
+
+---
+
+## Riwayat perubahan
+
+- **2026-10-13**: desain awal disetujui (full loop, satu scene + level prefab, tangan kosong/Tinju, Debug Mode berbasis LineRenderer).
+- **2026-10-13**: prototype selesai. Perubahan selama implementasi:
+  - Batas HOLD Vanguard diturunkan 0,6 → 0,5, agar sesuai contoh Berserker Smash di GDD.
+  - Search kini berlaku setiap kali Line of Sight putus, termasuk saat musuh sadar lewat squad.
+  - Shooter melakukan kiting saat Flee.
+  - Vanguard yang tidak memegang token mengepung di jarak 3.
+  - Flanker mendekat dari belakang begitu serangannya siap.
+  - Serangan melee mendapat toleransi 0,4 unit (jangkauan dihitung sampai badan target, bukan pusatnya).
+- **2026-10-14**: perbaikan dari code review:
+  - Pause menu dan panel pilihan tidak bisa lagi saling "membuka waktu" (ModalStack).
+  - "Level bersih" diselesaikan di akhir frame, sehingga kalau player mati di frame yang sama dengan musuh terakhir, hasilnya selalu Game Over (tanpa heal dan tanpa Victory).
+  - Shooter yang terpojok menembak alih-alih membeku.
+  - Serangan melee, Palu, dan ledakan Tongkat **terhalang dinding/cover**, supaya cover Shooter berarti.
+  - Safe Room punya tombol "Tetap Tangan Kosong".
+  - Ray aim bernilai NaN diabaikan.
+  - Patrol meminta path ulang kalau path-nya hilang.
+  - Total tes: 181.
+  - Run In Background dinyalakan.

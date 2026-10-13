@@ -112,3 +112,26 @@ InitTestScene*.unity*
 
 # Auto-generated cache in Assets folder
 /[Aa]ssets/[Ss]ceneDependencyCache*
+
+# WebGL build side output (Burst writes it to the project root)
+/Data/
+
+# ---- Project-specific (Razef's Revenge Journey) ----
+# Machine-specific: Unity MCP relay path for Claude Code
+/.mcp.json
+# Claude Code / agent scratch (execution ledger, review packages) and personal settings
+/.superpowers/
+/.claude/settings.local.json
+# Unity AI Assistant per-machine/per-user settings (absolute working dir, dismissed banners)
+/[Pp]roject[Ss]ettings/AI.Assistant/
+/[Pp]roject[Ss]ettings/Packages/com.unity.ai.assistant/
+# Batchmode test results
+/results.xml
+/TestResults*.xml
+# Editor / OS clutter
+.vscode/
+Thumbs.db
+desktop.ini
+.DS_Store
+# Claude Code project guidance (kept local)
+/CLAUDE.md
