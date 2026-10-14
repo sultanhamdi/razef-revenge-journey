@@ -17,5 +17,14 @@ namespace Razef.Tests
         [Test]
         public void Level5() =>
             Assert.AreEqual("Threat Level: 3 Melee, 2 Ranged (2 Vanguard Elite, 1 Flanker, 2 Shooter)", ThreatEstimate.Format(LoadLevel(5)));
+
+        [Test]
+        public void Summarize_Level5_CountsAndGroupsInOrder()
+        {
+            var t = ThreatEstimate.Summarize(LoadLevel(5));
+            Assert.AreEqual(3, t.Melee);
+            Assert.AreEqual(2, t.Ranged);
+            CollectionAssert.AreEqual(new[] { (2, "Vanguard Elite"), (1, "Flanker"), (2, "Shooter") }, t.Groups);
+        }
     }
 }

@@ -7,23 +7,63 @@ namespace Razef.Tests
 {
     public class UIPrefabTests
     {
-        [Test]
-        public void GameUIPrefab_HasAllViews()
+        static GameUI LoadGameUI()
         {
             var prefab = LoadConfig().uiPrefab;
             Assert.IsNotNull(prefab, "GameConfig.uiPrefab");
             var ui = prefab.GetComponent<GameUI>();
             Assert.IsNotNull(ui, "GameUI");
+            return ui;
+        }
+
+        [Test]
+        public void GameUIPrefab_HasAllViews()
+        {
+            var ui = LoadGameUI();
             Assert.IsNotNull(ui.hud, "hud");
             Assert.IsNotNull(ui.choicePanel, "choicePanel");
             Assert.IsNotNull(ui.endScreen, "endScreen");
             Assert.IsNotNull(ui.pauseMenu, "pauseMenu");
             Assert.IsNotNull(ui.interactPrompt, "interactPrompt");
+
+            var hud = ui.hud;
+            Assert.IsTrue(hud.hpFill && hud.hpText && hud.weaponSwatch && hud.weaponText && hud.buffsText && hud.dodgeFill && hud.levelText && hud.enemiesText, "HUD fields");
+
             Assert.AreEqual(4, ui.choicePanel.cards.Length);
-            Assert.IsTrue(ui.choicePanel.cards.All(c => c != null && c.button != null && c.nameText != null && c.statsText != null));
+            Assert.IsTrue(ui.choicePanel.cards.All(c => c != null && c.numeral && c.iconLetter && c.nameText && c.kindText
+                && c.benefitText && c.tradeoffText && c.statsText && c.frame && c.glow), "card fields");
             Assert.IsNotNull(ui.choicePanel.keepUnarmedButton, "keepUnarmedButton");
-            Assert.IsNotNull(ui.endScreen.restartButton, "restartButton");
+            Assert.IsNotNull(ui.choicePanel.theme, "choicePanel.theme");
+
             Assert.IsNotNull(ui.endScreen.bareHandBanner, "bareHandBanner");
+            Assert.IsNotNull(ui.endScreen.vignette, "vignette");
+
+            var pause = ui.pauseMenu;
+            CollectionAssert.AreEqual(new[] { "LANJUTKAN", "CARA MAIN", "PENGATURAN", "ULANG RUN", "MENU UTAMA", "KELUAR" },
+                pause.homeMenu.items.Select(i => i.label.text).ToArray());
+            Assert.AreEqual(3, pause.pages.pages.Length);
+            Assert.IsTrue(pause.pages.pages[1].GetComponentInChildren<HowToPlayView>(true) == pause.howTo, "page 1 = Cara Main");
+            Assert.IsTrue(pause.pages.pages[2].GetComponentInChildren<SettingsView>(true) == pause.settings, "page 2 = Pengaturan");
+            Assert.IsNotNull(pause.statusText, "statusText");
+        }
+
+        [Test]
+        public void ChoiceCards_AllTextCentered()
+        {
+            var ui = LoadGameUI();
+            foreach (var card in ui.choicePanel.cards)
+                foreach (var t in card.GetComponentsInChildren<TMPro.TMP_Text>(true))
+                    Assert.AreEqual(TMPro.HorizontalAlignmentOptions.Center, t.horizontalAlignment, card.name + "/" + t.name);
+        }
+
+        [Test]
+        public void EndScreen_HasRetryAndMainMenu()
+        {
+            var end = LoadGameUI().endScreen;
+            Assert.IsTrue(end.menu.horizontal);
+            CollectionAssert.AreEqual(new[] { "COBA LAGI", "MENU UTAMA" }, end.menu.items.Select(i => i.label.text).ToArray());
+            Assert.AreSame(end.retryItem, end.menu.items[0]);
+            Assert.AreSame(end.mainMenuItem, end.menu.items[1]);
         }
     }
 }

@@ -118,6 +118,67 @@ namespace Razef.Editor
             return path;
         }
 
+        /// <summary>Edit-mode capture of a UI prefab on a 1920×1080-reference canvas in a preview scene (nothing touches
+        /// the open scene). <paramref name="backdrop"/> puts the menu background + fog behind it; <paramref name="prepare"/>
+        /// can set state (e.g. select a row) before rendering.</summary>
+        public static string CapturePrefabUI(string prefabPath, string fileName, bool backdrop = true,
+            System.Action<GameObject> prepare = null, int width = 1600, int height = 900)
+        {
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath);
+            if (prefab == null) return "no prefab at " + prefabPath;
+            var theme = Razef.UI.UiTheme.Load();
+            var scene = UnityEditor.SceneManagement.EditorSceneManager.NewPreviewScene();
+            var rt = new RenderTexture(width, height, 24);
+            try
+            {
+                var camGo = new GameObject("Camera");
+                UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(camGo, scene);
+                var cam = camGo.AddComponent<Camera>();
+                cam.scene = scene;
+                cam.clearFlags = CameraClearFlags.SolidColor;
+                cam.backgroundColor = Color.black;
+                cam.targetTexture = rt;
+
+                var canvasGo = new GameObject("Canvas", typeof(RectTransform));
+                UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(canvasGo, scene);
+                var canvas = canvasGo.AddComponent<Canvas>();
+                canvas.renderMode = RenderMode.ScreenSpaceCamera;
+                canvas.worldCamera = cam;
+                canvas.planeDistance = 1f;
+                var scaler = canvasGo.AddComponent<UnityEngine.UI.CanvasScaler>();
+                scaler.uiScaleMode = UnityEngine.UI.CanvasScaler.ScaleMode.ScaleWithScreenSize;
+                scaler.referenceResolution = new Vector2(1920f, 1080f);
+                scaler.matchWidthOrHeight = 0.5f;
+
+                if (backdrop && theme != null)
+                {
+                    UIKit.Backdrop(canvasGo.transform, "Background", theme.background, Color.white);
+                    var fog = UIKit.Img(canvasGo.transform, "Fog", theme.fog, Color.white);
+                    fog.rectTransform.anchorMin = Vector2.zero;
+                    fog.rectTransform.anchorMax = new Vector2(1f, 0.38f);
+                    fog.rectTransform.offsetMin = fog.rectTransform.offsetMax = Vector2.zero;
+                }
+
+                var instance = (GameObject)PrefabUtility.InstantiatePrefab(prefab, scene);
+                instance.transform.SetParent(canvasGo.transform, false);
+                prepare?.Invoke(instance);
+
+                Canvas.ForceUpdateCanvases();
+                UnityEngine.UI.LayoutRebuilder.ForceRebuildLayoutImmediate((RectTransform)canvasGo.transform);
+                foreach (var text in canvasGo.GetComponentsInChildren<TMPro.TMP_Text>(true)) text.ForceMeshUpdate();
+                Canvas.ForceUpdateCanvases();
+                string path = Render(cam, fileName, width, height);
+                cam.targetTexture = null;
+                return path;
+            }
+            finally
+            {
+                rt.Release();
+                Object.DestroyImmediate(rt);
+                UnityEditor.SceneManagement.EditorSceneManager.ClosePreviewScene(scene);
+            }
+        }
+
         static string Render(Camera cam, string fileName, int width, int height)
         {
             var rt = new RenderTexture(width, height, 24);

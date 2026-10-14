@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace Razef.UI
 {
-    /// <summary>"[E] Altar Grimoire" while the player stands at an available altar.</summary>
+    /// <summary>"[E] ALTAR GRIMOIRE" in a small brass frame while the player stands at an available altar.</summary>
     public class InteractPromptView : MonoBehaviour
     {
         public GameObject root;

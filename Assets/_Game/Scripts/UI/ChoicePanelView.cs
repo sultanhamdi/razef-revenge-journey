@@ -6,26 +6,43 @@ using Razef.Progression;
 using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;
-using UnityEngine.UI;
 
 namespace Razef.UI
 {
-    /// <summary>Safe Room / MathGate panel (design doc §5): pauses the game, shows the threat estimate and up to four
-    /// cards (keys 1–4 or click) plus the "Tetap Tangan Kosong" button while unarmed.</summary>
+    /// <summary>
+    /// Safe Room / MathGate panel (spec §5.3): pauses the game, shows the threat row and up to four cards plus
+    /// "Tetap Tangan Kosong" while unarmed. Keys 1–4 pick at once; ←/→ move the highlight, ↓/↑ reach the keep
+    /// button, Enter picks; hover highlights and a click picks. Esc does nothing here.
+    /// </summary>
     public class ChoicePanelView : MonoBehaviour
     {
+        public const string SafeRoomTitle = "PILIH SENJATA";
+        public const string MathGateTitle = "MATHGATE";
+        public const string SafeRoomSubtitle = "Safe Room — pilih satu senjata awal, keputusan permanen";
+        public const string MathGateSubtitle = "Altar Grimoire — pilih satu, keputusan permanen";
+
+        public UiTheme theme;
         public GameObject root;
         public TMP_Text titleText;
+        public TMP_Text subtitleText;
         public TMP_Text threatText;
         public ChoiceCardView[] cards = new ChoiceCardView[0];
-        public Button keepUnarmedButton;
+        public MenuButtonItem keepUnarmedButton;
 
         readonly List<ChoiceOption> cardOptions = new List<ChoiceOption>();
         ChoiceOption keepOption;
         Action<ChoiceOption> onPick;
         ModalStack modals;
+        MenuCursor cursor;
+        UiInput input;
+        bool hooked;
 
         public bool IsOpen => root.activeSelf;
+
+        /// <summary>Highlighted card index, or −1 (e.g. while the keep button is selected).</summary>
+        public int Highlighted { get; private set; } = -1;
+
+        public bool KeepSelected { get; private set; }
 
         public void Bind(ModalStack modalStack) => modals = modalStack;
 
@@ -34,16 +51,31 @@ namespace Razef.UI
 
         void Awake()
         {
-            keepUnarmedButton.onClick.AddListener(() => { if (keepOption != null) Pick(keepOption); });
+            Hook();
             root.SetActive(false);
+        }
+
+        void Hook()
+        {
+            if (hooked) return;
+            hooked = true;
+            keepUnarmedButton.Activated += () => { if (keepOption != null) Pick(keepOption); };
+            keepUnarmedButton.Hovered += _ => SelectKeep();
+            foreach (var card in cards) card.Hovered += c => Highlight(Array.IndexOf(cards, c));
         }
 
         public void Show(ChoiceRequest request, PlayerBuild build, Action<ChoiceOption> pick)
         {
+            Hook();
             onPick = pick;
-            titleText.text = request.Title;
-            threatText.text = request.Threat;
-            threatText.gameObject.SetActive(!string.IsNullOrEmpty(request.Threat));
+            bool safeRoom = string.IsNullOrEmpty(request.Threat);
+            titleText.text = safeRoom ? SafeRoomTitle : MathGateTitle;
+            subtitleText.text = safeRoom ? SafeRoomSubtitle : MathGateSubtitle;
+            threatText.gameObject.SetActive(!safeRoom);
+            if (!safeRoom)
+                threatText.text = request.ThreatInfo.HasValue
+                    ? RunText.ThreatRow(request.ThreatInfo.Value, theme.muted, theme.rust, theme.text)
+                    : request.Threat;
 
             cardOptions.Clear();
             cardOptions.AddRange(request.Options.Where(o => o.Kind != ChoiceKind.KeepUnarmed).Take(cards.Length));
@@ -61,7 +93,10 @@ namespace Razef.UI
             }
             keepUnarmedButton.gameObject.SetActive(keepOption != null);
 
+            cursor = new MenuCursor(cards.Length, i => i < cardOptions.Count);
             root.SetActive(true);
+            Highlight(cursor.First());
+            (input ??= new UiInput()).Latch(); // a held A/D/S must not cycle the cards or reach "keep unarmed"
             if (modals != null) modals.Open(this);
             else Time.timeScale = 0f;
         }
@@ -72,15 +107,61 @@ namespace Razef.UI
             if (HasFocus && index >= 0 && index < cardOptions.Count) Pick(cardOptions[index]);
         }
 
+        /// <summary>←/→: next visible card, wrapping; from the keep button it returns to the cards.</summary>
+        public void MoveHighlight(int dir)
+        {
+            if (cursor == null) return;
+            if (KeepSelected) { Highlight(Highlighted >= 0 ? Highlighted : cursor.First()); return; }
+            Highlight(cursor.Move(dir));
+        }
+
+        public void SubmitHighlighted()
+        {
+            if (KeepSelected) { if (keepOption != null) Pick(keepOption); return; }
+            DebugPick(Highlighted);
+        }
+
+        void Highlight(int index)
+        {
+            if (cursor == null || index < 0 || index >= cardOptions.Count) return;
+            cursor.Set(index);
+            Highlighted = index;
+            KeepSelected = false;
+            Restyle();
+        }
+
+        void SelectKeep()
+        {
+            if (keepOption == null) return;
+            KeepSelected = true;
+            Restyle();
+        }
+
+        void Restyle()
+        {
+            for (int i = 0; i < cards.Length; i++)
+                if (cards[i].gameObject.activeSelf) cards[i].SetHighlighted(!KeepSelected && i == Highlighted);
+            keepUnarmedButton.SetSelected(KeepSelected);
+        }
+
         void Update()
         {
             if (!HasFocus) return;
+            input ??= new UiInput();
+            input.Tick();
             var keyboard = Keyboard.current;
-            if (keyboard == null) return;
-            if (keyboard.digit1Key.wasPressedThisFrame || keyboard.numpad1Key.wasPressedThisFrame) DebugPick(0);
-            else if (keyboard.digit2Key.wasPressedThisFrame || keyboard.numpad2Key.wasPressedThisFrame) DebugPick(1);
-            else if (keyboard.digit3Key.wasPressedThisFrame || keyboard.numpad3Key.wasPressedThisFrame) DebugPick(2);
-            else if (keyboard.digit4Key.wasPressedThisFrame || keyboard.numpad4Key.wasPressedThisFrame) DebugPick(3);
+            if (keyboard != null)
+            {
+                if (keyboard.digit1Key.wasPressedThisFrame || keyboard.numpad1Key.wasPressedThisFrame) { DebugPick(0); return; }
+                if (keyboard.digit2Key.wasPressedThisFrame || keyboard.numpad2Key.wasPressedThisFrame) { DebugPick(1); return; }
+                if (keyboard.digit3Key.wasPressedThisFrame || keyboard.numpad3Key.wasPressedThisFrame) { DebugPick(2); return; }
+                if (keyboard.digit4Key.wasPressedThisFrame || keyboard.numpad4Key.wasPressedThisFrame) { DebugPick(3); return; }
+            }
+            int x = input.NavigateX(), y = input.NavigateY();
+            if (x != 0) MoveHighlight(x);
+            else if (y < 0) SelectKeep();
+            else if (y > 0 && KeepSelected) MoveHighlight(0);
+            if (input.SubmitPressed) SubmitHighlighted();
         }
 
         void Pick(ChoiceOption option)

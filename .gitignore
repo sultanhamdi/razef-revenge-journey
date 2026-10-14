@@ -135,3 +135,6 @@ desktop.ini
 .DS_Store
 # Claude Code project guidance (kept local)
 /CLAUDE.md
+
+# Playwright MCP working files (used to rasterize the UI silhouette)
+/.playwright-mcp/

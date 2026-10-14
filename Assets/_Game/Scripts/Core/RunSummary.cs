@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Razef.Levels;
 using Razef.Progression;
 
 namespace Razef.Core
@@ -7,7 +8,10 @@ namespace Razef.Core
     public struct ChoiceRequest
     {
         public string Title;
+        /// <summary>GDD wording ("Threat Level: …"); empty in the Safe Room.</summary>
         public string Threat;
+        /// <summary>The same estimate as counts, for the styled threat row; null in the Safe Room.</summary>
+        public ThreatSummary? ThreatInfo;
         public IReadOnlyList<ChoiceOption> Options;
     }
 

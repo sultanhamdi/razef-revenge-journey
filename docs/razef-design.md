@@ -2,7 +2,7 @@
 
 Dokumen ini mencatat **semua keputusan desain dan detail implementasi** prototype. Sumber utamanya adalah [GDD](../game_design_document_isaac_s_equation.md). Judul di GDD ("Isaac's Equation: Dungeon Gate") hanya judul sementara. Semua yang **tidak ada di GDD** dan diputuskan saat diskusi ditandai **[Asumsi]**.
 
-- **Status:** prototype selesai — full loop bisa dimainkan di `Assets/_Game/Scenes/Game.unity` (lihat §14 Cara main & debug, §15 Cara build & tes)
+- **Status:** prototype selesai — game dimulai dari `Assets/_Game/Scenes/MainMenu.unity`, lalu full loop di `Game.unity` (lihat §14 Cara main & debug, §15 Cara build & tes). UI sudah memakai gaya final "Lab Alkemis Malam" (§8).
 - **Engine:** Unity 6000.6.0f1, URP, Input System baru
 - **Target:** PC (Windows) dan WebGL
 - **Scope prototype:** full loop (Safe Room + 5 level, 5 senjata + tangan kosong, 15 buff, 3 tipe musuh, MathGate, AI Debug Mode). Grafiknya **greybox** (bentuk dasar Unity) tanpa aset.
@@ -18,9 +18,10 @@ Dokumen ini mencatat **semua keputusan desain dan detail implementasi** prototyp
 | Klik kiri | Menyerang |
 | Space | **Dodge/dash** [Asumsi] |
 | E | Interaksi dengan Altar |
-| 1–4 / klik | Memilih kartu di panel MathGate |
+| 1–4 / klik | Memilih kartu di panel MathGate (←/→ + Enter juga bisa, ↓ ke tombol Tetap Tangan Kosong) |
 | F1 | Toggle AI Debug Mode |
-| Esc | Pause menu |
+| Esc | Jeda (pause). Di sub-halaman pause: kembali ke halaman utama pause |
+| W/S, panah, Enter, mouse | Navigasi semua menu (main menu, pause, layar akhir) |
 
 - **Dodge** [Asumsi]: dash sejauh 4 unit dalam 0,2 detik. Player kebal selama dash (i-frame). Cooldown 1 detik. Jarak dash tidak dipengaruhi Move Speed.
 - **Kamera**: top-down miring sekitar 55°, mengikuti player dengan smoothing (script sendiri, tanpa Cinemachine).
@@ -124,8 +125,14 @@ Panel menampilkan komposisi musuh level berikutnya **persis** sesuai tabel level
 `Threat Level: 4 Melee, 1 Ranged (2 Vanguard, 2 Flanker, 1 Shooter)`
 Vanguard dan Flanker dihitung sebagai Melee, Shooter sebagai Ranged.
 
+Di panel, angka yang sama tampil sebagai baris bergaya: **ANCAMAN BERIKUTNYA** (abu) · **4 MELEE 1 RANGED** (merah karat) · **2 VANGUARD · 2 FLANKER · 1 SHOOTER**. Angkanya diambil dari `ThreatEstimate.Summarize` (hitungan yang sama dengan format GDD di atas, yang tetap dipakai untuk log).
+
 ### 5.4 Tampilan kartu
-Setiap kartu menampilkan nama, jenis (Senjata Baru / Buff), dan **preview angka sebelum → sesudah** untuk setiap stat yang berubah, misalnya `Damage 18 → 30,6 · Move 4,75 → 3,56`. Bagian trade-off ditulis **merah**.
+Semua isi kartu **rata tengah**, dari atas ke bawah: angka romawi I–IV (hijau), huruf pertama nama di dalam belah ketupat, nama (Cinzel), jenis (`SENJATA BARU` atau `BUFF · <SENJATA>`), keuntungan, trade-off (**merah karat**), garis pemisah, lalu **stat yang berubah satu per baris**: `Label lama → baru`, hijau kalau membaik dan merah kalau memburuk.
+
+- Kartu senjata: keuntungannya "Ganti senjata" ("Ambil senjata ini" kalau tangan kosong). Trade-off "Buff lama hilang" hanya muncul kalau build sekarang memang punya buff [Asumsi].
+- Kartu yang di-hover atau dipilih keyboard naik 6 px, garis dalamnya hijau, dan ada glow lembut.
+- Safe Room berjudul **PILIH SENJATA** (3 kartu + tombol "Tetap Tangan Kosong"); MathGate berjudul **MATHGATE** (4 kartu + baris ancaman).
 
 ---
 
@@ -222,12 +229,23 @@ Bentuk rumus di bawah ini tetap. Konstantanya bisa disetel di data musuh.
 
 ## 8. UI
 
-- **HUD:** bar HP merah (HP saat ini / Max HP), nama dan warna senjata, daftar buff aktif, indikator cooldown dodge, "Level N/5", dan jumlah musuh tersisa.
-- **Panel pilihan** (dipakai bersama oleh Safe Room dan MathGate): lihat §5.
-- **Layar akhir** (Victory / Game Over): waktu main, jumlah kill, build akhir (senjata + buff), dan tombol Restart. Banner Bare-Hand Run muncul kalau syaratnya terpenuhi.
-- **Pause menu** (Esc): Lanjut, Ulang, Keluar. Tombol Keluar disembunyikan di WebGL.
-- **Satu pengatur pause (ModalStack):** pause menu, panel pilihan, dan layar akhir membuka dan menutup lewat satu tempat, dan game baru berjalan lagi setelah **semua** modal tertutup. Selama game di-pause, Altar mengabaikan tombol E, dan tombol 1–4 hanya bekerja kalau panel pilihan ada di paling atas.
-- Dibuat dengan uGUI dan TextMeshPro. Tekstur perkamen menyusul saat fase aset.
+Gaya **"Lab Alkemis Malam"**: panel kaca gelap berbingkai kuningan dengan stud ◆ di kiri-kanan, aksen hijau ramuan, font **Cinzel** (judul, nama, angka) dan **Cormorant Garamond** (menu, teks, epitaf). Desain lengkap, palet, dan mockup ada di [spec UI](superpowers/specs/2026-10-14-ui-overhaul-design.md).
+
+- **Main Menu** (scene `MainMenu`, build index 0): judul RAZEF'S / REVENGE, sub-judul "— JOURNEY —", menu **Mulai · Cara Main · Pengaturan · Kredit · Keluar**. Di kanan ada siluet alkemis bertudung dengan botol ramuan menyala, kabut di bawah, dan partikel cahaya yang naik pelan. Mulai memudar ke hitam (0,25 detik) lalu memuat `Game`.
+- **Halaman bersama** (dipakai main menu dan pause):
+  - **Cara Main:** tabel kontrol, alur game, dan legenda F1.
+  - **Pengaturan:** Layar (Jendela/Layar Penuh), Resolusi, Kualitas Grafis (pemilih ‹ ›), Volume Utama/Musik/Efek (slider 0–100%), AI Debug (F1) saat mulai. Setiap perubahan langsung diterapkan dan disimpan di PlayerPrefs (`razef.*`). Layar penuh dan Resolusi disembunyikan di WebGL. Resolusi tersimpan yang tidak tersedia lagi (misalnya pindah monitor) diganti resolusi saat ini.
+  - **Kredit:** nama dan NRP anggota tim (Sultan Hamdi Jailani Daulay 5054241013, Ferri Adi Prasetya 5054241019, Wijdan Razefi Al Hawwari 5054241044) dan lisensi font (SIL OFL).
+- **HUD:** panel kiri atas berisi bar HP (bingkai kuningan, isi merah, teks `HP` dan angka), bar dodge hijau tipis, senjata (belah ketupat berwarna senjata + nama), dan daftar buff. Panel kanan atas berisi `LEVEL n / 5` dan `MUSUH · n` (hanya saat combat).
+- **Panel pilihan** (Safe Room dan MathGate): lihat §5.4.
+- **Jeda** (Esc): **Lanjutkan · Cara Main · Pengaturan · Ulang Run · Menu Utama · Keluar**, ditambah baris status `Level N / 5 · Senjata + buff… · mm:ss` dan petunjuk "ESC · KEMBALI". Esc di sub-halaman kembali ke halaman utama pause; Esc di halaman utama melanjutkan game. Keluar disembunyikan di WebGL.
+- **Game Over / Victory:** judul besar dengan glow (merah / emas), satu epitaf acak (misalnya "Ramuan terakhir pun tak cukup, Razef."), tabel **Level / Waktu / Kill / Build**, banner "Razef Bare-Hand Run!" kalau syaratnya terpenuhi, dan tombol **Coba Lagi** / **Menu Utama**. Vignette merah hanya saat Game Over.
+- **Satu pengatur pause (ModalStack):** pause menu, panel pilihan, dan layar akhir membuka dan menutup lewat satu tempat, dan game baru berjalan lagi setelah **semua** modal tertutup. Pause tidak bisa dibuka di atas panel pilihan atau layar akhir, dan Esc diabaikan di sana. Selama game di-pause, Altar mengabaikan tombol E, dan tombol 1–4 hanya bekerja kalau panel pilihan ada di paling atas.
+- Pindah scene lewat `SceneFlow`, yang selalu mengembalikan `timeScale` ke 1. Jadi "Menu Utama" dari game yang di-pause tidak membuat menu membeku.
+- **Catatan teknis:**
+  - Semua sprite UI (panel 9-slice, garis, belah ketupat, gradien, kabut, vignette, partikel) dibangkitkan dari kode oleh `UIArtBuilder`. Siluet digambar sebagai SVG (`Art/Source/alchemist.svg`) lalu dirender ke PNG.
+  - Project memakai color space **Linear**, jadi overlay transparan dikompensasi supaya terlihat seperti mockup: glow memakai 40% alpha mockup, dan overlay gelap memakai `1 − (1 − a)^2,2`.
+  - Navigasi menu memakai action `UI/Navigate`, `UI/Submit`, dan `UI/Cancel`. Semua animasi memakai waktu unscaled.
 
 ---
 
@@ -275,11 +293,14 @@ Assets/_Game/
   Scripts/  Core (GameManager, GameFlow, LevelManager, Layers, CameraFollow)
             Stats (senjata, buff, kalkulator stat) · Progression (PlayerBuild, MathGate, preview)
             Player · Combat (Health, serangan, proyektil) · AI (+ Utility/, States/)
-            Levels (LevelRoot, Door, Altar, CoverPoint) · UI · DebugTools (F1, AISandbox)
-  Editor/   Builders/ (pembangkit data, prefab, level, UI, scene) · TestRunnerBridge · DevTools
-  Data/     Weapons · Buffs · Enemies · Levels · GameConfig   (ScriptableObject: semua angka)
-  Prefabs/  Player · Enemies · Projectiles · Levels · UI · Debug
-  Scenes/   Game.unity (game) · AISandbox.unity (uji AI) · Sandbox.unity (uji gerak/senjata)
+            Levels (LevelRoot, Door, Altar, CoverPoint) · DebugTools (F1, AISandbox)
+            UI (view in-game, MainMenuUI, UiTheme) + UI/Model (logika murni: kursor menu, page stack,
+               GameSettings, teks) + UI/Kit (MenuList, baris menu, PageHost, MoteField, SceneFlow) + UI/Pages
+  Editor/   Builders/ (pembangkit data, prefab, level, art UI, halaman, UI, scene) · TestRunnerBridge · DevTools
+  Data/     Weapons · Buffs · Enemies · Levels · GameConfig · UiTheme   (ScriptableObject)
+  Art/      Fonts (Cinzel, Cormorant Garamond + lisensi OFL) · UI (PNG hasil generator) · Source (SVG siluet)
+  Prefabs/  Player · Enemies · Projectiles · Levels · UI (GameUI, MainMenuUI, Pages/) · Debug
+  Scenes/   MainMenu.unity (menu) · Game.unity (game) · AISandbox.unity (uji AI) · Sandbox.unity (uji gerak/senjata)
   Tests/    EditMode
 ```
 - Ada tiga assembly: `Razef.Runtime`, `Razef.Editor`, dan `Razef.Tests.EditMode`.
@@ -301,23 +322,25 @@ Assets/_Game/
   - data level (komposisi sesuai GDD, maksimal 5 musuh),
   - fungsi skor utility (misalnya: Aggression Vanguard naik saat Defense player rendah, skor Take Cover Shooter naik saat player melee mendekat).
   - alur game (termasuk kasus player mati di frame yang sama dengan musuh terakhir → tetap Game Over), dan reset status F1 antar sesi Play.
-  - Totalnya **181 tes**, semuanya lulus.
+  - UI: tema warna sesuai spec, kursor menu (berputar, melewati baris tersembunyi/disabled), page stack, GameSettings (default, clamp volume, simpan → muat, nilai tidak valid, resolusi tidak tersedia), data kredit dan epitaf, format teks (status pause, kartu, baris ancaman), prefab dan scene (urutan menu, kartu rata tengah, layering Esc di pause, panel Safe Room vs MathGate).
+  - Totalnya **243 tes**, semuanya lulus.
 - **Main-tes di Editor:** Play Mode lewat Unity MCP. Setiap perilaku AI (patrol, chase/hold, token, search, cover, peek, flee, flank, backstab), seluruh loop sampai Victory/Game Over, Restart, UI, dan F1 sudah dicek, dan screenshot-nya ada di `Temp/Captures/`.
 
 ---
 
 ## 13. Di luar scope prototype
 
-Aset 3D, animasi Mixamo, SFX/ambience, VFX polish, tekstur UI perkamen.
+Aset 3D, animasi Mixamo, SFX/ambience/musik (slider Musik dan Efek sudah disimpan, tapi belum ada suara), VFX polish.
 
 ---
 
 ## 14. Cara main & debug
 
-1. Buka `Assets/_Game/Scenes/Game.unity`, lalu tekan Play.
+1. Buka `Assets/_Game/Scenes/MainMenu.unity`, tekan Play, lalu pilih **Mulai** (Enter atau klik). `Game.unity` juga bisa langsung di-Play untuk tes cepat.
 2. Di Safe Room, dekati Altar emas dan tekan **E** untuk memilih senjata awal. Atau langsung masuk pintu utara untuk main **tangan kosong**.
 3. Bunuh semua musuh. Pintu terkunci sampai ruangan bersih. Setelah bersih, HP bertambah 30% dan Altar muncul.
-4. Tekan **E** di Altar, lalu pilih kartu dengan **1–4** atau klik. Masuk pintu untuk lanjut ke level berikutnya.
+4. Tekan **E** di Altar, lalu pilih kartu dengan **1–4**, klik, atau ←/→ + Enter. Masuk pintu untuk lanjut ke level berikutnya.
+5. **Esc** membuka Jeda: Lanjutkan, Cara Main, Pengaturan, Ulang Run, Menu Utama, Keluar.
 
 **Legenda F1 (AI Debug Mode)**
 
@@ -337,12 +360,12 @@ F1 juga bisa dipakai saat game di-pause (Esc), jadi isi "pikiran" AI bisa dibaca
 
 ## 15. Cara build & tes
 
-- **Membangun ulang konten:** menu **Razef → Build → Data Assets / Prefabs / Levels / UI / Game Scene**. Urutannya sama seperti daftar ini kalau semuanya mau dibangun dari nol.
+- **Membangun ulang konten:** menu **Razef → Build → Data Assets / Prefabs / Levels / UI Art / UI Pages / UI / Game Scene / Main Menu Scene**. Urutannya sama seperti daftar ini kalau semuanya mau dibangun dari nol. Builder prefab bekerja di scene sementara, jadi scene yang sedang dibuka tidak ikut berubah.
 - **Menjalankan tes:**
   - Menu **Razef → Run EditMode Tests** (hasilnya ditulis ke `Temp/razef-test-results.txt`), atau
   - Window → General → Test Runner → EditMode → Run All.
   - Simpan scene dulu: kalau ada scene yang belum disimpan, runner menolak jalan supaya Unity tidak tertahan oleh dialog "Scene(s) Have Been Modified".
-- **Build:** File → Build Profiles. Yang ada di daftar scene hanya `Game.unity`. Hasil build disimpan di `Builds/`, yang sudah diabaikan oleh git.
+- **Build:** File → Build Profiles. Daftar scene: `MainMenu.unity` (index 0) lalu `Game.unity` (index 1). Hasil build disimpan di `Builds/`, yang sudah diabaikan oleh git.
 
 ---
 
@@ -366,3 +389,19 @@ F1 juga bisa dipakai saat game di-pause (Esc), jadi isi "pikiran" AI bisa dibaca
   - Patrol meminta path ulang kalau path-nya hilang.
   - Total tes: 181.
   - Run In Background dinyalakan.
+- **2026-10-14**: UI overhaul "Lab Alkemis Malam" ([spec](superpowers/specs/2026-10-14-ui-overhaul-design.md)):
+  - Scene baru **MainMenu** (Mulai, Cara Main, Pengaturan, Kredit, Keluar) dengan siluet alkemis, kabut, dan partikel cahaya.
+  - **Jeda** baru (Lanjutkan, Cara Main, Pengaturan, Ulang Run, Menu Utama, Keluar) dengan baris status run.
+  - Panel MathGate / Safe Room didesain ulang: semua isi kartu rata tengah, stat berubah satu per baris, dan navigasi keyboard.
+  - Game Over / Victory baru dengan epitaf acak, tabel run, dan tombol Coba Lagi / Menu Utama.
+  - Pengaturan tersimpan (PlayerPrefs): layar, resolusi, kualitas, tiga volume, dan F1 saat mulai.
+  - HUD baru dan halaman Kredit.
+  - Perbaikan dari review akhir:
+    - Tombol gerak (WASD) yang masih ditahan saat menu terbuka tidak lagi menggeser pilihan.
+    - Enter tidak lagi ikut menyerang (binding Enter dihapus dari Attack). Serang hanya dengan klik kiri.
+    - Kursor mouse yang diam di tengah layar tidak lagi "mencuri" pilihan default saat pause atau panel terbuka. Hanya gerakan mouse yang dihitung sebagai hover.
+    - Resolusi tersimpan yang tidak tersedia lagi kini juga ditampilkan sebagai resolusi saat ini.
+    - Empat kartu MathGate menyempit (minimal 300 px) agar muat di layar 4:3 dan 5:4.
+    - Jarak huruf judul kini rata. Kerning TMP mengabaikan letter-spacing, jadi teks yang di-spasi tidak memakai kerning.
+  - Build Windows dan WebGL berhasil.
+  - Total tes: 243.

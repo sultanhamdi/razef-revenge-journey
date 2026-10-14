@@ -34,6 +34,8 @@ namespace Razef.Core
         public float PlayTime { get; private set; }
         public int Kills { get; private set; }
         public ChoiceRequest? PendingChoice { get; private set; }
+        /// <summary>The player's saved settings (Pengaturan), applied on Awake and edited from the pause menu.</summary>
+        public Razef.UI.GameSettings Settings { get; private set; }
 
         public event Action<ChoiceRequest> ChoiceRequested;
         public event Action<RunSummary> RunEnded;
@@ -42,6 +44,9 @@ namespace Razef.Core
         void Awake()
         {
             Time.timeScale = 1f;
+            Settings = Razef.UI.SettingsApplier.LoadSaved();
+            Razef.UI.SettingsApplier.Apply(Settings);
+            Razef.UI.SettingsApplier.ApplyDebugOnStart(Settings);
             Player = Instantiate(config.playerPrefab).GetComponent<PlayerCombat>();
             Build = new PlayerBuild(config.fists);
             Player.Initialize(Build);
@@ -150,6 +155,7 @@ namespace Razef.Core
             {
                 Title = safeRoom ? SafeRoomTitle : MathGateTitle,
                 Threat = safeRoom ? "" : ThreatEstimate.Format(config.levels[Flow.LevelIndex + 1]),
+                ThreatInfo = safeRoom ? (ThreatSummary?)null : ThreatEstimate.Summarize(config.levels[Flow.LevelIndex + 1]),
                 Options = pendingOptions,
             };
             PendingChoice = request;
@@ -171,6 +177,9 @@ namespace Razef.Core
             Time.timeScale = 1f;
             SceneManager.LoadScene(gameObject.scene.name);
         }
+
+        /// <summary>"Menu Utama" from the pause menu or the end screen.</summary>
+        public void GoToMainMenu() => Razef.UI.SceneFlow.LoadMainMenu();
 
         public RunSummary BuildSummary() => new RunSummary
         {

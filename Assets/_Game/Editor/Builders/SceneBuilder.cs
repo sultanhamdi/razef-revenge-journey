@@ -65,7 +65,44 @@ namespace Razef.Editor
 
             BuilderUtil.EnsureFolder("Assets/_Game/Scenes");
             EditorSceneManager.SaveScene(scene, GamePath);
-            EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(GamePath, true) };
+            SetBuildScenes();
+        }
+
+        public const string MainMenuPath = "Assets/_Game/Scenes/MainMenu.unity";
+        public const string MainMenuUIPath = "Assets/_Game/Prefabs/UI/MainMenuUI.prefab";
+
+        /// <summary>Main menu scene (build index 0): camera, EventSystem and the MainMenuUI prefab (rebuilt first).</summary>
+        [MenuItem("Razef/Build/Main Menu Scene")]
+        public static void BuildMainMenuScene()
+        {
+            SaveDirtyScenes();
+            MainMenuBuilder.BuildPrefab();
+            var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+
+            var cam = new GameObject("Main Camera").AddComponent<Camera>();
+            cam.tag = "MainCamera";
+            cam.clearFlags = CameraClearFlags.SolidColor;
+            cam.backgroundColor = new Color(5 / 255f, 10 / 255f, 11 / 255f);
+            cam.gameObject.AddComponent<AudioListener>();
+
+            var eventSystem = new GameObject("EventSystem");
+            eventSystem.AddComponent<UnityEngine.EventSystems.EventSystem>();
+            eventSystem.AddComponent<UnityEngine.InputSystem.UI.InputSystemUIInputModule>();
+
+            PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(MainMenuUIPath));
+
+            BuilderUtil.EnsureFolder("Assets/_Game/Scenes");
+            EditorSceneManager.SaveScene(scene, MainMenuPath);
+            SetBuildScenes();
+        }
+
+        /// <summary>Build Settings = [MainMenu (0), Game (1)], skipping a scene that hasn't been built yet.</summary>
+        static void SetBuildScenes()
+        {
+            var scenes = new System.Collections.Generic.List<EditorBuildSettingsScene>();
+            foreach (var path in new[] { MainMenuPath, GamePath })
+                if (System.IO.File.Exists(path)) scenes.Add(new EditorBuildSettingsScene(path, true));
+            EditorBuildSettings.scenes = scenes.ToArray();
         }
 
         /// <summary>Dev scene: one level + its squad around an unarmed player (no game flow). Opens it and saves it.</summary>

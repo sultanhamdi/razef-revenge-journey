@@ -1,0 +1,97 @@
+using NUnit.Framework;
+using Razef.Levels;
+using Razef.Progression;
+using Razef.UI;
+using UnityEngine;
+using static Razef.Tests.TestData;
+
+namespace Razef.Tests
+{
+    public class RunTextTests
+    {
+        [Test]
+        public void Clock_MinutesSeconds()
+        {
+            Assert.AreEqual("07:42", RunText.Clock(462f));
+            Assert.AreEqual("00:00", RunText.Clock(0f));
+            Assert.AreEqual("00:59", RunText.Clock(59.9f));
+        }
+
+        [Test]
+        public void Level_SafeRoomOrNOfFive()
+        {
+            Assert.AreEqual("Safe Room", RunText.Level(0));
+            Assert.AreEqual("Level 3 / 5", RunText.Level(3));
+        }
+
+        [Test]
+        public void Build_WeaponPlusBuffs()
+        {
+            Assert.AreEqual("Pedang", RunText.Build("Pedang", new string[0]));
+            Assert.AreEqual("Pedang", RunText.Build("Pedang", null));
+            Assert.AreEqual("Pedang + Heavy Blade", RunText.Build("Pedang", new[] { "Heavy Blade" }));
+            Assert.AreEqual("Panah + Spread Shot, Sniper String", RunText.Build("Panah", new[] { "Spread Shot", "Sniper String" }));
+        }
+
+        [Test]
+        public void PauseStatus_MatchesSpecFormat() =>
+            Assert.AreEqual("Level 3 / 5 · Pedang + Heavy Blade · 07:42",
+                RunText.PauseStatus(3, "Pedang", new[] { "Heavy Blade" }, 462f));
+
+        [Test]
+        public void Roman_OneToFour() =>
+            CollectionAssert.AreEqual(new[] { "I", "II", "III", "IV" }, new[] { RunText.Roman(0), RunText.Roman(1), RunText.Roman(2), RunText.Roman(3) });
+
+        [Test]
+        public void CardTexts_WeaponAndBuff()
+        {
+            var config = LoadConfig();
+            var spear = new ChoiceOption(LoadWeapon("spear"));
+            var heavy = new ChoiceOption(LoadBuff("heavy_blade"));
+
+            var unarmed = new PlayerBuild(config.fists);
+            Assert.AreEqual("SENJATA BARU", RunText.CardKind(spear, unarmed));
+            Assert.AreEqual("Ambil senjata ini", RunText.CardBenefit(spear, unarmed));
+            Assert.AreEqual("", RunText.CardTradeoff(spear, unarmed));
+
+            var sword = new PlayerBuild(config.fists);
+            sword.Equip(LoadWeapon("sword"));
+            Assert.AreEqual("Ganti senjata", RunText.CardBenefit(spear, sword));
+            Assert.AreEqual("", RunText.CardTradeoff(spear, sword), "nothing is lost without buffs");
+            sword.AddBuff(LoadBuff("heavy_blade"));
+            Assert.AreEqual("Buff lama hilang", RunText.CardTradeoff(spear, sword));
+
+            Assert.AreEqual("BUFF · PEDANG", RunText.CardKind(heavy, sword));
+            Assert.AreEqual(heavy.Buff.benefitText, RunText.CardBenefit(heavy, sword));
+            Assert.AreEqual(heavy.Buff.tradeoffText, RunText.CardTradeoff(heavy, sword));
+        }
+
+        [Test]
+        public void Stats_OneColoredLinePerDelta()
+        {
+            var deltas = new[]
+            {
+                new StatDelta { Label = "Damage", Before = "15", After = "25", IsWorse = false },
+                new StatDelta { Label = "Move", Before = "5", After = "3,75", IsWorse = true },
+            };
+            var up = new Color(0.5f, 0.84f, 0.68f);
+            var down = new Color(0.88f, 0.48f, 0.42f);
+            string text = RunText.Stats(deltas, up, down);
+            var lines = text.Split('\n');
+            Assert.AreEqual(2, lines.Length, "no trailing newline");
+            Assert.AreEqual($"<color=#{ColorUtility.ToHtmlStringRGB(up)}>Damage 15 → 25</color>", lines[0]);
+            Assert.AreEqual($"<color=#{ColorUtility.ToHtmlStringRGB(down)}>Move 5 → 3,75</color>", lines[1]);
+        }
+
+        [Test]
+        public void ThreatRow_CountsAndBreakdown()
+        {
+            var t = ThreatEstimate.Summarize(LoadLevel(4));
+            string row = RunText.ThreatRow(t, Color.gray, Color.red, Color.white);
+            StringAssert.Contains("Ancaman berikutnya", row);
+            StringAssert.Contains("4 Melee", row);
+            StringAssert.Contains("1 Ranged", row);
+            StringAssert.Contains("2 Vanguard · 2 Flanker · 1 Shooter", row);
+        }
+    }
+}

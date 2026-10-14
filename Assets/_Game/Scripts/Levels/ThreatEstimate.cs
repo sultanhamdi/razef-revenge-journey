@@ -4,21 +4,37 @@ using Razef.AI;
 
 namespace Razef.Levels
 {
+    /// <summary>Counts behind the MathGate threat line: melee / ranged totals and the per-type groups in display order.</summary>
+    public struct ThreatSummary
+    {
+        public int Melee;
+        public int Ranged;
+        public IReadOnlyList<(int Count, string Name)> Groups;
+    }
+
     /// <summary>MathGate "Threat Level" line for the next level (design doc §5.3).</summary>
     public static class ThreatEstimate
     {
-        public static string Format(LevelDefinition level)
+        public static ThreatSummary Summarize(LevelDefinition level)
         {
             var entries = (level.enemies ?? new EnemyEntry[0]).Where(e => e.count > 0 && e.enemy != null).ToList();
-            int melee = entries.Where(e => !e.enemy.IsRanged).Sum(e => e.count);
-            int ranged = entries.Where(e => e.enemy.IsRanged).Sum(e => e.count);
-            string header = $"Threat Level: {melee} Melee, {ranged} Ranged";
-            if (entries.Count == 0) return header;
+            return new ThreatSummary
+            {
+                Melee = entries.Where(e => !e.enemy.IsRanged).Sum(e => e.count),
+                Ranged = entries.Where(e => e.enemy.IsRanged).Sum(e => e.count),
+                Groups = entries
+                    .OrderBy(e => BreakdownOrder(e.enemy.archetype))
+                    .Select(e => (e.count, e.enemy.displayName))
+                    .ToList(),
+            };
+        }
 
-            var breakdown = entries
-                .OrderBy(e => BreakdownOrder(e.enemy.archetype))
-                .Select(e => $"{e.count} {e.enemy.displayName}");
-            return $"{header} ({string.Join(", ", breakdown)})";
+        public static string Format(LevelDefinition level)
+        {
+            var t = Summarize(level);
+            string header = $"Threat Level: {t.Melee} Melee, {t.Ranged} Ranged";
+            if (t.Groups.Count == 0) return header;
+            return $"{header} ({string.Join(", ", t.Groups.Select(g => $"{g.Count} {g.Name}"))})";
         }
 
         static int BreakdownOrder(EnemyArchetype archetype) => archetype switch
