@@ -68,6 +68,26 @@ namespace Razef.Tests
         }
 
         [Test]
+        public void Theme_GoldColorsMatchSpec()
+        {
+            var t = LoadTheme();
+            AssertHex("#FFF1C4", t.goldHi, "goldHi");
+            AssertHex("#B8862E", t.goldDeep, "goldDeep");
+        }
+
+        [Test]
+        public void Theme_VictorySpritesAssigned()
+        {
+            var t = LoadTheme();
+            Assert.IsNotNull(t.rays, "rays");
+            Assert.IsNotNull(t.vignetteGold, "vignetteGold");
+            Assert.IsNotNull(t.laurel, "laurel");
+            Assert.IsNotNull(t.ribbon, "ribbon");
+            Assert.AreEqual(512f, t.rays.rect.width, "rays 512x512");
+            Assert.Greater(t.laurel.rect.width, t.laurel.rect.height * 3f, "laurel crest is a wide strip");
+        }
+
+        [Test]
         public void Panel_IsNineSliced()
         {
             var t = LoadTheme();

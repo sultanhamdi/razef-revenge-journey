@@ -24,7 +24,7 @@ namespace Razef.Tests
             var t = ThreatEstimate.Summarize(LoadLevel(5));
             Assert.AreEqual(3, t.Melee);
             Assert.AreEqual(2, t.Ranged);
-            CollectionAssert.AreEqual(new[] { (2, "Vanguard Elite"), (1, "Flanker"), (2, "Shooter") }, t.Groups);
+            CollectionAssert.AreEqual(new[] { (2, "vanguard_elite", "Vanguard Elite"), (1, "flanker", "Flanker"), (2, "shooter", "Shooter") }, t.Groups);
         }
     }
 }

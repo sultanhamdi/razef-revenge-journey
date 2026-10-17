@@ -9,6 +9,9 @@ namespace Razef.Tests
 {
     public class RunTextTests
     {
+        [TearDown]
+        public void TearDown() => Razef.Localization.Loc.Set(Razef.Localization.Language.Id);
+
         [Test]
         public void Clock_MinutesSeconds()
         {
@@ -81,6 +84,49 @@ namespace Razef.Tests
             Assert.AreEqual(2, lines.Length, "no trailing newline");
             Assert.AreEqual($"<color=#{ColorUtility.ToHtmlStringRGB(up)}>Damage 15 → 25</color>", lines[0]);
             Assert.AreEqual($"<color=#{ColorUtility.ToHtmlStringRGB(down)}>Move 5 → 3,75</color>", lines[1]);
+        }
+
+        [Test]
+        public void PauseStatus_En()
+        {
+            Razef.Localization.Loc.Set(Razef.Localization.Language.En);
+            string weapon = Razef.Localization.Loc.WeaponName(LoadWeapon("sword"));
+            string buff = Razef.Localization.Loc.BuffName(LoadBuff("heavy_blade"));
+            Assert.AreEqual("Level 3 / 5 · Sword + Heavy Blade · 07:42", RunText.PauseStatus(3, weapon, new[] { buff }, 462f));
+            Assert.AreEqual("Safe Room", RunText.Level(0));
+        }
+
+        [Test]
+        public void CardTexts_En()
+        {
+            Razef.Localization.Loc.Set(Razef.Localization.Language.En);
+            var config = LoadConfig();
+            var spear = new ChoiceOption(LoadWeapon("spear"));
+            var heavy = new ChoiceOption(LoadBuff("heavy_blade"));
+            var unarmed = new PlayerBuild(config.fists);
+            Assert.AreEqual("NEW WEAPON", RunText.CardKind(spear, unarmed));
+            Assert.AreEqual("Take this weapon", RunText.CardBenefit(spear, unarmed));
+            var sword = new PlayerBuild(config.fists);
+            sword.Equip(LoadWeapon("sword"));
+            Assert.AreEqual("Switch weapon", RunText.CardBenefit(spear, sword));
+            sword.AddBuff(LoadBuff("heavy_blade"));
+            Assert.AreEqual("Old buffs are lost", RunText.CardTradeoff(spear, sword));
+            Assert.AreEqual("BUFF · SWORD", RunText.CardKind(heavy, sword));
+            Assert.AreEqual("Damage ×1.7", RunText.CardBenefit(heavy, sword));
+            Assert.AreEqual("Move ×0.75", RunText.CardTradeoff(heavy, sword));
+            Assert.AreEqual("Heavy Blade", heavy.DisplayName);
+            Assert.AreEqual("Spear", spear.DisplayName);
+            Assert.AreEqual("Stay Bare-Handed", new ChoiceOption(ChoiceKind.KeepUnarmed).DisplayName);
+        }
+
+        [Test]
+        public void ThreatRow_En()
+        {
+            Razef.Localization.Loc.Set(Razef.Localization.Language.En);
+            string row = RunText.ThreatRow(ThreatEstimate.Summarize(LoadLevel(4)), Color.gray, Color.red, Color.white);
+            StringAssert.Contains("Next threat", row);
+            StringAssert.Contains("4 Melee", row);
+            StringAssert.Contains("2 Vanguard · 2 Flanker · 1 Shooter", row);
         }
 
         [Test]

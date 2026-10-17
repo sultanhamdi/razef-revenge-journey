@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 330 70">
+  <!-- Razef's Revenge Journey: Victory crest (laurel branches + diamond gem), rasterized to Art/UI/laurel.png. -->
+  <defs>
+    <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFF1C4"/>
+      <stop offset="0.55" stop-color="#E8C46A"/>
+      <stop offset="1" stop-color="#B8862E"/>
+    </linearGradient>
+  </defs>
+  <g fill="none" stroke="url(#gold)" stroke-width="2.2" stroke-linecap="round">
+    <path d="M150 58 C112 56 82 42 64 14"/>
+    <path d="M180 58 C218 56 248 42 266 14"/>
+  </g>
+  <g fill="url(#gold)">
+    <!-- left branch leaves, from the stem outward -->
+    <ellipse cx="136" cy="56" rx="10.5" ry="4" transform="rotate(-4 136 56)"/>
+    <ellipse cx="117" cy="52" rx="11.5" ry="4.4" transform="rotate(-14 117 52)"/>
+    <ellipse cx="99" cy="44" rx="11.5" ry="4.4" transform="rotate(-27 99 44)"/>
+    <ellipse cx="84" cy="33" rx="11" ry="4.2" transform="rotate(-40 84 33)"/>
+    <ellipse cx="72" cy="20" rx="10" ry="3.8" transform="rotate(-55 72 20)"/>
+    <ellipse cx="126" cy="46" rx="8" ry="3.2" transform="rotate(-40 126 46)"/>
+    <ellipse cx="106" cy="36" rx="8" ry="3.2" transform="rotate(-55 106 36)"/>
+    <ellipse cx="90" cy="23" rx="7.5" ry="3" transform="rotate(-70 90 23)"/>
+    <!-- right branch (mirror) -->
+    <ellipse cx="194" cy="56" rx="10.5" ry="4" transform="rotate(4 194 56)"/>
+    <ellipse cx="213" cy="52" rx="11.5" ry="4.4" transform="rotate(14 213 52)"/>
+    <ellipse cx="231" cy="44" rx="11.5" ry="4.4" transform="rotate(27 231 44)"/>
+    <ellipse cx="246" cy="33" rx="11" ry="4.2" transform="rotate(40 246 33)"/>
+    <ellipse cx="258" cy="20" rx="10" ry="3.8" transform="rotate(55 258 20)"/>
+    <ellipse cx="204" cy="46" rx="8" ry="3.2" transform="rotate(40 204 46)"/>
+    <ellipse cx="224" cy="36" rx="8" ry="3.2" transform="rotate(55 224 36)"/>
+    <ellipse cx="240" cy="23" rx="7.5" ry="3" transform="rotate(70 240 23)"/>
+    <!-- gem -->
+    <path d="M165 6 L180 30 L165 54 L150 30 Z"/>
+  </g>
+  <path d="M165 16 L173 30 L165 44 L157 30 Z" fill="#0B0F0B"/>
+  <path d="M165 21 L170 30 L165 39 L160 30 Z" fill="#7FD6AD" opacity="0.9"/>
+  <circle cx="163" cy="27" r="1.6" fill="#E9FFF6"/>
+</svg>

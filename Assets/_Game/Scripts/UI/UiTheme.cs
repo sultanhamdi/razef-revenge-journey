@@ -26,6 +26,8 @@ namespace Razef.UI
         public Color danger = Hex(0xD7695A);
         public Color victory = Hex(0xE8C46A);
         public Color hpFill = Hex(0xB8483A);
+        [Tooltip("Victory highlights")] public Color goldHi = Hex(0xFFF1C4);
+        [Tooltip("Victory gradient bottom")] public Color goldDeep = Hex(0xB8862E);
 
         [Header("Fonts")]
         [Tooltip("Cinzel 700: titles, names, numerals, HUD labels")] public TMP_FontAsset titleFont;
@@ -46,6 +48,12 @@ namespace Razef.UI
         public Sprite mote;
         public Sprite white;
         public Sprite alchemist;
+
+        [Header("Victory (Fajar Emas)")]
+        public Sprite rays;
+        public Sprite vignetteGold;
+        public Sprite laurel;
+        public Sprite ribbon;
 
         public static Color Hex(int rgb, float a = 1f) =>
             new Color(((rgb >> 16) & 0xFF) / 255f, ((rgb >> 8) & 0xFF) / 255f, (rgb & 0xFF) / 255f, a);

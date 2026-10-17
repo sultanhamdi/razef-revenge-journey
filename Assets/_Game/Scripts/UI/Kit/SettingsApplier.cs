@@ -29,6 +29,7 @@ namespace Razef.UI
             if (s.Quality < QualitySettings.names.Length && s.Quality != QualitySettings.GetQualityLevel())
                 QualitySettings.SetQualityLevel(s.Quality, true);
             AudioListener.volume = s.MasterVolume;
+            Razef.Localization.Loc.Set(s.Language);
         }
 
         /// <summary>Turns the F1 overlay on when the player asked for it; never turns it off.</summary>

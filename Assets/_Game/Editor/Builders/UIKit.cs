@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Razef.Localization;
 using Razef.UI;
 using TMPro;
 using UnityEngine;
@@ -170,6 +171,27 @@ namespace Razef.Editor
             return tmp;
         }
 
+        /// <summary>Indonesian text of <paramref name="key"/> (prefabs are saved in the default language).</summary>
+        public static string IdText(string key) => Loc.Table(Language.Id).TryGetValue(key, out var v) ? v : key;
+
+        /// <summary>Attaches a <see cref="LocalizedText"/> so the label follows the language, and shows its Indonesian text.</summary>
+        public static T Localize<T>(T tmp, string key, bool upper = false, string format = null) where T : TMP_Text
+        {
+            var lt = tmp.gameObject.GetComponent<LocalizedText>();
+            if (lt == null) lt = tmp.gameObject.AddComponent<LocalizedText>();
+            lt.key = key;
+            lt.upperCase = upper;
+            lt.format = format;
+            string value = upper ? IdText(key).ToUpperInvariant() : IdText(key);
+            tmp.text = string.IsNullOrEmpty(format) ? value : string.Format(format, value);
+            return tmp;
+        }
+
+        /// <summary><see cref="Text"/> showing a localized key.</summary>
+        public static TextMeshProUGUI TextKey(UiTheme t, Transform parent, string key, TMP_FontAsset font, float size,
+            Color color, TextAlignmentOptions align, float spacing = 0f, bool upper = false) =>
+            Localize(Text(t, parent, key, "", font, size, color, align, spacing), key, upper);
+
         /// <summary>Shrinks the text to fit its box instead of overflowing (long build lines, card texts).</summary>
         public static T AutoSize<T>(T tmp, float min) where T : TMP_Text
         {
@@ -213,34 +235,36 @@ namespace Razef.Editor
             }
         }
 
-        static TextMeshProUGUI MenuLabel(UiTheme t, Transform row, string label, MenuStyle style, float fontSize)
+        static TextMeshProUGUI MenuLabel(UiTheme t, Transform row, string key, MenuStyle style, float fontSize)
         {
-            var tmp = Text(t, row, "Label", label, t.bodyFont, fontSize, t.menuIdle,
+            var tmp = Text(t, row, "Label", "", t.bodyFont, fontSize, t.menuIdle,
                 style == MenuStyle.Left ? TextAlignmentOptions.MidlineLeft : TextAlignmentOptions.Midline, MenuSpacing);
+            Localize(tmp, key);
             tmp.fontStyle = FontStyles.UpperCase;
             tmp.textWrappingMode = TextWrappingModes.NoWrap;
             Inset(tmp.rectTransform, style == MenuStyle.Left ? 26f : 12f, 0f, 12f, 0f);
             return tmp;
         }
 
-        public static MenuButtonItem MenuButton(UiTheme t, Transform parent, string label, MenuStyle style,
+        /// <summary>Menu row whose label is the localized <paramref name="key"/>.</summary>
+        public static MenuButtonItem MenuButton(UiTheme t, Transform parent, string key, MenuStyle style,
             float fontSize = MenuFontSize, float height = RowHeight)
         {
-            var go = Row(parent, label, height);
+            var go = Row(parent, key, height);
             var item = go.AddComponent<MenuButtonItem>();
             Decorate(t, item, style);
-            item.label = MenuLabel(t, go.transform, label, style, fontSize);
+            item.label = MenuLabel(t, go.transform, key, style, fontSize);
             return item;
         }
 
         const float ValueWidth = 400f;
 
-        public static MenuStepperItem Stepper(UiTheme t, Transform parent, string label)
+        public static MenuStepperItem Stepper(UiTheme t, Transform parent, string key)
         {
-            var go = Row(parent, label, RowHeight);
+            var go = Row(parent, key, RowHeight);
             var item = go.AddComponent<MenuStepperItem>();
             Decorate(t, item, MenuStyle.Left);
-            item.label = MenuLabel(t, go.transform, label, MenuStyle.Left, MenuFontSize - 4f);
+            item.label = MenuLabel(t, go.transform, key, MenuStyle.Left, MenuFontSize - 4f);
             item.label.rectTransform.offsetMax = new Vector2(-ValueWidth, 0f);
 
             var value = Text(t, go.transform, "Value", "", t.bodyFont, MenuFontSize - 2f, t.text, TextAlignmentOptions.Midline);
@@ -253,12 +277,12 @@ namespace Razef.Editor
             return item;
         }
 
-        public static MenuSliderItem SliderRow(UiTheme t, Transform parent, string label)
+        public static MenuSliderItem SliderRow(UiTheme t, Transform parent, string key)
         {
-            var go = Row(parent, label, RowHeight);
+            var go = Row(parent, key, RowHeight);
             var item = go.AddComponent<MenuSliderItem>();
             Decorate(t, item, MenuStyle.Left);
-            item.label = MenuLabel(t, go.transform, label, MenuStyle.Left, MenuFontSize - 4f);
+            item.label = MenuLabel(t, go.transform, key, MenuStyle.Left, MenuFontSize - 4f);
             item.label.rectTransform.offsetMax = new Vector2(-ValueWidth, 0f);
 
             const float percentWidth = 90f, handle = 20f;
@@ -303,9 +327,9 @@ namespace Razef.Editor
         }
 
         /// <summary>Bordered button for the end screen: primary = brass border on a faint potion fill.</summary>
-        public static MenuButtonItem ActionButton(UiTheme t, Transform parent, string label, bool primary, float width = 300f)
+        public static MenuButtonItem ActionButton(UiTheme t, Transform parent, string key, bool primary, float width = 300f)
         {
-            var go = new GameObject(label, typeof(RectTransform));
+            var go = new GameObject(key, typeof(RectTransform));
             go.transform.SetParent(parent, false);
             var fill = go.AddComponent<Image>();
             fill.sprite = t.white;
@@ -320,7 +344,7 @@ namespace Razef.Editor
             item.highlight.enabled = false;
             Frame(t, go.transform, primary ? t.brass : UiTheme.WithAlpha(t.brass, 0.5f));
 
-            var tmp = Text(t, go.transform, "Label", label, t.bodyFont, 28f, t.menuIdle, TextAlignmentOptions.Midline, MenuSpacing);
+            var tmp = Localize(Text(t, go.transform, "Label", "", t.bodyFont, 28f, t.menuIdle, TextAlignmentOptions.Midline, MenuSpacing), key);
             tmp.fontStyle = FontStyles.UpperCase;
             tmp.textWrappingMode = TextWrappingModes.NoWrap;
             Stretch(tmp.rectTransform);

@@ -12,6 +12,7 @@ namespace Razef.UI
         public Color color = new Color(0.5f, 0.84f, 0.68f, 0.7f);
         public int count = 8;
         public Vector2 sizeRange = new Vector2(7f, 13f);
+        [Tooltip("Spawn columns as a fraction of the area width.")] public Vector2 xRange = new Vector2(0.45f, 0.95f);
 
         Image[] images;
         float[] age, life, rise;
@@ -71,7 +72,7 @@ namespace Razef.UI
         {
             life[i] = Random.Range(6f, 9f);
             rise[i] = Random.Range(120f, 200f);
-            origin[i] = new Vector2(Random.Range(0.45f, 0.95f), Random.Range(0.08f, 0.7f));
+            origin[i] = new Vector2(Random.Range(xRange.x, xRange.y), Random.Range(0.08f, 0.7f));
             age[i] = phase * life[i];
         }
     }

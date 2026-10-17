@@ -7,6 +7,9 @@ namespace Razef.Tests
 {
     public class StatPreviewTests
     {
+        [TearDown]
+        public void TearDown() => Razef.Localization.Loc.Set(Razef.Localization.Language.Id);
+
         [Test]
         public void Diff_HeavyBlade_ShowsDamageBetterMoveWorse()
         {
@@ -35,5 +38,19 @@ namespace Razef.Tests
         [TestCase(0.4761f, "0,48")]
         public void FormatNumber_UsesCommaDecimal(float value, string expected) =>
             Assert.AreEqual(expected, StatPreview.FormatNumber(value));
+
+        /// <summary>Review Focus 5: English cards use English labels and point decimals, never a comma.</summary>
+        [Test]
+        public void Diff_En_UsesPointDecimalsAndEnLabels()
+        {
+            Razef.Localization.Loc.Set(Razef.Localization.Language.En);
+            var sword = LoadWeapon("sword");
+            var diff = StatPreview.Diff(Compute(sword), Compute(sword, LoadBuff("dual_wield")));
+            var cooldown = diff.Single(d => d.Label == "Attack Delay");
+            Assert.AreEqual(("0.5 s", "0.25 s"), (cooldown.Before, cooldown.After));
+            var heavy = StatPreview.Diff(Compute(sword), Compute(sword, LoadBuff("heavy_blade")));
+            Assert.AreEqual(("Damage", "15", "25.5"), (heavy[0].Label, heavy[0].Before, heavy[0].After));
+            foreach (var d in diff.Concat(heavy)) Assert.IsFalse((d.Before + d.After).Contains(","), d.Label);
+        }
     }
 }

@@ -43,6 +43,16 @@ namespace Razef.UI
             root.SetActive(false);
         }
 
+        void OnEnable() => Razef.Localization.Loc.Changed += Relabel;
+
+        void OnDisable() => Razef.Localization.Loc.Changed -= Relabel;
+
+        /// <summary>Re-renders the status line in the current language (labels are LocalizedText).</summary>
+        public void Relabel()
+        {
+            if (IsOpen && statusText != null && status != null) statusText.text = status();
+        }
+
         void Hook()
         {
             if (hooked) return;

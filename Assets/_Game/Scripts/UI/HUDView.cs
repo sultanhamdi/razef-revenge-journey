@@ -1,5 +1,6 @@
 using System.Linq;
 using Razef.Core;
+using Razef.Localization;
 using Razef.Player;
 using TMPro;
 using UnityEngine;
@@ -32,18 +33,18 @@ namespace Razef.UI
 
             var build = game.Build;
             weaponSwatch.color = build.Weapon.color;
-            weaponText.text = build.Weapon.displayName;
-            string buffs = build.Buffs.Count == 0 ? "" : string.Join("\n", build.Buffs.Select(b => "+ " + b.displayName));
+            weaponText.text = Loc.WeaponName(build.Weapon);
+            string buffs = build.Buffs.Count == 0 ? "" : string.Join("\n", build.Buffs.Select(b => "+ " + Loc.BuffName(b)));
             if (buffsText.text != buffs) buffsText.text = buffs;
             buffsText.gameObject.SetActive(buffs.Length > 0);
 
             SetFill(dodgeFill, 1f - game.Player.Controller.DodgeCooldownRemaining / PlayerController.DodgeCooldown);
 
             int level = game.Flow.LevelIndex;
-            levelText.text = level == 0 ? "SAFE ROOM" : $"LEVEL {level} / {GameFlow.FinalLevel}";
+            levelText.text = level == 0 ? Loc.T("hud.saferoom") : Loc.T("hud.level", level, GameFlow.FinalLevel);
             bool combat = game.Flow.Phase == RunPhase.Combat && game.levelManager.Squad != null;
             enemiesText.gameObject.SetActive(combat);
-            if (combat) enemiesText.text = $"MUSUH · {game.levelManager.Squad.AliveCount}";
+            if (combat) enemiesText.text = Loc.T("hud.enemies", game.levelManager.Squad.AliveCount);
         }
 
         static void SetFill(RectTransform fill, float amount)

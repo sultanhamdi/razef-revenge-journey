@@ -10,12 +10,14 @@ namespace Razef.UI
     /// </summary>
     public class UiInput
     {
-        readonly InputAction navigate, submit, cancel;
+        readonly InputAction navigate, submit, cancel, click;
         readonly NavRepeater repeatX = new NavRepeater(), repeatY = new NavRepeater();
         int x, y;
 
         public bool SubmitPressed { get; private set; }
         public bool CancelPressed { get; private set; }
+        /// <summary>Left mouse button / tap pressed this frame (UI/Click).</summary>
+        public bool ClickPressed { get; private set; }
 
         public UiInput()
         {
@@ -25,6 +27,7 @@ namespace Razef.UI
             navigate = actions.FindAction("UI/Navigate", true);
             submit = actions.FindAction("UI/Submit", true);
             cancel = actions.FindAction("UI/Cancel", true);
+            click = actions.FindAction("UI/Click", false);
         }
 
         /// <summary>Right = +1, left = −1, on press and on repeat.</summary>
@@ -41,7 +44,7 @@ namespace Razef.UI
             repeatX.Latch(Axis(v.x));
             repeatY.Latch(Axis(v.y));
             x = y = 0;
-            SubmitPressed = CancelPressed = false;
+            SubmitPressed = CancelPressed = ClickPressed = false;
         }
 
         public void Tick()
@@ -52,6 +55,7 @@ namespace Razef.UI
             y = repeatY.Step(Axis(v.y), now);
             SubmitPressed = submit != null && submit.WasPressedThisFrame();
             CancelPressed = cancel != null && cancel.WasPressedThisFrame();
+            ClickPressed = click != null && click.WasPressedThisFrame();
         }
 
         static int Axis(float v) => v > 0.5f ? 1 : v < -0.5f ? -1 : 0;

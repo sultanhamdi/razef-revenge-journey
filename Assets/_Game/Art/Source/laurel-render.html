@@ -1,0 +1,16 @@
+<!doctype html>
+<!-- Rasterizes laurel.svg to a transparent PNG (1320x280, 4x) with a soft gold glow.
+     Used by the Victory art step: open in headless Chromium, screenshot with omitBackground. -->
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  html, body { margin: 0; padding: 0; background: transparent; }
+  div { width: 1320px; height: 280px; display: flex; align-items: center; justify-content: center; }
+  img { width: 1240px; height: 263px; filter: drop-shadow(0 0 6px rgba(232, 196, 106, 0.55)); }
+</style>
+</head>
+<body>
+  <div><img src="laurel.svg" alt=""></div>
+</body>
+</html>

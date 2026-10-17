@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Razef.Localization;
 using UnityEngine;
 
 namespace Razef.UI
@@ -53,6 +54,7 @@ namespace Razef.UI
         public const string KeyMusic = "razef.vol.music";
         public const string KeySfx = "razef.vol.sfx";
         public const string KeyDebugOnStart = "razef.debugOnStart";
+        public const string KeyLanguage = "razef.language";
 
         public const float DefaultMaster = 0.8f, DefaultMusic = 0.7f, DefaultSfx = 0.8f;
 
@@ -70,6 +72,7 @@ namespace Razef.UI
         public float MusicVolume { get => music; set => music = Mathf.Clamp01(value); }
         public float SfxVolume { get => sfx; set => sfx = Mathf.Clamp01(value); }
         public bool DebugOnStart { get; set; }
+        public Language Language { get; set; } = Language.Id;
 
         public GameSettings(ISettingsStore store, bool defaultFullscreen, int defaultWidth, int defaultHeight, int defaultQuality)
         {
@@ -97,6 +100,8 @@ namespace Razef.UI
             MusicVolume = store.GetFloat(KeyMusic, DefaultMusic);
             SfxVolume = store.GetFloat(KeySfx, DefaultSfx);
             DebugOnStart = store.GetInt(KeyDebugOnStart, 0) != 0;
+            int lang = store.GetInt(KeyLanguage, (int)Language.Id);
+            Language = System.Enum.IsDefined(typeof(Language), lang) ? (Language)lang : Language.Id;
         }
 
         public void Save()
@@ -109,6 +114,7 @@ namespace Razef.UI
             store.SetFloat(KeyMusic, MusicVolume);
             store.SetFloat(KeySfx, SfxVolume);
             store.SetInt(KeyDebugOnStart, DebugOnStart ? 1 : 0);
+            store.SetInt(KeyLanguage, (int)Language);
             store.Save();
         }
 

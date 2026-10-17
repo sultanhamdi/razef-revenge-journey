@@ -17,7 +17,7 @@ namespace Razef.Core
     public class GameManager : MonoBehaviour
     {
         public const string SafeRoomTitle = "Pilih Senjata Awal";
-        public const string MathGateTitle = "MathGate — Altar Grimoire";
+        public const string MathGateTitle = "MathGate · Altar Grimoire";
 
         public GameConfig config;
         public LevelManager levelManager;
@@ -185,8 +185,8 @@ namespace Razef.Core
         {
             PlayTime = PlayTime,
             Kills = Kills,
-            WeaponName = Build.Weapon.displayName,
-            BuffNames = Build.Buffs.Select(b => b.displayName).ToArray(),
+            WeaponName = Razef.Localization.Loc.WeaponName(Build.Weapon),
+            BuffNames = Build.Buffs.Select(Razef.Localization.Loc.BuffName).ToArray(),
             Victory = Flow.Phase == RunPhase.Victory,
             BareHandRun = Flow.Phase == RunPhase.Victory && !Build.EverArmed,
         };

@@ -18,6 +18,7 @@ namespace Razef.UI
         public SettingsView settings;
         public CreditsView credits;
         [Tooltip("Full-screen ink overlay faded in before the game loads.")] public CanvasGroup fade;
+        [Tooltip("Bottom-left \"v<version>\".")] public TMPro.TMP_Text footer;
 
         public MenuButtonItem startItem;
         public MenuButtonItem howToItem;

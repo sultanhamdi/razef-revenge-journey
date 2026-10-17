@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Razef.Core;
+using Razef.Localization;
 using Razef.Progression;
 using TMPro;
 using UnityEngine;
@@ -16,11 +17,6 @@ namespace Razef.UI
     /// </summary>
     public class ChoicePanelView : MonoBehaviour
     {
-        public const string SafeRoomTitle = "PILIH SENJATA";
-        public const string MathGateTitle = "MATHGATE";
-        public const string SafeRoomSubtitle = "Safe Room — pilih satu senjata awal, keputusan permanen";
-        public const string MathGateSubtitle = "Altar Grimoire — pilih satu, keputusan permanen";
-
         public UiTheme theme;
         public GameObject root;
         public TMP_Text titleText;
@@ -36,6 +32,8 @@ namespace Razef.UI
         MenuCursor cursor;
         UiInput input;
         bool hooked;
+        ChoiceRequest lastRequest;
+        PlayerBuild lastBuild;
 
         public bool IsOpen => root.activeSelf;
 
@@ -55,6 +53,10 @@ namespace Razef.UI
             root.SetActive(false);
         }
 
+        void OnEnable() => Loc.Changed += Relabel;
+
+        void OnDisable() => Loc.Changed -= Relabel;
+
         void Hook()
         {
             if (hooked) return;
@@ -68,14 +70,9 @@ namespace Razef.UI
         {
             Hook();
             onPick = pick;
-            bool safeRoom = string.IsNullOrEmpty(request.Threat);
-            titleText.text = safeRoom ? SafeRoomTitle : MathGateTitle;
-            subtitleText.text = safeRoom ? SafeRoomSubtitle : MathGateSubtitle;
-            threatText.gameObject.SetActive(!safeRoom);
-            if (!safeRoom)
-                threatText.text = request.ThreatInfo.HasValue
-                    ? RunText.ThreatRow(request.ThreatInfo.Value, theme.muted, theme.rust, theme.text)
-                    : request.Threat;
+            lastRequest = request;
+            lastBuild = build;
+            RenderTexts();
 
             cardOptions.Clear();
             cardOptions.AddRange(request.Options.Where(o => o.Kind != ChoiceKind.KeepUnarmed).Take(cards.Length));
@@ -99,6 +96,31 @@ namespace Razef.UI
             (input ??= new UiInput()).Latch(); // a held A/D/S must not cycle the cards or reach "keep unarmed"
             if (modals != null) modals.Open(this);
             else Time.timeScale = 0f;
+        }
+
+        /// <summary>Re-renders every text in the current language without reopening the modal or moving the highlight.</summary>
+        public void Relabel()
+        {
+            if (!IsOpen || lastBuild == null) return;
+            RenderTexts();
+            for (int i = 0; i < cards.Length && i < cardOptions.Count; i++)
+            {
+                var option = cardOptions[i];
+                cards[i].Set(i, option, lastBuild, () => Pick(option));
+            }
+            Restyle();
+        }
+
+        void RenderTexts()
+        {
+            bool safeRoom = string.IsNullOrEmpty(lastRequest.Threat);
+            titleText.text = Loc.T(safeRoom ? "choice.saferoom.title" : "choice.mathgate.title");
+            subtitleText.text = Loc.T(safeRoom ? "choice.saferoom.subtitle" : "choice.mathgate.subtitle");
+            threatText.gameObject.SetActive(!safeRoom);
+            if (!safeRoom)
+                threatText.text = lastRequest.ThreatInfo.HasValue
+                    ? RunText.ThreatRow(lastRequest.ThreatInfo.Value, theme.muted, theme.rust, theme.text)
+                    : lastRequest.Threat;
         }
 
         /// <summary>Same as pressing key <paramref name="index"/> + 1; used by scripted checks.</summary>

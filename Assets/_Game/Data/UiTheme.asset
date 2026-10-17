@@ -25,6 +25,8 @@ MonoBehaviour:
   danger: {r: 0.84313726, g: 0.4117647, b: 0.3529412, a: 1}
   victory: {r: 0.9098039, g: 0.76862746, b: 0.41568628, a: 1}
   hpFill: {r: 0.72156864, g: 0.28235295, b: 0.22745098, a: 1}
+  goldHi: {r: 1, g: 0.94509804, b: 0.76862746, a: 1}
+  goldDeep: {r: 0.72156864, g: 0.5254902, b: 0.18039216, a: 1}
   titleFont: {fileID: 11400000, guid: feddb380e2cde084ca44d32dd8afa0ea, type: 2}
   titleHeavyFont: {fileID: 11400000, guid: eeb1440f58004564cbff22cdb31ff5ee, type: 2}
   bodyFont: {fileID: 11400000, guid: 2e2f29a8210130042a1380ad591f054b, type: 2}
@@ -41,3 +43,7 @@ MonoBehaviour:
   mote: {fileID: 21300000, guid: fea0cfc45d14f5848a38aa840883bd1b, type: 3}
   white: {fileID: 21300000, guid: 989680fb882c46c4d8834d40bcce988a, type: 3}
   alchemist: {fileID: 21300000, guid: f74bdac68c053e3468ba49701aaca7b7, type: 3}
+  rays: {fileID: 21300000, guid: 24d49f89f65ff5e4ea96c4faa80c61f6, type: 3}
+  vignetteGold: {fileID: 21300000, guid: 2a561c3abc5cf644f8971522eb22702a, type: 3}
+  laurel: {fileID: 21300000, guid: 38f802da14ff7604f80ac85e8385a81f, type: 3}
+  ribbon: {fileID: 21300000, guid: 8ce00ddf33194a4408e0fa53167d6c9d, type: 3}

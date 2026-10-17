@@ -24,6 +24,7 @@ Dokumen ini mencatat **semua keputusan desain dan detail implementasi** prototyp
 | W/S, panah, Enter, mouse | Navigasi semua menu (main menu, pause, layar akhir) |
 
 - **Dodge** [Asumsi]: dash sejauh 4 unit dalam 0,2 detik. Player kebal selama dash (i-frame). Cooldown 1 detik. Jarak dash tidak dipengaruhi Move Speed.
+- **Bahasa:** Indonesia (default) atau English, dipilih di baris pertama **Pengaturan** (main menu maupun pause). Semua teks pemain ikut berganti saat itu juga, termasuk nama senjata, buff, musuh, dan label stat. Pilihan disimpan di PlayerPrefs (`razef.language`).
 - **Kamera**: top-down miring sekitar 55°, mengikuti player dengan smoothing (script sendiri, tanpa Cinemachine).
 
 ---
@@ -132,7 +133,10 @@ Semua isi kartu **rata tengah**, dari atas ke bawah: angka romawi I–IV (hijau)
 
 - Kartu senjata: keuntungannya "Ganti senjata" ("Ambil senjata ini" kalau tangan kosong). Trade-off "Buff lama hilang" hanya muncul kalau build sekarang memang punya buff [Asumsi].
 - Kartu yang di-hover atau dipilih keyboard naik 6 px, garis dalamnya hijau, dan ada glow lembut.
-- Safe Room berjudul **PILIH SENJATA** (3 kartu + tombol "Tetap Tangan Kosong"); MathGate berjudul **MATHGATE** (4 kartu + baris ancaman).
+- Safe Room berjudul **PILIH SENJATA** / CHOOSE YOUR WEAPON (3 kartu + tombol "Tetap Tangan Kosong"); MathGate berjudul **MATHGATE** (4 kartu + baris ancaman).
+- Di bawah judul ada **narasi petualangan** (dua baris, miring) [Asumsi, dipilih user]:
+  - Safe Room: "Tiga senjata menunggu tuannya di lab ini. Pilih dengan bijak, karena jalan di depan tak memberi kesempatan kedua." (EN: "Three weapons await their master in this lab. Choose wisely, for the road ahead offers no second chances.")
+  - Altar Grimoire: "Grimoire terbuka untukmu. Setiap kekuatan menuntut harga, dan pilihanmu tak bisa ditarik kembali." (EN: "The Grimoire opens for you. Every power demands a price, and your choice cannot be undone.")
 
 ---
 
@@ -231,15 +235,25 @@ Bentuk rumus di bawah ini tetap. Konstantanya bisa disetel di data musuh.
 
 Gaya **"Lab Alkemis Malam"**: panel kaca gelap berbingkai kuningan dengan stud ◆ di kiri-kanan, aksen hijau ramuan, font **Cinzel** (judul, nama, angka) dan **Cormorant Garamond** (menu, teks, epitaf). Desain lengkap, palet, dan mockup ada di [spec UI](superpowers/specs/2026-10-14-ui-overhaul-design.md).
 
-- **Main Menu** (scene `MainMenu`, build index 0): judul RAZEF'S / REVENGE, sub-judul "— JOURNEY —", menu **Mulai · Cara Main · Pengaturan · Kredit · Keluar**. Di kanan ada siluet alkemis bertudung dengan botol ramuan menyala, kabut di bawah, dan partikel cahaya yang naik pelan. Mulai memudar ke hitam (0,25 detik) lalu memuat `Game`.
+- **Main Menu** (scene `MainMenu`, build index 0): judul RAZEF'S / REVENGE, sub-judul "◆ JOURNEY ◆" (dua belah ketupat hijau), menu **Mulai · Cara Main · Pengaturan · Kredit · Keluar**. Di kanan ada siluet alkemis bertudung dengan botol ramuan menyala, kabut di bawah, dan partikel cahaya yang naik pelan. Mulai memudar ke hitam (0,25 detik) lalu memuat `Game`. Pojok kiri bawah hanya menampilkan versi game (`v` + Application.version, misalnya `v0.1.0`).
 - **Halaman bersama** (dipakai main menu dan pause):
-  - **Cara Main:** tabel kontrol, alur game, dan legenda F1.
-  - **Pengaturan:** Layar (Jendela/Layar Penuh), Resolusi, Kualitas Grafis (pemilih ‹ ›), Volume Utama/Musik/Efek (slider 0–100%), AI Debug (F1) saat mulai. Setiap perubahan langsung diterapkan dan disimpan di PlayerPrefs (`razef.*`). Layar penuh dan Resolusi disembunyikan di WebGL. Resolusi tersimpan yang tidak tersedia lagi (misalnya pindah monitor) diganti resolusi saat ini.
-  - **Kredit:** nama dan NRP anggota tim (Sultan Hamdi Jailani Daulay 5054241013, Ferri Adi Prasetya 5054241019, Wijdan Razefi Al Hawwari 5054241044) dan lisensi font (SIL OFL).
+  - **Cara Main:** tabel kontrol (baris kartu berbunyi "Pilih kartu"), alur game, dan legenda F1 (format `Kuning: FOV …`).
+  - **Pengaturan:** **Bahasa** (Indonesia/English, baris pertama), Layar (Jendela/Layar Penuh), Resolusi, Kualitas Grafis (pemilih ‹ ›), Volume Utama/Musik/Efek (slider 0–100%), AI Debug (F1) saat mulai. Setiap perubahan langsung diterapkan dan disimpan di PlayerPrefs (`razef.*`). Layar penuh dan Resolusi disembunyikan di WebGL. Resolusi tersimpan yang tidak tersedia lagi (misalnya pindah monitor) diganti resolusi saat ini.
+  - **Kredit:** nama dan NRP anggota tim (Sultan Hamdi Jailani Daulay 5054241013, Ferri Adi Prasetya 5054241019, Wijdan Razefi Al Hawwari 5054241044). Sub-judul: "ETS Gim Cerdas · Razef's Revenge Journey". Baris lisensi font tidak ditampilkan lagi (lisensi OFL tetap ada di `Art/Fonts`).
 - **HUD:** panel kiri atas berisi bar HP (bingkai kuningan, isi merah, teks `HP` dan angka), bar dodge hijau tipis, senjata (belah ketupat berwarna senjata + nama), dan daftar buff. Panel kanan atas berisi `LEVEL n / 5` dan `MUSUH · n` (hanya saat combat).
 - **Panel pilihan** (Safe Room dan MathGate): lihat §5.4.
 - **Jeda** (Esc): **Lanjutkan · Cara Main · Pengaturan · Ulang Run · Menu Utama · Keluar**, ditambah baris status `Level N / 5 · Senjata + buff… · mm:ss` dan petunjuk "ESC · KEMBALI". Esc di sub-halaman kembali ke halaman utama pause; Esc di halaman utama melanjutkan game. Keluar disembunyikan di WebGL.
-- **Game Over / Victory:** judul besar dengan glow (merah / emas), satu epitaf acak (misalnya "Ramuan terakhir pun tak cukup, Razef."), tabel **Level / Waktu / Kill / Build**, banner "Razef Bare-Hand Run!" kalau syaratnya terpenuhi, dan tombol **Coba Lagi** / **Menu Utama**. Vignette merah hanya saat Game Over.
+- **Game Over:** vignette merah, judul besar dengan glow merah, satu epitaf acak (misalnya "Ramuan terakhir pun tak cukup, Razef."), tabel **Level / Waktu / Kill / Build**, dan tombol **Coba Lagi** / **Menu Utama**.
+- **Victory "Fajar Emas"** [dipilih user, [spec](superpowers/specs/2026-10-17-ui-revisions-design.md) §5]:
+  - Lapisan dari belakang: vignette emas, **sinar cahaya** (24 berkas) yang berputar pelan (360° per 40 detik), glow lembut di belakang judul, dan 30 partikel emas yang naik.
+  - Di depannya: lambang daun salam (laurel) + belah ketupat, judul **VICTORY** (Cinzel 900, gradasi emas atas-bawah, kilau yang menyapu huruf setiap 3,2 detik), pita "RAZEF BARE-HAND RUN!" (hanya kalau syaratnya terpenuhi), epitaf, plakat 3 kolom **Level / Waktu / Kill**, baris build, dan tombol **Coba Lagi** / **Menu Utama** (tepi emas).
+  - Animasi masuk 2,6 detik (waktu unscaled): lambang muncul, judul "dicap" dari skala 1,9 → 1 dengan sedikit pantulan, lalu pita, epitaf, plakat, build, dan tombol naik satu per satu. Angka Waktu dan Kill menghitung naik dari 0.
+  - Enter atau klik selama animasi hanya **melewati** animasi, tombol baru bisa dipilih setelah animasi selesai. Enter yang masih ditahan dari serangan terakhir tidak ikut melewati.
+- **Bahasa & aturan teks:**
+  - Semua teks pemain lewat `Razef.Localization.Loc` dengan dua tabel (`StringsId`, `StringsEn`). Label statis memakai komponen `LocalizedText`; view yang menulis teks dinamis (HUD, panel pilihan, pause, layar akhir, Pengaturan) memperbarui teksnya saat event `Loc.Changed`.
+  - Teks ID untuk data game sama persis dengan field di asset (dicek tes), jadi asset tetap jadi sumber angka dan nama ID.
+  - Angka desimal mengikuti bahasa: koma untuk Indonesia (`0,8 s`), titik untuk English (`0.8 s`).
+  - **Tidak ada em-dash (—)** di teks in-game. Penggantinya titik tengah (·), titik dua, atau belah ketupat. Tes memeriksa kedua tabel, semua prefab UI, dan scene MainMenu.
 - **Satu pengatur pause (ModalStack):** pause menu, panel pilihan, dan layar akhir membuka dan menutup lewat satu tempat, dan game baru berjalan lagi setelah **semua** modal tertutup. Pause tidak bisa dibuka di atas panel pilihan atau layar akhir, dan Esc diabaikan di sana. Selama game di-pause, Altar mengabaikan tombol E, dan tombol 1–4 hanya bekerja kalau panel pilihan ada di paling atas.
 - Pindah scene lewat `SceneFlow`, yang selalu mengembalikan `timeScale` ke 1. Jadi "Menu Utama" dari game yang di-pause tidak membuat menu membeku.
 - **Catatan teknis:**
@@ -294,7 +308,8 @@ Assets/_Game/
             Stats (senjata, buff, kalkulator stat) · Progression (PlayerBuild, MathGate, preview)
             Player · Combat (Health, serangan, proyektil) · AI (+ Utility/, States/)
             Levels (LevelRoot, Door, Altar, CoverPoint) · DebugTools (F1, AISandbox)
-            UI (view in-game, MainMenuUI, UiTheme) + UI/Model (logika murni: kursor menu, page stack,
+            Localization (Loc, tabel StringsId/StringsEn, LocalizedText)
+            UI (view in-game, MainMenuUI, UiTheme, VictoryReveal) + UI/Model (logika murni: kursor menu, page stack,
                GameSettings, teks) + UI/Kit (MenuList, baris menu, PageHost, MoteField, SceneFlow) + UI/Pages
   Editor/   Builders/ (pembangkit data, prefab, level, art UI, halaman, UI, scene) · TestRunnerBridge · DevTools
   Data/     Weapons · Buffs · Enemies · Levels · GameConfig · UiTheme   (ScriptableObject)
@@ -323,7 +338,8 @@ Assets/_Game/
   - fungsi skor utility (misalnya: Aggression Vanguard naik saat Defense player rendah, skor Take Cover Shooter naik saat player melee mendekat).
   - alur game (termasuk kasus player mati di frame yang sama dengan musuh terakhir → tetap Game Over), dan reset status F1 antar sesi Play.
   - UI: tema warna sesuai spec, kursor menu (berputar, melewati baris tersembunyi/disabled), page stack, GameSettings (default, clamp volume, simpan → muat, nilai tidak valid, resolusi tidak tersedia), data kredit dan epitaf, format teks (status pause, kartu, baris ancaman), prefab dan scene (urutan menu, kartu rata tengah, layering Esc di pause, panel Safe Room vs MathGate).
-  - Totalnya **243 tes**, semuanya lulus.
+  - bahasa: fallback kunci, format angka ID/EN, tabel ID = field asset, kedua tabel punya kunci yang sama, tidak ada em-dash di tabel/prefab/scene, ganti bahasa memperbarui Pengaturan, panel pilihan, HUD, dan pause, serta animasi Victory (urutan, lewati, tombol non-aktif sampai selesai, hitung naik).
+  - Totalnya **278 tes**, semuanya lulus.
 - **Main-tes di Editor:** Play Mode lewat Unity MCP. Setiap perilaku AI (patrol, chase/hold, token, search, cover, peek, flee, flank, backstab), seluruh loop sampai Victory/Game Over, Restart, UI, dan F1 sudah dicek, dan screenshot-nya ada di `Temp/Captures/`.
 
 ---
@@ -405,3 +421,14 @@ F1 juga bisa dipakai saat game di-pause (Esc), jadi isi "pikiran" AI bisa dibaca
     - Jarak huruf judul kini rata. Kerning TMP mengabaikan letter-spacing, jadi teks yang di-spasi tidak memakai kerning.
   - Build Windows dan WebGL berhasil.
   - Total tes: 243.
+- **2026-10-17**: revisi UI ([spec](superpowers/specs/2026-10-17-ui-revisions-design.md)):
+  - Opsi **bahasa Inggris** di Pengaturan. Semua teks pemain diterjemahkan, termasuk nama senjata, buff, musuh, dan label stat.
+  - Main menu: tulisan "ETS Gim Cerdas" dihapus dari footer, tinggal versi game. Sub-judul menjadi "◆ JOURNEY ◆".
+  - Semua em-dash di teks in-game diganti.
+  - Cara Main: "Pilih kartu MathGate" menjadi "Pilih kartu".
+  - Kredit: baris lisensi font dihapus.
+  - Narasi petualangan di layar pilih senjata Safe Room dan Altar Grimoire.
+  - Layar Victory baru "Fajar Emas" (sinar berputar, laurel, judul emas berkilau, plakat, animasi masuk yang bisa dilewati).
+  - Build Windows dan WebGL berhasil.
+  - Perbaikan dari review akhir: klik yang melewati animasi Victory tidak lagi ikut menekan tombol di bawah kursor (tombol hanya bereaksi pada klik yang ditekan saat tombol sudah aktif).
+  - Total tes: 278.

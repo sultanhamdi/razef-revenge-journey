@@ -87,6 +87,26 @@ namespace Razef.Tests
         }
 
         [Test]
+        public void Language_DefaultsToId_RoundTrips_InvalidFallsBack()
+        {
+            var store = new MemorySettingsStore();
+            var a = Make(store);
+            a.Load();
+            Assert.AreEqual(Razef.Localization.Language.Id, a.Language);
+            a.Language = Razef.Localization.Language.En;
+            a.Save();
+            var b = Make(store);
+            b.Load();
+            Assert.AreEqual(Razef.Localization.Language.En, b.Language);
+            Assert.AreEqual("razef.language", GameSettings.KeyLanguage);
+
+            store.SetInt(GameSettings.KeyLanguage, 7);
+            var c = Make(store);
+            c.Load();
+            Assert.AreEqual(Razef.Localization.Language.Id, c.Language);
+        }
+
+        [Test]
         public void Keys_AreNamespaced()
         {
             Assert.AreEqual("razef.fullscreen", GameSettings.KeyFullscreen);

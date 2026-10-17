@@ -1,3 +1,4 @@
+using Razef.Localization;
 using Razef.Stats;
 
 namespace Razef.Progression
@@ -22,9 +23,9 @@ namespace Razef.Progression
 
         public string DisplayName => Kind switch
         {
-            ChoiceKind.NewWeapon => Weapon.displayName,
-            ChoiceKind.Buff => Buff.displayName,
-            _ => "Tetap Tangan Kosong",
+            ChoiceKind.NewWeapon => Loc.WeaponName(Weapon),
+            ChoiceKind.Buff => Loc.BuffName(Buff),
+            _ => Loc.T("choice.keep"),
         };
     }
 }

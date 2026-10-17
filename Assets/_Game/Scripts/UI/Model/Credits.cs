@@ -6,7 +6,6 @@ namespace Razef.UI
     public static class Credits
     {
         public const string Course = "ETS Gim Cerdas";
-        public const string FontCredit = "Font: Cinzel & Cormorant Garamond (SIL OFL)";
 
         public static readonly IReadOnlyList<(string Name, string Nrp)> Members = new[]
         {

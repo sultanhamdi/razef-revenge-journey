@@ -1,5 +1,5 @@
 using System.Collections.Generic;
-using System.Globalization;
+using Razef.Localization;
 using Razef.Stats;
 using UnityEngine;
 
@@ -13,14 +13,14 @@ namespace Razef.Progression
         public bool IsWorse;
     }
 
-    /// <summary>"Before → after" lines for a MathGate card (design doc §5.4).</summary>
+    /// <summary>"Before → after" lines for a MathGate card (design doc §5.4), in the current language.</summary>
     public static class StatPreview
     {
         enum Unit { Plain, Percent, Seconds, Degrees }
 
         struct Row
         {
-            public string Label;
+            public string Key;
             public System.Func<ComputedStats, float> Get;
             public bool LowerIsBetter;
             public Unit Unit;
@@ -28,18 +28,18 @@ namespace Razef.Progression
 
         static readonly Row[] Rows =
         {
-            new Row { Label = "Max HP", Get = s => s.MaxHP },
-            new Row { Label = "Damage", Get = s => s.Damage },
-            new Row { Label = "Jeda Serang", Get = s => s.AttackCooldown, LowerIsBetter = true, Unit = Unit.Seconds },
-            new Row { Label = "Range", Get = s => s.Range },
-            new Row { Label = "Move", Get = s => s.MoveSpeed },
-            new Row { Label = "Defense", Get = s => s.Defense, Unit = Unit.Percent },
-            new Row { Label = "Radius AoE", Get = s => s.AoERadius },
-            new Row { Label = "Jeda Cast", Get = s => s.CastDelay, LowerIsBetter = true, Unit = Unit.Seconds },
-            new Row { Label = "Proyektil", Get = s => s.ProjectileCount },
-            new Row { Label = "Lifesteal", Get = s => s.Lifesteal, Unit = Unit.Percent },
-            new Row { Label = "Knockback", Get = s => s.Knockback },
-            new Row { Label = "Homing", Get = s => s.HomingAngle, Unit = Unit.Degrees },
+            new Row { Key = "stat.max_hp", Get = s => s.MaxHP },
+            new Row { Key = "stat.damage", Get = s => s.Damage },
+            new Row { Key = "stat.attack_delay", Get = s => s.AttackCooldown, LowerIsBetter = true, Unit = Unit.Seconds },
+            new Row { Key = "stat.range", Get = s => s.Range },
+            new Row { Key = "stat.move", Get = s => s.MoveSpeed },
+            new Row { Key = "stat.defense", Get = s => s.Defense, Unit = Unit.Percent },
+            new Row { Key = "stat.aoe", Get = s => s.AoERadius },
+            new Row { Key = "stat.cast_delay", Get = s => s.CastDelay, LowerIsBetter = true, Unit = Unit.Seconds },
+            new Row { Key = "stat.projectiles", Get = s => s.ProjectileCount },
+            new Row { Key = "stat.lifesteal", Get = s => s.Lifesteal, Unit = Unit.Percent },
+            new Row { Key = "stat.knockback", Get = s => s.Knockback },
+            new Row { Key = "stat.homing", Get = s => s.HomingAngle, Unit = Unit.Degrees },
         };
 
         public static List<StatDelta> Diff(ComputedStats before, ComputedStats after)
@@ -51,7 +51,7 @@ namespace Razef.Progression
                 if (Mathf.Abs(a - b) <= 1e-4f) continue;
                 result.Add(new StatDelta
                 {
-                    Label = row.Label,
+                    Label = Loc.T(row.Key),
                     Before = Format(b, row.Unit),
                     After = Format(a, row.Unit),
                     IsWorse = row.LowerIsBetter ? a > b : a < b,
@@ -60,9 +60,8 @@ namespace Razef.Progression
             return result;
         }
 
-        /// <summary>Two decimals at most, comma as decimal separator ("30,6").</summary>
-        public static string FormatNumber(float value) =>
-            value.ToString("0.##", CultureInfo.InvariantCulture).Replace('.', ',');
+        /// <summary>Two decimals at most, in the current language's decimal mark ("30,6" / "30.6").</summary>
+        public static string FormatNumber(float value) => Loc.Number(value);
 
         static string Format(float value, Unit unit) => unit switch
         {

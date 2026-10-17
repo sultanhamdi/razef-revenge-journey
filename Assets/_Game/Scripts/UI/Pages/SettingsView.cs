@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Razef.Localization;
 using UnityEngine;
 
 namespace Razef.UI
@@ -11,9 +12,11 @@ namespace Razef.UI
     /// </summary>
     public class SettingsView : MenuPageView
     {
-        public static readonly string[] FullscreenOptions = { "Jendela", "Layar Penuh" };
-        public static readonly string[] OnOffOptions = { "Mati", "Aktif" };
+        static string[] LanguageOptions => new[] { Loc.T("settings.lang.id"), Loc.T("settings.lang.en") };
+        static string[] FullscreenOptions => new[] { Loc.T("settings.windowed"), Loc.T("settings.fullscreen") };
+        static string[] OnOffOptions => new[] { Loc.T("settings.off"), Loc.T("settings.on") };
 
+        public MenuStepperItem language;
         public MenuStepperItem fullscreen;
         public MenuStepperItem resolution;
         public MenuStepperItem quality;
@@ -40,6 +43,7 @@ namespace Razef.UI
             fullscreen.gameObject.SetActive(false);
             resolution.gameObject.SetActive(false);
 #endif
+            language.SetOptions(LanguageOptions, (int)s.Language);
             fullscreen.SetOptions(FullscreenOptions, s.Fullscreen ? 1 : 0);
 
             // Same fallback SettingsApplier.Apply uses: a saved size this display no longer offers (other monitor) shows
@@ -59,10 +63,34 @@ namespace Razef.UI
             if (menu != null) menu.Refresh();
         }
 
+        void OnEnable()
+        {
+            Loc.Changed += Relabel;
+            Relabel();
+        }
+
+        void OnDisable() => Loc.Changed -= Relabel;
+
+        /// <summary>Re-renders the option words (Jendela/Windowed, Mati/Off, Indonesia/English) keeping each row's index.
+        /// The row labels are <see cref="LocalizedText"/> and follow on their own.</summary>
+        public void Relabel()
+        {
+            if (settings == null) return;
+            language.SetOptions(LanguageOptions, language.Index);
+            fullscreen.SetOptions(FullscreenOptions, fullscreen.Index);
+            debugOnStart.SetOptions(OnOffOptions, debugOnStart.Index);
+        }
+
         void WireRows()
         {
             if (rowsWired) return;
             rowsWired = true;
+            language.Changed += i =>
+            {
+                Commit(s => s.Language = (Language)i);
+                Loc.Set((Language)i); // switch even when the injected apply doesn't touch Loc
+                Relabel();
+            };
             fullscreen.Changed += i => Commit(s => s.Fullscreen = i == 1);
             resolution.Changed += i => Commit(s => { s.Width = resolutions[i].w; s.Height = resolutions[i].h; });
             quality.Changed += i => Commit(s => s.Quality = i);

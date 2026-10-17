@@ -9,7 +9,8 @@ namespace Razef.Levels
     {
         public int Melee;
         public int Ranged;
-        public IReadOnlyList<(int Count, string Name)> Groups;
+        /// <summary>Count, enemy id (for the localized name) and its English display name (for the GDD log line).</summary>
+        public IReadOnlyList<(int Count, string Id, string Name)> Groups;
     }
 
     /// <summary>MathGate "Threat Level" line for the next level (design doc §5.3).</summary>
@@ -24,7 +25,7 @@ namespace Razef.Levels
                 Ranged = entries.Where(e => e.enemy.IsRanged).Sum(e => e.count),
                 Groups = entries
                     .OrderBy(e => BreakdownOrder(e.enemy.archetype))
-                    .Select(e => (e.count, e.enemy.displayName))
+                    .Select(e => (e.count, e.enemy.id, e.enemy.displayName))
                     .ToList(),
             };
         }

@@ -64,6 +64,13 @@ namespace Razef.Tests
             CollectionAssert.AreEqual(new[] { "COBA LAGI", "MENU UTAMA" }, end.menu.items.Select(i => i.label.text).ToArray());
             Assert.AreSame(end.retryItem, end.menu.items[0]);
             Assert.AreSame(end.mainMenuItem, end.menu.items[1]);
+
+            var v = end.victory;
+            Assert.IsNotNull(v, "VictoryReveal");
+            Assert.IsTrue(v.menu.horizontal);
+            CollectionAssert.AreEqual(new[] { "COBA LAGI", "MENU UTAMA" }, v.menu.items.Select(i => i.label.text).ToArray());
+            Assert.AreSame(v.retryItem, v.menu.items[0]);
+            Assert.AreSame(v.mainMenuItem, v.menu.items[1]);
         }
     }
 }

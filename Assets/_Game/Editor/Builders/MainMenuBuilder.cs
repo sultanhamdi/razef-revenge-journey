@@ -95,9 +95,20 @@ namespace Razef.Editor
             title.textWrappingMode = TextWrappingModes.NoWrap;
             Place(title.gameObject, new Vector2(0f, 1f), new Vector2(Left, -114f), new Vector2(900f, 170f));
 
-            var sub = Text(t, home.transform, "Subtitle", "—  JOURNEY  —", t.bodyFont, 25f, t.potion, TextAlignmentOptions.MidlineLeft, 58f);
+            // "◆ JOURNEY ◆": the diamonds are sprites (the fonts have no ◆ glyph, and no em-dash is used in-game).
+            var subRow = Rect("Subtitle", home.transform, Vector2.zero, Vector2.one);
+            Place(subRow, new Vector2(0f, 1f), new Vector2(Left, -290f), new Vector2(800f, 40f));
+            var h = subRow.AddComponent<HorizontalLayoutGroup>();
+            h.spacing = 18f;
+            h.childAlignment = TextAnchor.MiddleLeft;
+            h.childControlWidth = h.childControlHeight = true;
+            h.childForceExpandWidth = h.childForceExpandHeight = false;
+            var leftGem = Diamond(t, subRow.transform, 12f, t.potion);
+            Size(leftGem.gameObject, 12f, 12f);
+            var sub = TextKey(t, subRow.transform, "menu.subtitle", t.bodyFont, 25f, t.potion, TextAlignmentOptions.MidlineLeft, 58f);
             sub.textWrappingMode = TextWrappingModes.NoWrap;
-            Place(sub.gameObject, new Vector2(0f, 1f), new Vector2(Left, -290f), new Vector2(800f, 40f));
+            var rightGem = Diamond(t, subRow.transform, 12f, t.potion);
+            Size(rightGem.gameObject, 12f, 12f);
 
             var rule = Divider(t, home.transform, 537f);
             Place(rule.gameObject, new Vector2(0f, 1f), new Vector2(Left + 268f, -358f), new Vector2(537f, 14f), new Vector2(0.5f, 0.5f));
@@ -105,16 +116,17 @@ namespace Razef.Editor
             var column = Rect("Menu", home.transform, Vector2.zero, Vector2.one);
             Place(column, new Vector2(0f, 1f), new Vector2(Left, -398f), new Vector2(640f, 5 * 64f));
             Column(column, 0f, TextAnchor.UpperLeft);
-            ui.startItem = MenuButton(t, column.transform, "MULAI", MenuStyle.Left, 36f, 64f);
-            ui.howToItem = MenuButton(t, column.transform, "CARA MAIN", MenuStyle.Left, 36f, 64f);
-            ui.settingsItem = MenuButton(t, column.transform, "PENGATURAN", MenuStyle.Left, 36f, 64f);
-            ui.creditsItem = MenuButton(t, column.transform, "KREDIT", MenuStyle.Left, 36f, 64f);
-            ui.quitItem = MenuButton(t, column.transform, "KELUAR", MenuStyle.Left, 36f, 64f);
+            ui.startItem = MenuButton(t, column.transform, "menu.start", MenuStyle.Left, 36f, 64f);
+            ui.howToItem = MenuButton(t, column.transform, "menu.howto", MenuStyle.Left, 36f, 64f);
+            ui.settingsItem = MenuButton(t, column.transform, "menu.settings", MenuStyle.Left, 36f, 64f);
+            ui.creditsItem = MenuButton(t, column.transform, "menu.credits", MenuStyle.Left, 36f, 64f);
+            ui.quitItem = MenuButton(t, column.transform, "menu.quit", MenuStyle.Left, 36f, 64f);
             foreach (var item in new[] { ui.startItem, ui.howToItem, ui.settingsItem, ui.creditsItem, ui.quitItem })
                 item.accent.rectTransform.sizeDelta = new Vector2(4f, 0f);
             ui.homeMenu = MakeList(home, false, new MenuItemView[] { ui.startItem, ui.howToItem, ui.settingsItem, ui.creditsItem, ui.quitItem });
 
-            var footer = Text(t, home.transform, "Footer", "ETS Gim Cerdas · v0.1 prototype", t.italicFont, 23f, t.muted, TextAlignmentOptions.BottomLeft, 9f);
+            var footer = Text(t, home.transform, "Footer", "v" + Application.version, t.italicFont, 23f, t.muted, TextAlignmentOptions.BottomLeft, 9f);
+            ui.footer = footer;
             Place(footer.gameObject, Vector2.zero, new Vector2(Left, 60f), new Vector2(800f, 34f), Vector2.zero);
             return group;
         }

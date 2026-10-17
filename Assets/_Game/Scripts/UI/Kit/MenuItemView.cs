@@ -10,7 +10,7 @@ namespace Razef.UI
     /// One row of a <see cref="MenuList"/>. The list owns selection; the row only draws it (label color, highlight,
     /// accent bar) and reports hover. The row's root needs a raycastable graphic for pointer events.
     /// </summary>
-    public abstract class MenuItemView : MonoBehaviour, IPointerEnterHandler, IPointerMoveHandler, IPointerClickHandler
+    public abstract class MenuItemView : MonoBehaviour, IPointerEnterHandler, IPointerMoveHandler, IPointerDownHandler, IPointerClickHandler
     {
         public UiTheme theme;
         public TMP_Text label;
@@ -19,6 +19,8 @@ namespace Razef.UI
         public bool interactable = true;
 
         public event Action<MenuItemView> Hovered;
+
+        bool pressedWhileAvailable;
 
         /// <summary>Visible and enabled. (Not <c>isActiveAndEnabled</c>: that is false for every row in EditMode.)</summary>
         public bool Available => this != null && gameObject.activeInHierarchy && enabled && interactable;
@@ -52,11 +54,17 @@ namespace Razef.UI
             if (!IsStationary(eventData)) Hovered?.Invoke(this);
         }
 
+        /// <summary>A click only counts if the row was already usable when it was pressed: the click that skips the
+        /// Victory reveal is pressed while the buttons are inactive and released after they wake up.</summary>
+        public void OnPointerDown(PointerEventData eventData) => pressedWhileAvailable = Available;
+
         public void OnPointerClick(PointerEventData eventData)
         {
             if (eventData != null && eventData.button != PointerEventData.InputButton.Left) return;
             Hovered?.Invoke(this);
-            if (Available) Activate();
+            bool armed = pressedWhileAvailable;
+            pressedWhileAvailable = false;
+            if (armed && Available) Activate();
         }
 
         /// <summary>For child widgets (stepper arrows, slider) that swallow the pointer before the row sees it.</summary>

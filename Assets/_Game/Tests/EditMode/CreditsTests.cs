@@ -13,7 +13,6 @@ namespace Razef.Tests
             Assert.AreEqual(("Ferri Adi Prasetya", "5054241019"), Credits.Members[1]);
             Assert.AreEqual(("Wijdan Razefi Al Hawwari", "5054241044"), Credits.Members[2]);
             Assert.AreEqual("ETS Gim Cerdas", Credits.Course);
-            Assert.AreEqual("Font: Cinzel & Cormorant Garamond (SIL OFL)", Credits.FontCredit);
         }
     }
 }

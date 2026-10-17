@@ -46,8 +46,8 @@ namespace Razef.UI
         }
 
         string PauseStatus() =>
-            RunText.PauseStatus(game.Flow.LevelIndex, game.Build.Weapon.displayName,
-                game.Build.Buffs.Select(b => b.displayName).ToArray(), game.PlayTime);
+            RunText.PauseStatus(game.Flow.LevelIndex, Razef.Localization.Loc.WeaponName(game.Build.Weapon),
+                game.Build.Buffs.Select(Razef.Localization.Loc.BuffName).ToArray(), game.PlayTime);
 
         void OnChoiceRequested(ChoiceRequest request) => choicePanel.Show(request, game.Build, game.SubmitChoice);
 

@@ -23,6 +23,8 @@ namespace Razef.Editor
         static readonly Color Dim72 = new Color(3 / 255f, 7 / 255f, 8 / 255f, CssDim(0.72f));
         static readonly Color CardName = UiTheme.Hex(0xF0DCA2);
 
+        const float CardHeight = 624f;
+
         [MenuItem("Razef/Build/UI")]
         static void BuildMenu() => BuildGameUI(true);
 
@@ -146,8 +148,8 @@ namespace Razef.Editor
             box.raycastTarget = false;
             Place(box.gameObject, BottomCenter, new Vector2(0f, 150f), new Vector2(460f, 64f), BottomCenter);
             view.root = box.gameObject;
-            view.label = Text(t, box.transform, "Label", $"<color=#{ColorUtility.ToHtmlStringRGB(t.potion)}>[E]</color>   ALTAR GRIMOIRE",
-                t.titleFont, 24f, t.brassHi, TextAlignmentOptions.Center, 12f);
+            view.label = Localize(Text(t, box.transform, "Label", "", t.titleFont, 24f, t.brassHi, TextAlignmentOptions.Center, 12f),
+                "prompt.altar", format: $"<color=#{ColorUtility.ToHtmlStringRGB(t.potion)}>[E]</color>   {{0}}");
             Stretch(view.label.rectTransform);
             box.gameObject.SetActive(false);
             return view;
@@ -166,9 +168,11 @@ namespace Razef.Editor
             var panel = Panel(t, overlay.transform, "Panel");
             Inset(panel.rectTransform, 77f, 65f, 77f, 76f);
 
-            view.titleText = Line(t, panel.transform, "Title", ChoicePanelView.MathGateTitle, t.titleFont, 42f, t.brassHi, TopCenter, new Vector2(0f, -26f), new Vector2(1400f, 56f), 30f);
-            view.subtitleText = Line(t, panel.transform, "Subtitle", ChoicePanelView.MathGateSubtitle, t.italicFont, 25f, t.muted, TopCenter, new Vector2(0f, -84f), new Vector2(1400f, 36f));
-            view.threatText = Line(t, panel.transform, "Threat", "", t.bodyFont, 23f, t.text, TopCenter, new Vector2(0f, -124f), new Vector2(1640f, 36f), 14f);
+            view.titleText = Line(t, panel.transform, "Title", IdText("choice.mathgate.title"), t.titleFont, 42f, t.brassHi, TopCenter, new Vector2(0f, -26f), new Vector2(1400f, 56f), 30f);
+            // Narration (spec §4.1): up to two lines, shrinking to 18 px before it would overflow.
+            view.subtitleText = Line(t, panel.transform, "Subtitle", IdText("choice.mathgate.subtitle"), t.italicFont, 25f, t.muted, TopCenter, new Vector2(0f, -82f), new Vector2(1400f, 62f));
+            AutoSize(view.subtitleText, 18f);
+            view.threatText = Line(t, panel.transform, "Threat", "", t.bodyFont, 23f, t.text, TopCenter, new Vector2(0f, -150f), new Vector2(1640f, 36f), 14f);
             view.threatText.fontStyle = FontStyles.UpperCase;
             view.threatText.textWrappingMode = TextWrappingModes.NoWrap;
             AutoSize(view.threatText, 15f);
@@ -179,8 +183,8 @@ namespace Razef.Editor
             rowRt.anchorMin = new Vector2(0f, 1f);
             rowRt.anchorMax = new Vector2(1f, 1f);
             rowRt.pivot = TopCenter;
-            rowRt.offsetMin = new Vector2(40f, -171f - 640f);
-            rowRt.offsetMax = new Vector2(-40f, -171f);
+            rowRt.offsetMin = new Vector2(40f, -196f - CardHeight);
+            rowRt.offsetMax = new Vector2(-40f, -196f);
             var h = row.AddComponent<HorizontalLayoutGroup>();
             h.spacing = 18f;
             h.childAlignment = TextAnchor.UpperCenter;
@@ -189,9 +193,9 @@ namespace Razef.Editor
             view.cards = new ChoiceCardView[4];
             for (int i = 0; i < 4; i++) view.cards[i] = BuildCard(t, row.transform, i);
 
-            view.keepUnarmedButton = MenuButton(t, panel.transform, "TETAP TANGAN KOSONG", MenuStyle.Center, 28f, 52f);
+            view.keepUnarmedButton = MenuButton(t, panel.transform, "choice.keep", MenuStyle.Center, 28f, 52f);
             Place(view.keepUnarmedButton.gameObject, BottomCenter, new Vector2(0f, 62f), new Vector2(560f, 52f), BottomCenter);
-            var hint = Line(t, panel.transform, "Hint", "[1–4] Pilih · Klik kartu", t.bodyFont, 21f, t.muted, BottomCenter, new Vector2(0f, 20f), new Vector2(800f, 32f), 20f);
+            var hint = Localize(Line(t, panel.transform, "Hint", "", t.bodyFont, 21f, t.muted, BottomCenter, new Vector2(0f, 20f), new Vector2(800f, 32f), 20f), "choice.hint");
             hint.fontStyle = FontStyles.UpperCase;
 
             overlay.gameObject.SetActive(false);
@@ -202,7 +206,7 @@ namespace Razef.Editor
         {
             var go = new GameObject($"Card{index + 1}", typeof(RectTransform));
             go.transform.SetParent(parent, false);
-            Size(go, 640f, 392f).minWidth = 300f;
+            Size(go, CardHeight, 392f).minWidth = 300f;
             var card = go.AddComponent<ChoiceCardView>();
             card.theme = t;
 
@@ -232,7 +236,7 @@ namespace Razef.Editor
             card.nameText = Line(t, body, "Name", "Nama", t.titleFont, 28f, CardName, TopCenter, new Vector2(0f, -140f), new Vector2(w, 44f), 4f);
             card.nameText.textWrappingMode = TextWrappingModes.NoWrap;
             AutoSize(card.nameText, 18f);
-            card.kindText = Line(t, body, "Kind", "SENJATA BARU", t.bodyFont, 19f, t.muted, TopCenter, new Vector2(0f, -184f), new Vector2(w, 28f), 30f);
+            card.kindText = Line(t, body, "Kind", IdText("card.newweapon"), t.bodyFont, 19f, t.muted, TopCenter, new Vector2(0f, -184f), new Vector2(w, 28f), 30f);
             card.kindText.textWrappingMode = TextWrappingModes.NoWrap;
             AutoSize(card.kindText, 14f);
             card.benefitText = Line(t, body, "Benefit", "", t.bodyFont, 23f, t.text, TopCenter, new Vector2(0f, -214f), new Vector2(340f, 52f));
@@ -241,7 +245,7 @@ namespace Razef.Editor
             AutoSize(card.tradeoffText, 16f);
             var rule = Divider(t, body, 300f);
             Place(rule.gameObject, TopCenter, new Vector2(0f, -334f), new Vector2(300f, 14f), Center);
-            card.statsText = Line(t, body, "Stats", "", t.bodyFont, 23f, t.text, TopCenter, new Vector2(0f, -356f), new Vector2(w, 250f), 0f, TextAlignmentOptions.Top);
+            card.statsText = Line(t, body, "Stats", "", t.bodyFont, 23f, t.text, TopCenter, new Vector2(0f, -356f), new Vector2(w, 230f), 0f, TextAlignmentOptions.Top);
             card.statsText.lineSpacing = 8f;
             AutoSize(card.statsText, 15f);
 
@@ -271,9 +275,12 @@ namespace Razef.Editor
             view.theme = t;
             var overlay = Backdrop(go.transform, "Root", t.white, UiTheme.WithAlpha(t.ink, CssDim(0.8f)), raycast: true);
             view.root = overlay.gameObject;
-            view.vignette = Backdrop(overlay.transform, "Vignette", t.vignetteRed, Color.white);
 
-            var column = Rect("Column", overlay.transform, Center, Center);
+            var gameOver = Rect("GameOver", overlay.transform, Vector2.zero, Vector2.one);
+            view.gameOverLayout = gameOver;
+            view.vignette = Backdrop(gameOver.transform, "Vignette", t.vignetteRed, Color.white);
+
+            var column = Rect("Column", gameOver.transform, Center, Center);
             Place(column, Center, Vector2.zero, new Vector2(1400f, 0f), Center);
             var v = Column(column, 10f, TextAnchor.UpperCenter);
             v.childControlWidth = false;
@@ -289,11 +296,6 @@ namespace Razef.Editor
             view.titleText.textWrappingMode = TextWrappingModes.NoWrap;
             Stretch(view.titleText.rectTransform);
 
-            var banner = Text(t, column.transform, "BareHandBanner", "Razef Bare-Hand Run!", t.titleFont, 30f, t.potion, TextAlignmentOptions.Center, 10f);
-            banner.rectTransform.sizeDelta = new Vector2(1400f, 44f);
-            Size(banner.gameObject, 44f);
-            view.bareHandBanner = banner.gameObject;
-
             view.epitaphText = Text(t, column.transform, "Epitaph", "", t.italicFont, 27f, t.muted, TextAlignmentOptions.Center);
             view.epitaphText.rectTransform.sizeDelta = new Vector2(1400f, 44f);
             Size(view.epitaphText.gameObject, 44f);
@@ -303,10 +305,10 @@ namespace Razef.Editor
             var table = Panel(t, column.transform, "Table");
             table.rectTransform.sizeDelta = new Vector2(620f, 226f);
             Size(table.gameObject, 226f);
-            view.levelValue = TableRow(t, table.transform, "LEVEL", 0);
-            view.timeValue = TableRow(t, table.transform, "WAKTU", 1);
-            view.killValue = TableRow(t, table.transform, "KILL", 2);
-            view.buildValue = TableRow(t, table.transform, "BUILD", 3);
+            view.levelValue = TableRow(t, table.transform, "end.level", 0);
+            view.timeValue = TableRow(t, table.transform, "end.time", 1);
+            view.killValue = TableRow(t, table.transform, "end.kills", 2);
+            view.buildValue = TableRow(t, table.transform, "end.build", 3);
             view.buildValue.rectTransform.sizeDelta = new Vector2(410f, 60f);
             view.buildValue.textWrappingMode = TextWrappingModes.Normal;
             AutoSize(view.buildValue, 16f);
@@ -321,19 +323,124 @@ namespace Razef.Editor
             hb.childAlignment = TextAnchor.MiddleCenter;
             hb.childControlWidth = hb.childControlHeight = true;
             hb.childForceExpandWidth = hb.childForceExpandHeight = false;
-            view.retryItem = ActionButton(t, buttons.transform, "COBA LAGI", true, 262f);
-            view.mainMenuItem = ActionButton(t, buttons.transform, "MENU UTAMA", false, 300f);
+            view.retryItem = ActionButton(t, buttons.transform, "end.retry", true, 262f);
+            view.mainMenuItem = ActionButton(t, buttons.transform, "end.mainmenu", false, 300f);
             view.menu = MakeList(buttons, true, new MenuItemView[] { view.retryItem, view.mainMenuItem });
 
+            BuildVictory(t, overlay.transform, view);
             overlay.gameObject.SetActive(false);
             return view;
         }
 
+        /// <summary>Victory "Fajar Emas" (spec 2026-10-17 §5.1): gold vignette, turning rays, soft glow, gold motes, then
+        /// crest, stamped title, banner, epitaph, 3-column plaque, build and buttons. Fixed positions (y from the screen
+        /// centre) so the rays stay centred on the title.</summary>
+        static void BuildVictory(UiTheme t, Transform parent, EndScreenView view)
+        {
+            const float titleY = 150f;
+            var go = Rect("Victory", parent, Vector2.zero, Vector2.one);
+            var reveal = go.AddComponent<VictoryReveal>();
+            reveal.theme = t;
+            view.victory = reveal;
+            view.vignetteGold = Backdrop(go.transform, "VignetteGold", t.vignetteGold, Color.white);
+
+            var rays = Img(go.transform, "Rays", t.rays, UiTheme.WithAlpha(t.goldHi, 0.75f));
+            Place(rays.gameObject, Center, new Vector2(0f, titleY), new Vector2(1800f, 1800f), Center);
+            reveal.rays = rays.rectTransform;
+            var glow = Img(go.transform, "Glow", t.mote, new Color(1f, 214 / 255f, 120 / 255f, 0.38f * LinearGlow));
+            Place(glow.gameObject, Center, new Vector2(0f, titleY), new Vector2(980f, 440f), Center);
+
+            var motes = Rect("Motes", go.transform, Vector2.zero, Vector2.one).AddComponent<MoteField>();
+            motes.area = (RectTransform)motes.transform;
+            motes.mote = t.mote;
+            motes.color = UiTheme.WithAlpha(t.goldHi, 0.85f);
+            motes.count = 30;
+            motes.sizeRange = new Vector2(6f, 12f);
+            motes.xRange = new Vector2(0.05f, 0.95f);
+
+            CanvasGroup Group(string name, float y, Vector2 size)
+            {
+                var g = Rect(name, go.transform, Center, Center);
+                Place(g, Center, new Vector2(0f, y), size, Center);
+                return g.AddComponent<CanvasGroup>();
+            }
+
+            reveal.crest = Group("Crest", 262f, new Vector2(560f, 119f));
+            Stretch(Img(reveal.crest.transform, "Laurel", t.laurel, Color.white).rectTransform);
+
+            var titleRoot = Rect("TitleRoot", go.transform, Center, Center);
+            Place(titleRoot, Center, new Vector2(0f, titleY), new Vector2(1400f, 130f), Center);
+            reveal.titleRoot = (RectTransform)titleRoot.transform;
+            reveal.title = Text(t, titleRoot.transform, "Title", EndScreenView.VictoryTitle, t.titleHeavyFont, 84f, t.goldHi, TextAlignmentOptions.Center, 14f);
+            reveal.title.textWrappingMode = TextWrappingModes.NoWrap;
+            reveal.title.enableVertexGradient = true;
+            reveal.title.colorGradient = new VertexGradient(t.goldHi, t.goldHi, t.goldDeep, t.goldDeep);
+            reveal.title.color = Color.white;
+            Stretch(reveal.title.rectTransform);
+
+            reveal.banner = Group("BareHandBanner", 62f, new Vector2(660f, 48f));
+            Stretch(Img(reveal.banner.transform, "Ribbon", t.ribbon, Color.white).rectTransform);
+            var bannerText = Localize(Text(t, reveal.banner.transform, "Text", "", t.titleFont, 24f, UiTheme.Hex(0x10221A), TextAlignmentOptions.Center, 18f), "end.barehand", upper: true);
+            Stretch(bannerText.rectTransform);
+            view.bareHandBanner = reveal.banner.gameObject;
+
+            reveal.epitaph = Group("Epitaph", 8f, new Vector2(1400f, 44f));
+            view.victoryEpitaph = Text(t, reveal.epitaph.transform, "Text", "", t.italicFont, 30f, UiTheme.Hex(0xCDBF98), TextAlignmentOptions.Center);
+            Stretch(view.victoryEpitaph.rectTransform);
+
+            reveal.plaque = Group("Plaque", -84f, new Vector2(600f, 112f));
+            var frame = Panel(t, reveal.plaque.transform, "Frame", studs: true);
+            frame.color = new Color(1f, 0.93f, 0.8f);
+            Stretch(frame.rectTransform);
+            string[] keys = { "end.level", "end.time", "end.kills" };
+            var values = new TextMeshProUGUI[3];
+            for (int i = 0; i < 3; i++)
+            {
+                var cell = Rect("Cell" + i, reveal.plaque.transform, new Vector2(i / 3f, 0f), new Vector2((i + 1) / 3f, 1f));
+                values[i] = Text(t, cell.transform, "Value", "", t.titleFont, 32f, t.goldHi, TextAlignmentOptions.Center);
+                Place(values[i].gameObject, new Vector2(0.5f, 1f), new Vector2(0f, -16f), new Vector2(190f, 50f), new Vector2(0.5f, 1f));
+                var label = TextKey(t, cell.transform, keys[i], t.bodyFont, 18f, UiTheme.Hex(0xA8956A), TextAlignmentOptions.Center, 22f);
+                label.fontStyle = FontStyles.UpperCase;
+                Place(label.gameObject, new Vector2(0.5f, 0f), new Vector2(0f, 12f), new Vector2(190f, 30f), new Vector2(0.5f, 0f));
+                if (i > 0)
+                {
+                    var split = Img(cell.transform, "Split", t.white, UiTheme.WithAlpha(t.victory, 0.3f));
+                    split.rectTransform.anchorMin = new Vector2(0f, 0.18f);
+                    split.rectTransform.anchorMax = new Vector2(0f, 0.82f);
+                    split.rectTransform.sizeDelta = new Vector2(1f, 0f);
+                }
+            }
+            view.victoryLevel = values[0];
+            reveal.timeValue = values[1];
+            reveal.killValue = values[2];
+
+            reveal.build = Group("Build", -168f, new Vector2(1200f, 40f));
+            view.victoryBuild = Text(t, reveal.build.transform, "Text", "", t.bodyFont, 25f, UiTheme.Hex(0xD9C99C), TextAlignmentOptions.Center);
+            view.victoryBuild.textWrappingMode = TextWrappingModes.NoWrap;
+            AutoSize(view.victoryBuild, 16f);
+            Stretch(view.victoryBuild.rectTransform);
+
+            reveal.buttons = Group("Buttons", -246f, new Vector2(620f, 64f));
+            var hb = reveal.buttons.gameObject.AddComponent<HorizontalLayoutGroup>();
+            hb.spacing = 20f;
+            hb.childAlignment = TextAnchor.MiddleCenter;
+            hb.childControlWidth = hb.childControlHeight = true;
+            hb.childForceExpandWidth = hb.childForceExpandHeight = false;
+            reveal.retryItem = ActionButton(t, reveal.buttons.transform, "end.retry", true, 262f);
+            reveal.mainMenuItem = ActionButton(t, reveal.buttons.transform, "end.mainmenu", false, 300f);
+            foreach (var edge in reveal.retryItem.GetComponentsInChildren<Image>(true))
+                if (edge.name == "Edge") edge.color = t.victory;
+            reveal.menu = MakeList(reveal.buttons.gameObject, true, new MenuItemView[] { reveal.retryItem, reveal.mainMenuItem });
+
+            go.SetActive(false);
+        }
+
         /// <summary>Label (muted caps) on the left, value on the right; returns the value text.</summary>
-        static TextMeshProUGUI TableRow(UiTheme t, Transform table, string label, int row)
+        static TextMeshProUGUI TableRow(UiTheme t, Transform table, string key, int row)
         {
             float y = -24f - row * 46f;
-            var l = Text(t, table, label, label, t.bodyFont, 21f, t.muted, TextAlignmentOptions.MidlineLeft, 20f);
+            var l = TextKey(t, table, key, t.bodyFont, 21f, t.muted, TextAlignmentOptions.MidlineLeft, 20f);
+            string label = key;
             Place(l.gameObject, new Vector2(0f, 1f), new Vector2(40f, y), new Vector2(150f, 42f));
             var value = Text(t, table, label + " Value", "", t.bodyFont, 27f, t.text, TextAlignmentOptions.MidlineRight);
             value.textWrappingMode = TextWrappingModes.NoWrap;
@@ -354,19 +461,19 @@ namespace Razef.Editor
             var homeGroup = home.AddComponent<CanvasGroup>();
             var panel = Panel(t, home.transform, "Panel");
             Place(panel.gameObject, Center, Vector2.zero, new Vector2(845f, 548f), Center);
-            Line(t, panel.transform, "Title", "JEDA", t.titleFont, 46f, t.brassHi, TopCenter, new Vector2(0f, -33f), new Vector2(700f, 60f), 36f);
+            Localize(Line(t, panel.transform, "Title", "", t.titleFont, 46f, t.brassHi, TopCenter, new Vector2(0f, -33f), new Vector2(700f, 60f), 36f), "pause.title");
             var rule = Divider(t, panel.transform, 590f);
             Place(rule.gameObject, TopCenter, new Vector2(0f, -118f), new Vector2(590f, 14f), Center);
 
             var menu = Rect("Menu", panel.transform, Vector2.zero, Vector2.one);
             Place(menu, TopCenter, new Vector2(0f, -149f), new Vector2(700f, 6 * 52f), TopCenter);
             Column(menu, 0f);
-            view.resumeItem = MenuButton(t, menu.transform, "LANJUTKAN", MenuStyle.Center, 29f, 52f);
-            view.howToItem = MenuButton(t, menu.transform, "CARA MAIN", MenuStyle.Center, 29f, 52f);
-            view.settingsItem = MenuButton(t, menu.transform, "PENGATURAN", MenuStyle.Center, 29f, 52f);
-            view.restartItem = MenuButton(t, menu.transform, "ULANG RUN", MenuStyle.Center, 29f, 52f);
-            view.mainMenuItem = MenuButton(t, menu.transform, "MENU UTAMA", MenuStyle.Center, 29f, 52f);
-            view.quitItem = MenuButton(t, menu.transform, "KELUAR", MenuStyle.Center, 29f, 52f);
+            view.resumeItem = MenuButton(t, menu.transform, "pause.resume", MenuStyle.Center, 29f, 52f);
+            view.howToItem = MenuButton(t, menu.transform, "menu.howto", MenuStyle.Center, 29f, 52f);
+            view.settingsItem = MenuButton(t, menu.transform, "menu.settings", MenuStyle.Center, 29f, 52f);
+            view.restartItem = MenuButton(t, menu.transform, "pause.restart", MenuStyle.Center, 29f, 52f);
+            view.mainMenuItem = MenuButton(t, menu.transform, "pause.mainmenu", MenuStyle.Center, 29f, 52f);
+            view.quitItem = MenuButton(t, menu.transform, "menu.quit", MenuStyle.Center, 29f, 52f);
             view.homeMenu = MakeList(home, false, new MenuItemView[]
                 { view.resumeItem, view.howToItem, view.settingsItem, view.restartItem, view.mainMenuItem, view.quitItem });
 
@@ -374,7 +481,8 @@ namespace Razef.Editor
             view.statusText.textWrappingMode = TextWrappingModes.NoWrap;
             AutoSize(view.statusText, 14f);
 
-            var hint = Line(t, overlay.transform, "Hint", "Esc · Kembali", t.bodyFont, 21f, t.muted, new Vector2(1f, 0f), new Vector2(-84f, 52f), new Vector2(400f, 30f), 20f, TextAlignmentOptions.BottomRight);
+            var hint = Line(t, overlay.transform, "Hint", IdText("pause.hint"), t.bodyFont, 21f, t.muted, new Vector2(1f, 0f), new Vector2(-84f, 52f), new Vector2(400f, 30f), 20f, TextAlignmentOptions.BottomRight);
+            Localize(hint, "pause.hint");
             hint.fontStyle = FontStyles.UpperCase;
 
             view.howTo = NestedPage<HowToPlayView>(overlay.transform, UIPagesBuilder.HowToPlayPath);

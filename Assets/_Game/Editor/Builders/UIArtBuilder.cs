@@ -53,6 +53,10 @@ namespace Razef.Editor
                 theme.mote = MakeSprite("mote", 16, 16, Mote, new Vector4(7, 7, 7, 7));
                 theme.white = MakeSprite("white", 4, 4, (x, y) => Color.white);
                 theme.alchemist = ImportSprite($"{ArtDir}/alchemist.png", Vector4.zero, compress: true);
+                theme.rays = MakeSprite("rays", 512, 512, Rays);
+                theme.vignetteGold = MakeSprite("vignette_gold", 256, 256, VignetteGold);
+                theme.ribbon = MakeSprite("ribbon", 512, 32, Ribbon);
+                theme.laurel = ImportSprite($"{ArtDir}/laurel.png", Vector4.zero, compress: false);
 
                 var fallback = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(FallbackFontPath);
                 if (fallback == null) throw new InvalidOperationException("Missing " + FallbackFontPath + " (import TMP Essentials).");
@@ -129,6 +133,41 @@ namespace Razef.Editor
             float dx = (x + 0.5f - 128f) / 128f, dy = (y + 0.5f - 128f) / 128f;
             float d = Mathf.Sqrt(dx * dx + dy * dy) / Mathf.Sqrt(2f);
             return new Color(80 / 255f, 10 / 255f, 6 / 255f, 0.35f * Mathf.Clamp01((d - 0.3f) / 0.7f));
+        }
+
+        /// <summary>24 beams (15° period, 6° wide, alpha 0.16) masked radially: full inside 8% of the radius, 0.7 at
+        /// 22%, gone by 52% (spec 2026-10-17 §5.1). White, tinted gold at use.</summary>
+        static Color Rays(int x, int y)
+        {
+            float dx = x + 0.5f - 256f, dy = y + 0.5f - 256f;
+            float r = Mathf.Sqrt(dx * dx + dy * dy) / 256f;
+            float deg = (Mathf.Atan2(dy, dx) * Mathf.Rad2Deg + 360f) % 15f;
+            // Signed distance (in pixels along the arc) from the beam edge: negative inside the 6° beam.
+            float edgePx = (Mathf.Abs(deg - 3f) - 3f) * Mathf.Deg2Rad * r * 256f;
+            float beam = Mathf.Clamp01(0.5f - edgePx);
+            float mask = r <= 0.08f ? 1f : r <= 0.22f ? Mathf.Lerp(1f, 0.7f, (r - 0.08f) / 0.14f) : Mathf.Clamp01(Mathf.Lerp(0.7f, 0f, (r - 0.22f) / 0.30f));
+            return White(0.16f * beam * mask);
+        }
+
+        /// <summary>CSS <c>radial-gradient(ellipse at 50% 45%, transparent 45%, rgba(90,60,10,.45) 100%)</c>.</summary>
+        static Color VignetteGold(int x, int y)
+        {
+            float dx = (x + 0.5f - 128f) / 128f, dy = (y + 0.5f - 128f) / 128f;
+            float d = Mathf.Sqrt(dx * dx + dy * dy) / Mathf.Sqrt(2f);
+            return new Color(90 / 255f, 60 / 255f, 10 / 255f, 0.45f * Mathf.Clamp01((d - 0.45f) / 0.55f));
+        }
+
+        /// <summary>Banner ribbon: transparent → potion (18%) → #B9FFE0 (50%) → potion (82%) → transparent, soft top/bottom edge.</summary>
+        static Color Ribbon(int x, int y)
+        {
+            var potion = UiTheme.Hex(0x7FD6AD);
+            var pale = UiTheme.Hex(0xB9FFE0);
+            float u = U(x, 512);
+            Color c = u < 0.5f ? Color.Lerp(potion, pale, Mathf.Clamp01((u - 0.18f) / 0.32f)) : Color.Lerp(pale, potion, Mathf.Clamp01((u - 0.5f) / 0.32f));
+            float a = u < 0.18f ? u / 0.18f : u > 0.82f ? (1f - u) / 0.18f : 1f;
+            float edge = Mathf.Clamp01(Mathf.Min(y + 0.5f, 32f - (y + 0.5f)) / 3f);
+            c.a = a * edge;
+            return c;
         }
 
         static Color Mote(int x, int y)
