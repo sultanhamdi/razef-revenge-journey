@@ -33,3 +33,14 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 61aed43d058b83a4e97752a0e1448182, type: 2}
   - {fileID: 11400000, guid: 17ad5a998333bd04489fa17075adec6c, type: 2}
   - {fileID: 11400000, guid: e12dfcc1d1cd7924e879d323c4216c87, type: 2}
+  visualPrefab: {fileID: 4115183322126277114, guid: 5b461363c3ad570408bfe9eb2a74ee40, type: 3}
+  holdOffset: {x: 0, y: 0.35, z: 0.2}
+  holdRotation: {x: 65, y: 0, z: 0}
+  holdScale: {x: 1.9, y: 1.9, z: 1.9}
+  offHandVisualPrefab: {fileID: 0}
+  offHandOffset: {x: 0, y: 0, z: 0}
+  offHandRotation: {x: 0, y: 0, z: 0}
+  offHandScale: {x: 1, y: 1, z: 1}
+  projectilePrefab: {fileID: 0}
+  attackVfxPrefab: {fileID: 2609860432843972755, guid: b4ed68463a04a394397f26c92138a527, type: 3}
+  hitVfxPrefab: {fileID: 6263782476919498309, guid: 1fd2749f2a4056446881dce86ed70c39, type: 3}

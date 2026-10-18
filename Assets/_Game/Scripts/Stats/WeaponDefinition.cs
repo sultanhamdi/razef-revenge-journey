@@ -31,5 +31,26 @@ namespace Razef.Stats
 
         public bool isUnarmed;
         public BuffDefinition[] buffs = new BuffDefinition[0];
+
+        [Header("Visuals")]
+        public GameObject visualPrefab;
+        public Vector3 holdOffset;
+        public Vector3 holdRotation;
+        public Vector3 holdScale = Vector3.one;
+
+        [Tooltip("Optional off-hand model (e.g. for dual fists).")]
+        public GameObject offHandVisualPrefab;
+        public Vector3 offHandOffset;
+        public Vector3 offHandRotation;
+        public Vector3 offHandScale = Vector3.one;
+
+        [Tooltip("Optional projectile override (e.g. arrow for bow).")]
+        public Razef.Combat.Projectile projectilePrefab;
+
+        [Header("Visual Effects")]
+        [Tooltip("Visual effect spawned at the player or weapon when attacking.")]
+        public GameObject attackVfxPrefab;
+        [Tooltip("Visual effect spawned at targets hit by this weapon.")]
+        public GameObject hitVfxPrefab;
     }
 }

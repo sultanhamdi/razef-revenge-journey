@@ -2,7 +2,7 @@
 
 Daftar aset art dan audio yang dibutuhkan untuk rilis final. Sumber utamanya [GDD §6](../game_design_document_isaac_s_equation.md). Aset di luar GDD ditandai **[Tambahan]**.
 
-- **Status saat ini:** semua masih **greybox**. Player, musuh, senjata, dan level dibangun dari Cube/Capsule/Sphere bermaterial polos. Audio belum ada sama sekali. UI sudah final (gaya "Lab Alkemis Malam").
+- **Status saat ini:** karakter, senjata, dan sebagian prop masih **greybox**. Lantai dan dinding memakai DungeonModularPack; enam level kini dihias bervariasi dengan Multistory Dungeons 2 dan Blue Olive Studio. Audio belum ada sama sekali. UI sudah final (gaya "Lab Alkemis Malam").
 - **Syarat GDD:** rilis final **tidak boleh** memakai primitive Unity (Cube, Capsule).
 - **Gaya:** Stylized 3D / hand-painted, tema **Medieval Fantasy Alchemy Lab** (kayu hangat, emas/kuningan, cahaya lilin, buku sihir). Semua aset harus bergaya serupa.
 
@@ -30,19 +30,19 @@ Catatan:
 
 | | Senjata | Model (GDD) | Sumber |
 |---|---|---|---|
-| [ ] | Pedang | Pedang pendek berukir rune | |
-| [ ] | Busur | Crossbow mekanik kayu, atau busur energi | |
-| [ ] | Tombak | Halberd berkarat, atau tongkat berujung kristal | |
-| [ ] | Palu | Palu tempa besi yang berat | |
-| [ ] | Tongkat Sihir | Tongkat kayu berukir dengan lilin atau botol ramuan menyala di ujungnya | |
-| [ ] | Tinju | Tidak perlu model. Opsional: sarung tangan kulit **[Tambahan]** | |
+| [x] | Pedang | Pedang pendek berukir rune (`PP_Theme_11_Sword_One-Handed_003`) | PurePoly - Free Fantasy RPG Weapons |
+| [x] | Busur | Busur fantasi (`PP_Theme_02_Bow_001`) | PurePoly - Free Fantasy RPG Weapons |
+| [x] | Tombak | Halberd / tombak (`PP_Theme_09_Spear_005`) | PurePoly - Free Fantasy RPG Weapons |
+| [x] | Palu | Palu tempa besi yang berat (`PP_Theme_03_Hammer_001`) | PurePoly - Free Fantasy RPG Weapons |
+| [x] | Tongkat Sihir | Tongkat/Scepter kristal (`PP_Theme_07_Scepter_001`) | PurePoly - Free Fantasy RPG Weapons |
+| [x] | Tinju | Senjata cakar tinju ganda (`PP_Theme_02_Fist_Weapon_001`) **[Tambahan]** | PurePoly - Free Fantasy RPG Weapons |
 
 ### Proyektil
 
 | | Aset | Dipakai oleh | Sumber |
 |---|---|---|---|
-| [ ] | Panah | Busur | |
-| [ ] | Bola sihir + ledakan AoE | Tongkat Sihir | |
+| [x] | Panah | Busur (`PP_Theme_01_Arrow_001` -> `ArrowProjectile.prefab`) | PurePoly - Free Fantasy RPG Weapons |
+| [x] | Bola sihir + ledakan AoE | Tongkat Sihir | VFXBuilder (`MagicOrbProjectile.prefab` + `VFX_MagicExplosion.prefab`) |
 | [ ] | Proyektil musuh | Shooter | |
 
 ---
@@ -63,14 +63,14 @@ Gaya ikon sebaiknya cocok dengan UI sekarang: garis emas/kuningan di atas latar 
 
 | | Aset | Keterangan | Sumber |
 |---|---|---|---|
-| [ ] | Lantai | Papan kayu tebal, atau ubin batu dungeon | |
-| [ ] | Dinding | Panel kayu, atau bata gelap | |
-| [ ] | Bookshelf | Lemari buku tinggi berisi buku, perkamen, jam pasir. Penghalang besar untuk pandangan musuh | |
-| [ ] | Alchemy Desk | Meja kayu dengan timbangan kuningan, lumpang, dan botol ramuan berpendar hijau/ungu | |
+| [x] | Lantai | Ubin batu dungeon modular | DungeonModularPack |
+| [x] | Dinding | Dinding batu modular | DungeonModularPack |
+| [x] | Bookshelf | Rak dungeon berisi buku, dipakai sebagai dekorasi perimeter | Multistory Dungeons 2 |
+| [x] | Alchemy Desk | Meja alkimia dengan buku sihir dan botol/potion; variasi layout di setiap level | Multistory Dungeons 2; Blue Olive Studio |
 | [ ] | Barrels | Tumpukan tong kayu. Cover ideal untuk Shooter | |
 | [ ] | Pintu | Pintu kayu besar berbingkai besi. Perlu kondisi terkunci dan terbuka (atau animasi membuka) | |
 | [ ] | Altar Grimoire | Mimbar kayu (*lectern*) dengan buku sihir raksasa yang terbuka, dikelilingi candelabra | |
-| [ ] | Dekorasi **[opsional]** | Lilin, lentera, rak botol, kuali, perkamen, jam pasir | |
+| [x] | Dekorasi **[opsional]** | Torch dan pilar dungeon, lilin, buku sihir, botol ramuan | DungeonModularPack; Multistory Dungeons 2; Blue Olive Studio |
 
 Catatan teknis: ukuran prop penghalang sebaiknya mendekati ukuran kotak greybox sekarang. Kalau beda jauh, posisi cover point dan jalur NavMesh ikut berubah, dan perilaku AI perlu dicek ulang.
 
@@ -80,12 +80,12 @@ Catatan teknis: ukuran prop penghalang sebaiknya mendekati ukuran kotak greybox 
 
 | | Efek | Keterangan |
 |---|---|---|
-| [ ] | Jejak proyektil | Trail sihir di panah, bola sihir, dan proyektil musuh |
+| [x] | Jejak proyektil | Trail sihir pada Panah & Bola Sihir player (`TrailRenderer` + aura partikel) |
 | [ ] | Api lilin | Berkedip, dengan point light |
-| [ ] | Efek kena serangan | Percikan energi/debu magis, bukan darah |
+| [x] | Efek kena serangan | Percikan energi/debu magis berkualitas tinggi dari Cartoon FX Remaster & Free Slash (`CFXR4 Sword Hit PLAIN`, `CFXR4 Sword Hit FIRE`, `CFXR Hit D 3D`, `Impact`, `CFXR Explosion 1`) |
 | [ ] | Partikel Altar | Cahaya emas yang naik, penanda titik interaksi |
-| [ ] | Tebasan melee **[Tambahan]** | Pedang, palu, tombak, tinju |
-| [ ] | Ledakan AoE **[Tambahan]** | Tongkat Sihir dan buff Earthquake |
+| [x] | Tebasan melee **[Tambahan]** | Curved 3D Mesh Ribbons yang disesuaikan (clean & punchy): Pedang (`VFX_SwordSlash_Clean`), Tombak (`VFX_SpearThrust_Clean`), Palu (`CFXR2 Ground Hit`), Cakar/Tinju (`VFX_ClawSwipe` 3-claw scratch) |
+| [x] | Ledakan AoE **[Tambahan]** | Tongkat Sihir (`CFXR Explosion 1` pada benturan `MagicOrbProjectile`) |
 | [ ] | Jejak dash **[Tambahan]** | Saat player menekan Space |
 | [ ] | Musuh mati **[Tambahan]** | Misalnya hancur jadi debu |
 
