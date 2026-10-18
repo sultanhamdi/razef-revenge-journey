@@ -2,7 +2,7 @@
 
 Daftar aset art dan audio yang dibutuhkan untuk rilis final. Sumber utamanya [GDD §6](../game_design_document_isaac_s_equation.md). Aset di luar GDD ditandai **[Tambahan]**.
 
-- **Status saat ini:** semua masih **greybox**. Player, musuh, senjata, dan level dibangun dari Cube/Capsule/Sphere bermaterial polos. Audio belum ada sama sekali. UI sudah final (gaya "Lab Alkemis Malam").
+- **Status saat ini:** karakter, senjata, dan sebagian prop masih **greybox**. Lantai dan dinding memakai DungeonModularPack; enam level kini dihias bervariasi dengan Multistory Dungeons 2 dan Blue Olive Studio. Audio belum ada sama sekali. UI sudah final (gaya "Lab Alkemis Malam").
 - **Syarat GDD:** rilis final **tidak boleh** memakai primitive Unity (Cube, Capsule).
 - **Gaya:** Stylized 3D / hand-painted, tema **Medieval Fantasy Alchemy Lab** (kayu hangat, emas/kuningan, cahaya lilin, buku sihir). Semua aset harus bergaya serupa.
 
@@ -63,14 +63,14 @@ Gaya ikon sebaiknya cocok dengan UI sekarang: garis emas/kuningan di atas latar 
 
 | | Aset | Keterangan | Sumber |
 |---|---|---|---|
-| [ ] | Lantai | Papan kayu tebal, atau ubin batu dungeon | |
-| [ ] | Dinding | Panel kayu, atau bata gelap | |
-| [ ] | Bookshelf | Lemari buku tinggi berisi buku, perkamen, jam pasir. Penghalang besar untuk pandangan musuh | |
-| [ ] | Alchemy Desk | Meja kayu dengan timbangan kuningan, lumpang, dan botol ramuan berpendar hijau/ungu | |
+| [x] | Lantai | Ubin batu dungeon modular | DungeonModularPack |
+| [x] | Dinding | Dinding batu modular | DungeonModularPack |
+| [x] | Bookshelf | Rak dungeon berisi buku, dipakai sebagai dekorasi perimeter | Multistory Dungeons 2 |
+| [x] | Alchemy Desk | Meja alkimia dengan buku sihir dan botol/potion; variasi layout di setiap level | Multistory Dungeons 2; Blue Olive Studio |
 | [ ] | Barrels | Tumpukan tong kayu. Cover ideal untuk Shooter | |
 | [ ] | Pintu | Pintu kayu besar berbingkai besi. Perlu kondisi terkunci dan terbuka (atau animasi membuka) | |
 | [ ] | Altar Grimoire | Mimbar kayu (*lectern*) dengan buku sihir raksasa yang terbuka, dikelilingi candelabra | |
-| [ ] | Dekorasi **[opsional]** | Lilin, lentera, rak botol, kuali, perkamen, jam pasir | |
+| [x] | Dekorasi **[opsional]** | Torch dan pilar dungeon, lilin, buku sihir, botol ramuan | DungeonModularPack; Multistory Dungeons 2; Blue Olive Studio |
 
 Catatan teknis: ukuran prop penghalang sebaiknya mendekati ukuran kotak greybox sekarang. Kalau beda jauh, posisi cover point dan jalur NavMesh ikut berubah, dan perilaku AI perlu dicek ulang.
 
