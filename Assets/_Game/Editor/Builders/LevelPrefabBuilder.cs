@@ -8,11 +8,16 @@ using UnityEngine;
 
 namespace Razef.Editor
 {
-    /// <summary>Generates the greybox Safe Room and Level 1–5 prefabs (design doc §6).</summary>
+    /// <summary>Generates the Safe Room and Level 1–5 prefabs (design doc §6): the greybox gameplay layout, plus the
+    /// hand-made art from <see cref="DressingPath"/> when it exists.</summary>
     public static class LevelPrefabBuilder
     {
         const string PrefabDir = "Assets/_Game/Prefabs/Levels";
+        const string DressingDir = PrefabDir + "/Dressing";
         const string LevelDataDir = "Assets/_Game/Data/Levels";
+
+        /// <summary>A level's art: edited by hand, never written by this builder, nested into the level on every build.</summary>
+        public static string DressingPath(string levelAsset) => $"{DressingDir}/{levelAsset}_Dressing.prefab";
 
         // Room interior: x −13..13, z −10..10. Walls 3 high, 1 thick. Door in the north wall, 3 wide.
         const float HalfX = 13f, HalfZ = 10f, WallHeight = 3f, ObstacleHeight = 2f, DoorWidth = 3f;
@@ -127,6 +132,14 @@ namespace Razef.Editor
             {
                 var b = layout.Obstacles[i];
                 Wall(geometry, $"Obstacle_{i}", new Vector3(b.Center.x, ObstacleHeight / 2f, b.Center.y), new Vector3(b.Size.x, ObstacleHeight, b.Size.y), obstacleMat);
+            }
+
+            // The greybox keeps its colliders (Obstacle layer = sight, projectile and melee blockers); the art only replaces its look.
+            var dressing = AssetDatabase.LoadAssetAtPath<GameObject>(DressingPath(layout.Asset));
+            if (dressing != null)
+            {
+                foreach (var r in geometry.GetComponentsInChildren<Renderer>()) r.enabled = false;
+                ((GameObject)PrefabUtility.InstantiatePrefab(dressing, root.transform)).name = "Dressing";
             }
 
             level.exitDoor = BuildDoor(root.transform, layout.Number == 0);

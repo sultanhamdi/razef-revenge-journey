@@ -321,7 +321,10 @@ Assets/_Game/
 - Ada tiga assembly: `Razef.Runtime`, `Razef.Editor`, dan `Razef.Tests.EditMode`.
 - Logika inti (perhitungan stat, generator opsi MathGate, skor utility, alur game, matematika flank/cover) ditulis sebagai **class C# biasa**, bukan MonoBehaviour, supaya bisa di-unit-test.
 - Input memakai `InputSystem_Actions`, ditambah action **Aim** (posisi mouse), **Dodge** (Space), **ToggleDebug** (F1), dan **Pause** (Esc). Interact (E) diubah dari "tahan" menjadi "tekan".
-- Semua prefab, level, UI, dan scene **dibangkitkan dari kode** lewat menu `Razef/Build/*`. Kalau prefab level diedit manual lalu builder dijalankan lagi, hasil edit itu tertimpa (builder memakai mode overwrite).
+- Semua prefab, level, UI, dan scene **dibangkitkan dari kode** lewat menu `Razef/Build/*`. Kalau prefab yang dibangkitkan diedit manual lalu builder dijalankan lagi, hasil edit itu tertimpa (builder memakai mode overwrite).
+- **Pengecualian: art level.** Dekorasi tiap level (lantai dan dinding dungeon, pilar, obor, meja alkimia, rak, lilin) disimpan di `Prefabs/Levels/Dressing/Level_N_Dressing.prefab`, dan **diedit manual di prefab itu**. Builder tidak pernah menulis folder `Dressing/`. Builder hanya menempelkan dressing ke level sebagai anak `Dressing`, lalu menyembunyikan tampilan kotak greybox.
+  - Collider greybox (lantai, dinding, rintangan) **tetap ada**, tapi tidak terlihat. Dinding dan rintangan harus tetap di layer **Obstacle**, karena garis pandang musuh, peluru, serangan melee, dan cover hanya tertahan oleh layer itu. Collider di dressing (layer Default) hanya menghalangi gerak.
+  - Untuk menghias level: buka prefab `Level_N_Dressing`, edit, simpan. Tidak perlu menyentuh `Level_N.prefab`.
 - **Domain reload dimatikan** saat masuk Play Mode (setting project). Karena itu variabel static (contohnya status F1) di-reset manual lewat `RuntimeInitializeOnLoadMethod`.
 - Layer: 6 Player, 7 Enemy, 8 Obstacle, 9 Projectile.
 - Cover point dibuat otomatis 1,2 unit dari setiap sisi rintangan yang panjangnya ≥ 1,2, dengan jarak antar titik minimal 0,8.
@@ -339,7 +342,9 @@ Assets/_Game/
   - alur game (termasuk kasus player mati di frame yang sama dengan musuh terakhir → tetap Game Over), dan reset status F1 antar sesi Play.
   - UI: tema warna sesuai spec, kursor menu (berputar, melewati baris tersembunyi/disabled), page stack, GameSettings (default, clamp volume, simpan → muat, nilai tidak valid, resolusi tidak tersedia), data kredit dan epitaf, format teks (status pause, kartu, baris ancaman), prefab dan scene (urutan menu, kartu rata tengah, layering Esc di pause, panel Safe Room vs MathGate).
   - bahasa: fallback kunci, format angka ID/EN, tabel ID = field asset, kedua tabel punya kunci yang sama, tidak ada em-dash di tabel/prefab/scene, ganti bahasa memperbarui Pengaturan, panel pilihan, HUD, dan pause, serta animasi Victory (urutan, lewati, tombol non-aktif sampai selesai, hitung naik).
-  - Totalnya **278 tes**, semuanya lulus.
+  - senjata (dari tim): model, VFX serangan, proyektil, dan VFX kena terpasang di setiap senjata.
+  - prefab level: collider ruangan tetap di layer Obstacle, dan dressing tertempel serta greybox tersembunyi di keenam level.
+  - Totalnya **294 tes**, semuanya lulus.
 - **Main-tes di Editor:** Play Mode lewat Unity MCP. Setiap perilaku AI (patrol, chase/hold, token, search, cover, peek, flee, flank, backstab), seluruh loop sampai Victory/Game Over, Restart, UI, dan F1 sudah dicek, dan screenshot-nya ada di `Temp/Captures/`.
 
 ---
@@ -432,3 +437,8 @@ F1 juga bisa dipakai saat game di-pause (Esc), jadi isi "pikiran" AI bisa dibaca
   - Build Windows dan WebGL berhasil.
   - Perbaikan dari review akhir: klik yang melewati animasi Victory tidak lagi ikut menekan tombol di bawah kursor (tombol hanya bereaksi pada klik yang ditekan saat tombol sudah aktif).
   - Total tes: 278.
+- **2026-10-18**: art level dipisah dari builder.
+  - Tim menambahkan art dungeon (DungeonModularPack, Multistory Dungeons 2, Blue Olive Studio), model senjata (PurePoly), dan VFX (Cartoon FX Remaster, Free Slash VFX).
+  - Dekorasi level dipindah ke `Prefabs/Levels/Dressing/`, yang tidak pernah ditulis builder. Jadi `Razef/Build/Levels` tidak lagi menimpa hasil hiasan. Posisi semua objek dekorasi sama persis seperti sebelum dipindah.
+  - Dinding ruangan kembali ada sebagai collider tak terlihat di layer Obstacle. Sebelumnya panah dan bola sihir menembus dinding luar, karena dinding dungeon pengganti ada di layer Default.
+  - Total tes: 294.
