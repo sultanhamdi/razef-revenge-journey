@@ -14,6 +14,7 @@ GameObject:
   - component: {fileID: 3409528457240361546}
   - component: {fileID: 4628929957467949842}
   - component: {fileID: 7374298046302701427}
+  - component: {fileID: 2352393702394297051}
   m_Layer: 6
   m_Name: Player
   m_TagString: Untagged
@@ -37,6 +38,8 @@ Transform:
   - {fileID: 903806442348326835}
   - {fileID: 3085666805580738012}
   - {fileID: 8039003748354874788}
+  - {fileID: 7904611252103751746}
+  - {fileID: 5218721657084829637}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!143 &2571182098363773248
@@ -115,6 +118,51 @@ MonoBehaviour:
   m_EditorClassIdentifier: Razef.Runtime::Razef.Player.PlayerCombat
   projectilePrefab: {fileID: 8885726852253544898, guid: 0fcaf1226e3bf8d44aff8960a2f2a947, type: 3}
   flashMaterial: {fileID: 2100000, guid: 7f3d94598aa06a242a82ab72a8e19417, type: 2}
+--- !u!114 &2352393702394297051
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 944404843758210358}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2ea8ca82bed7b5d4391d1314ad92cacb, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Razef.Runtime::Razef.Player.PlayerWeaponVisual
+  mainHandMount: {fileID: 7904611252103751746}
+  offHandMount: {fileID: 5218721657084829637}
+--- !u!1 &3394214550106590973
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 7904611252103751746}
+  m_Layer: 0
+  m_Name: WeaponMount_R
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &7904611252103751746
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3394214550106590973}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0.42, y: 0.95, z: 0.35}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 5142141861912677145}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &3837750013927605574
 GameObject:
   m_ObjectHideFlags: 0
@@ -295,6 +343,37 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
+--- !u!1 &5995094701860258147
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 5218721657084829637}
+  m_Layer: 0
+  m_Name: WeaponMount_L
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &5218721657084829637
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5995094701860258147}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -0.42, y: 0.95, z: 0.35}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 5142141861912677145}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &7750190369638844559
 GameObject:
   m_ObjectHideFlags: 0

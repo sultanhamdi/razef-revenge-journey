@@ -30,19 +30,19 @@ Catatan:
 
 | | Senjata | Model (GDD) | Sumber |
 |---|---|---|---|
-| [ ] | Pedang | Pedang pendek berukir rune | |
-| [ ] | Busur | Crossbow mekanik kayu, atau busur energi | |
-| [ ] | Tombak | Halberd berkarat, atau tongkat berujung kristal | |
-| [ ] | Palu | Palu tempa besi yang berat | |
-| [ ] | Tongkat Sihir | Tongkat kayu berukir dengan lilin atau botol ramuan menyala di ujungnya | |
-| [ ] | Tinju | Tidak perlu model. Opsional: sarung tangan kulit **[Tambahan]** | |
+| [x] | Pedang | Pedang pendek berukir rune (`PP_Theme_11_Sword_One-Handed_003`) | PurePoly - Free Fantasy RPG Weapons |
+| [x] | Busur | Busur fantasi (`PP_Theme_02_Bow_001`) | PurePoly - Free Fantasy RPG Weapons |
+| [x] | Tombak | Halberd / tombak (`PP_Theme_09_Spear_005`) | PurePoly - Free Fantasy RPG Weapons |
+| [x] | Palu | Palu tempa besi yang berat (`PP_Theme_03_Hammer_001`) | PurePoly - Free Fantasy RPG Weapons |
+| [x] | Tongkat Sihir | Tongkat/Scepter kristal (`PP_Theme_07_Scepter_001`) | PurePoly - Free Fantasy RPG Weapons |
+| [x] | Tinju | Senjata cakar tinju ganda (`PP_Theme_02_Fist_Weapon_001`) **[Tambahan]** | PurePoly - Free Fantasy RPG Weapons |
 
 ### Proyektil
 
 | | Aset | Dipakai oleh | Sumber |
 |---|---|---|---|
-| [ ] | Panah | Busur | |
-| [ ] | Bola sihir + ledakan AoE | Tongkat Sihir | |
+| [x] | Panah | Busur (`PP_Theme_01_Arrow_001` -> `ArrowProjectile.prefab`) | PurePoly - Free Fantasy RPG Weapons |
+| [x] | Bola sihir + ledakan AoE | Tongkat Sihir | VFXBuilder (`MagicOrbProjectile.prefab` + `VFX_MagicExplosion.prefab`) |
 | [ ] | Proyektil musuh | Shooter | |
 
 ---
@@ -80,12 +80,12 @@ Catatan teknis: ukuran prop penghalang sebaiknya mendekati ukuran kotak greybox 
 
 | | Efek | Keterangan |
 |---|---|---|
-| [ ] | Jejak proyektil | Trail sihir di panah, bola sihir, dan proyektil musuh |
+| [x] | Jejak proyektil | Trail sihir pada Panah & Bola Sihir player (`TrailRenderer` + aura partikel) |
 | [ ] | Api lilin | Berkedip, dengan point light |
-| [ ] | Efek kena serangan | Percikan energi/debu magis, bukan darah |
+| [x] | Efek kena serangan | Percikan energi/debu magis berkualitas tinggi dari Cartoon FX Remaster & Free Slash (`CFXR4 Sword Hit PLAIN`, `CFXR4 Sword Hit FIRE`, `CFXR Hit D 3D`, `Impact`, `CFXR Explosion 1`) |
 | [ ] | Partikel Altar | Cahaya emas yang naik, penanda titik interaksi |
-| [ ] | Tebasan melee **[Tambahan]** | Pedang, palu, tombak, tinju |
-| [ ] | Ledakan AoE **[Tambahan]** | Tongkat Sihir dan buff Earthquake |
+| [x] | Tebasan melee **[Tambahan]** | Curved 3D Mesh Ribbons yang disesuaikan (clean & punchy): Pedang (`VFX_SwordSlash_Clean`), Tombak (`VFX_SpearThrust_Clean`), Palu (`CFXR2 Ground Hit`), Cakar/Tinju (`VFX_ClawSwipe` 3-claw scratch) |
+| [x] | Ledakan AoE **[Tambahan]** | Tongkat Sihir (`CFXR Explosion 1` pada benturan `MagicOrbProjectile`) |
 | [ ] | Jejak dash **[Tambahan]** | Saat player menekan Space |
 | [ ] | Musuh mati **[Tambahan]** | Misalnya hancur jadi debu |
 

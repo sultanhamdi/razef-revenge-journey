@@ -27,6 +27,9 @@ namespace Razef.Player
         public PlayerInputReader Input => input;
 
         public event Action<float> DamageDealt;
+        public event Action<WeaponDefinition> WeaponEquipped;
+        public event Action<AttackType, float> AttackExecuted;
+        public event Action<float> CastStarted;
 
         void Awake()
         {
@@ -37,11 +40,20 @@ namespace Razef.Player
 
         public void Initialize(PlayerBuild build)
         {
+            if (health == null) health = GetComponent<Health>();
+            if (controller == null) controller = GetComponent<PlayerController>();
+            if (input == null) input = GetComponent<PlayerInputReader>();
+            var visual = GetComponent<PlayerWeaponVisual>();
+            if (visual != null) visual.Init();
+
             if (Build != null) Build.Changed -= ApplyStats;
             Build = build;
             Build.Changed += ApplyStats;
-            health.Initialize(build.Stats.MaxHP);
-            health.DefenseProvider = () => Build.Stats.Defense;
+            if (health != null)
+            {
+                health.Initialize(build.Stats.MaxHP);
+                health.DefenseProvider = () => Build.Stats.Defense;
+            }
             ApplyStats();
         }
 
@@ -52,8 +64,9 @@ namespace Razef.Player
 
         void ApplyStats()
         {
-            health.SetMax(Build.Stats.MaxHP);
-            controller.MoveSpeed = Build.Stats.MoveSpeed;
+            if (health != null) health.SetMax(Build.Stats.MaxHP);
+            if (controller != null) controller.MoveSpeed = Build.Stats.MoveSpeed;
+            WeaponEquipped?.Invoke(Build.Weapon);
         }
 
         void Update()
@@ -74,7 +87,10 @@ namespace Razef.Player
             var stats = Build.Stats;
             AttackCooldownRemaining = stats.AttackCooldown;
             if (stats.AttackType == AttackType.MagicProjectile && stats.CastDelay > 0f)
+            {
+                CastStarted?.Invoke(stats.CastDelay);
                 StartCoroutine(CastThenFire(direction, stats));
+            }
             else
                 Fire(direction, stats);
             return true;
@@ -90,6 +106,13 @@ namespace Razef.Player
 
         void Fire(Vector3 direction, ComputedStats stats)
         {
+            var weapon = Build?.Weapon;
+            var proj = (weapon != null && weapon.projectilePrefab != null)
+                ? weapon.projectilePrefab
+                : projectilePrefab;
+
+            var hitVfx = weapon != null ? weapon.hitVfxPrefab : null;
+
             WeaponAttackExecutor.Execute(new AttackRequest
             {
                 Stats = stats,
@@ -97,10 +120,12 @@ namespace Razef.Player
                 Direction = direction,
                 Instigator = gameObject,
                 Team = Team.Player,
-                ProjectilePrefab = projectilePrefab,
+                ProjectilePrefab = proj,
+                HitVfxPrefab = hitVfx,
                 OnDamageDealt = OnDamageDealt,
             });
-            AttackFlash.Show(flashMaterial, transform.position, direction, stats, Build.Weapon.color);
+            AttackFlash.Show(flashMaterial, transform.position, direction, stats, weapon != null ? weapon.color : Color.white);
+            AttackExecuted?.Invoke(stats.AttackType, stats.AttackCooldown);
         }
 
         void OnDamageDealt(float amount)

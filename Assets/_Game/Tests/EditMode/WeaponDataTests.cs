@@ -47,5 +47,54 @@ namespace Razef.Tests
             Assert.AreEqual(0, fists.buffs.Length);
             foreach (var id in Armed) Assert.IsFalse(LoadWeapon(id).isUnarmed, id);
         }
+
+        [Test]
+        public void AllWeapons_HaveVisualPrefabsAssigned()
+        {
+            var allIds = Armed.Concat(new[] { "fists" });
+            foreach (var id in allIds)
+            {
+                var w = LoadWeapon(id);
+                Assert.IsNotNull(w.visualPrefab, $"visualPrefab missing on {id}");
+                if (id == "fists")
+                    Assert.IsNotNull(w.offHandVisualPrefab, "fists missing offHandVisualPrefab");
+                if (id == "bow")
+                    Assert.IsNotNull(w.projectilePrefab, "bow missing projectilePrefab");
+            }
+        }
+
+        [Test]
+        public void MeleeWeapons_HaveAttackVfxAssigned()
+        {
+            var meleeIds = new[] { "sword", "spear", "hammer", "fists" };
+            foreach (var id in meleeIds)
+            {
+                var w = LoadWeapon(id);
+                Assert.IsNotNull(w.attackVfxPrefab, $"attackVfxPrefab missing on {id}");
+            }
+        }
+
+        [Test]
+        public void ProjectileWeapons_HaveProjectilesAssigned_AndNoDistractingFlash()
+        {
+            var projIds = new[] { "bow", "staff" };
+            foreach (var id in projIds)
+            {
+                var w = LoadWeapon(id);
+                Assert.IsNotNull(w.projectilePrefab, $"projectilePrefab missing on {id}");
+                Assert.IsNull(w.attackVfxPrefab, $"attackVfxPrefab should be null on {id} to avoid distracting flash/aura");
+            }
+        }
+
+        [Test]
+        public void AllWeapons_HaveHitVfxAssigned()
+        {
+            var allIds = Armed.Concat(new[] { "fists" });
+            foreach (var id in allIds)
+            {
+                var w = LoadWeapon(id);
+                Assert.IsNotNull(w.hitVfxPrefab, $"hitVfxPrefab missing on {id}");
+            }
+        }
     }
 }

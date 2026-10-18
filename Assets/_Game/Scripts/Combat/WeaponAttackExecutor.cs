@@ -15,6 +15,7 @@ namespace Razef.Combat
         public GameObject Instigator;
         public Team Team;
         public Projectile ProjectilePrefab;
+        public GameObject HitVfxPrefab;
         public Action<float> OnDamageDealt;
     }
 
@@ -124,7 +125,25 @@ namespace Razef.Combat
                 Instigator = r.Instigator,
                 Knockback = knockback,
             });
-            if (dealt > 0f) r.OnDamageDealt?.Invoke(dealt);
+            if (dealt > 0f)
+            {
+                r.OnDamageDealt?.Invoke(dealt);
+                if (r.HitVfxPrefab != null)
+                {
+                    Vector3 hitPos = target.transform.position + Vector3.up * 1f;
+                    Quaternion rot = pushDirection.sqrMagnitude > 1e-4f ? Quaternion.LookRotation(pushDirection) : Quaternion.identity;
+                    var vfx = UnityEngine.Object.Instantiate(r.HitVfxPrefab, hitPos, rot);
+                    if (vfx != null)
+                    {
+                        var pss = vfx.GetComponentsInChildren<ParticleSystem>();
+                        for (int i = 0; i < pss.Length; i++)
+                        {
+                            if (!pss[i].isPlaying) pss[i].Play(true);
+                        }
+                        UnityEngine.Object.Destroy(vfx, 3f);
+                    }
+                }
+            }
             if (knockback > 0f && target.TryGetComponent<IKnockbackReceiver>(out var receiver))
                 receiver.ApplyKnockback(pushDirection, knockback);
         }
