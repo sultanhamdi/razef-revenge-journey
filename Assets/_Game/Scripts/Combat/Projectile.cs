@@ -25,6 +25,8 @@ namespace Razef.Combat
         const float HomingSearchRadius = 15f;
         const float HomingTurnRate = Mathf.PI * 2f; // 360°/s
 
+        public GameObject impactVfxPrefab;
+
         ProjectileSpec spec;
         Vector3 direction;
         float travelled;
@@ -83,12 +85,15 @@ namespace Razef.Combat
             {
                 var health = collider.GetComponentInParent<Health>();
                 if (health != null && health.team != spec.Team) Deal(health);
+                SpawnImpactVfx(transform.position, direction.sqrMagnitude > 1e-6f ? Quaternion.LookRotation(direction) : transform.rotation);
             }
             Destroy(gameObject);
         }
 
         void Explode()
         {
+            SpawnImpactVfx(transform.position, Quaternion.identity);
+
             // Measured from slightly behind the impact point so a blast against a wall doesn't start inside it.
             Vector3 center = transform.position - direction * (Radius + 0.1f);
             var seen = new HashSet<Health>();
@@ -114,6 +119,23 @@ namespace Razef.Combat
             if (dealt > 0f) spec.OnDamageDealt?.Invoke(dealt);
             if (spec.Knockback > 0f && health.TryGetComponent<IKnockbackReceiver>(out var receiver))
                 receiver.ApplyKnockback(health.transform.position - transform.position, spec.Knockback);
+        }
+
+        void SpawnImpactVfx(Vector3 pos, Quaternion rot)
+        {
+            if (impactVfxPrefab != null)
+            {
+                var vfx = Instantiate(impactVfxPrefab, pos, rot);
+                if (vfx != null)
+                {
+                    var pss = vfx.GetComponentsInChildren<ParticleSystem>();
+                    for (int i = 0; i < pss.Length; i++)
+                    {
+                        if (!pss[i].isPlaying) pss[i].Play(true);
+                    }
+                    Destroy(vfx, 3f);
+                }
+            }
         }
 
         void Steer(float dt)

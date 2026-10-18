@@ -168,6 +168,18 @@ namespace Razef.Editor
             new GameObject("Chest").transform.SetParent(root.transform, false);
             root.transform.Find("Chest").localPosition = new Vector3(0f, 1.2f, 0f);
 
+            var visual = root.AddComponent<PlayerWeaponVisual>();
+            var mountR = new GameObject("WeaponMount_R").transform;
+            mountR.SetParent(root.transform, false);
+            mountR.localPosition = new Vector3(0.42f, 0.95f, 0.35f);
+            var mountL = new GameObject("WeaponMount_L").transform;
+            mountL.SetParent(root.transform, false);
+            mountL.localPosition = new Vector3(-0.42f, 0.95f, 0.35f);
+            var so = new SerializedObject(visual);
+            so.FindProperty("mainHandMount").objectReferenceValue = mountR;
+            so.FindProperty("offHandMount").objectReferenceValue = mountL;
+            so.ApplyModifiedPropertiesWithoutUndo();
+
             SetLayerRecursively(root, Layers.Player);
             Save(root, PlayerPath);
 
