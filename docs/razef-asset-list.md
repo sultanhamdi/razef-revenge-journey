@@ -114,12 +114,99 @@ Slider Volume Utama, Musik, dan Efek di Pengaturan sudah berfungsi, tapi belum a
 
 ---
 
-## Sumber aset gratis yang gayanya cocok
+## Kandidat aset (hasil pencarian 2026-10-18)
 
-| Jenis | Sumber |
-|---|---|
-| Karakter + animasi | [Mixamo](https://www.mixamo.com), KayKit (Dungeon Remastered, Adventurers) |
-| Props & lingkungan | Quaternius (Medieval / Fantasy packs), Kenney (Fantasy / Dungeon kit), bagian Free di Unity Asset Store |
-| Audio | Kenney (RPG Audio, UI Audio), [freesound.org](https://freesound.org), [OpenGameArt](https://opengameart.org) |
+Semua link di bawah gratis. Lisensi dan isi pack diambil dari halaman masing-masing, tapi **cek lagi sebelum download**, karena isi dan lisensi bisa berubah.
 
-Cek lisensi setiap aset sebelum dipakai (CC0 paling aman), lalu catat di halaman Kredit.
+Arti lisensi:
+- **CC0**: bebas dipakai, tidak wajib mencantumkan kredit (tetap sopan dicantumkan).
+- **CC BY**: bebas dipakai, **wajib** mencantumkan nama pembuat di halaman Kredit.
+
+### Rekomendasi utama: satu gaya untuk karakter
+
+Pack KayKit (Kay Lousberg) dibuat dengan gaya low-poly yang sama dan satu tekstur gradien. Karakter player dan musuhnya sudah di-rig dan punya banyak animasi, jadi tidak perlu Mixamo.
+
+| Untuk | Pack | Isi yang relevan | Lisensi |
+|---|---|---|---|
+| Player | [KayKit Character Pack: Adventurers](https://kaylousberg.itch.io/kaykit-adventurers) | Versi gratis: Knight, Barbarian, Rogue, **Mage**, Ranger. 75 animasi (idle, jalan, lari, **dodge**, hit, death, serangan melee, dll.). Bonus senjata: pedang, kapak, perisai, **busur** + panah, **tongkat** + buku | CC0, FBX/GLTF |
+| Musuh | [KayKit Character Pack: Skeletons](https://kaylousberg.itch.io/kaykit-skeletons) | Versi gratis: 4 skeleton (misalnya Warrior → Vanguard, Mage → Shooter, Rogue/Minion → Flanker). 90+ animasi | CC0 |
+| Lingkungan | [KayKit Dungeon Remastered](https://kaylousberg.itch.io/kaykit-dungeon-remastered) | 200+ aset: dinding, lantai, **pintu**, tangga, **tong (barrels)**, **meja**, kursi, peti, peti kayu, banner. Ada FBX khusus Unity | CC0 |
+
+Catatan:
+- Skeleton **berbeda dari saran model GDD** (golem, plague doctor, imp). GDD hanya memberi contoh ("atau"), jadi masih boleh, tapi sebaiknya disepakati tim dulu. Kalau mau sesuai GDD, lihat alternatif musuh di bawah.
+- Kalau memakai karakter KayKit, Mixamo (catatan di §1) tidak perlu lagi.
+
+### Alternatif & pelengkap
+
+| Untuk | Pack | Isi yang relevan | Lisensi |
+|---|---|---|---|
+| Musuh (alternatif) | [Quaternius Ultimate Monsters](https://quaternius.com/packs/ultimatemonsters.html) | 50 monster dengan animasi. Daftar monsternya tidak tertulis di halaman, jadi belum pasti ada golem atau imp | CC0, FBX/OBJ/Blend/glTF |
+| Musuh (alternatif) | [Quaternius LowPoly Animated Monsters](https://quaternius.itch.io/lowpoly-animated-monsters) | Monster beranimasi: punch, attack, jump, flying, walk (bat, dragon, skeleton, slime) | CC0 |
+| Player (alternatif) | [Quaternius LowPoly RPG Characters](https://opengameart.org/content/lowpoly-rpg-characters) | 6 karakter fantasi sudah di-rig dan beranimasi, termasuk **wizard** | CC0 |
+| Senjata | [Quaternius LowPoly Medieval Weapons](https://quaternius.itch.io/lowpoly-medieval-weapons) | 22 senjata: pedang, **palu**, busur, kapak, perisai | CC0 |
+| Senjata | [Quaternius Ultimate RPG Items](https://opengameart.org/content/low-poly-rpg-pack) | 100+ item: pedang, belati, **tongkat**, helm, permata | CC0 |
+| Props alkimia | [Quaternius Fantasy Props MegaKit](https://quaternius.com/packs/fantasypropsmegakit.html) ([versi OpenGameArt](https://opengameart.org/content/fantasy-props-megakit)) | Versi gratis 94 model: **ramuan (potion)**, perabot, peti, perkakas, senjata. Belum pasti ada rak buku, lilin, atau mimbar | CC0 |
+| Props lab | [Lab Assets (OpenGameArt)](https://opengameart.org/content/lab-assets) | Botol kaca, pembakar, meja lab. Tidak ada kuali dan rak buku | CC0, FBX/GLB |
+| Lingkungan (alternatif) | [Quaternius LowPoly Modular Dungeon](https://quaternius.itch.io/lowpoly-modular-dungeon-pack) | 45+ potongan dungeon modular | CC0 |
+
+Catatan soal Quaternius: pack lama berlisensi CC0. Untuk pack baru, Quaternius kini memakai lisensi sendiri (QAL v1.0): tetap gratis untuk proyek komersial tanpa kredit, tapi aset tidak boleh dijual atau dibagikan ulang secara terpisah. Cek lisensi di halaman pack sebelum dipakai.
+
+### Ikon 2D
+
+| Pack | Isi | Lisensi |
+|---|---|---|
+| [game-icons.net](https://game-icons.net/) | 4.180 ikon vektor (SVG, warna bisa diganti): pedang, busur, palu, tombak, tongkat, kepalan tangan, ramuan, monster, dan ikon efek untuk buff | **CC BY 3.0**: wajib kredit "Lorc, Delapouite & contributors" |
+| [1-Bit Icons (thkaspar)](https://thkaspar.itch.io/1-bit-icons) | Ikon pixel 1-bit: pedang, palu, busur, botol ramuan | CC0 |
+
+game-icons.net paling cocok untuk UI sekarang: ikonnya bisa diwarnai emas atau kuningan dan diekspor ke PNG.
+
+### Audio
+
+| Untuk | Pack | Lisensi |
+|---|---|---|
+| SFX senjata & RPG | [Kenney: 50 RPG Sound Effects](https://opengameart.org/content/50-rpg-sound-effects) | CC0 |
+| SFX benturan / kena | Kenney Impact Sounds, di [kenney.nl/assets](https://kenney.nl/assets) (kategori Audio) | CC0 |
+| SFX UI | [Kenney: 51 UI Sound Effects](https://opengameart.org/content/51-ui-sound-effects-buttons-switches-and-clicks) | CC0 |
+| Ambience | [Loopable Dungeon Ambience (JaggedStone)](https://opengameart.org/content/loopable-dungeon-ambience): angin rendah dan tetesan air, bisa di-loop | CC0 |
+| Musik | [Spooky Dungeon (Memoraphile)](https://opengameart.org/content/spooky-dungeon): musik dungeon 8-bit, bisa di-loop | CC0 / CC-BY (pilih CC0 di halamannya) |
+| Musik & SFX lain | Cari di [OpenGameArt](https://opengameart.org) dengan filter lisensi CC0, atau di [freesound.org](https://freesound.org) | per file, cek satu per satu |
+
+### Cocok dengan gaya UI "Lab Alkemis Malam"
+
+Gaya UI: kaca gelap kehijauan, bingkai kuningan, cahaya ramuan hijau, suasana malam yang redup (lihat [spec UI](superpowers/specs/2026-10-14-ui-overhaul-design.md) §2).
+
+Pack gratis yang persis bernuansa ini **jarang ada**. Sebagian besar pack gratis bergaya kartun terang. Nuansa "malam" lebih banyak didapat dari **pencahayaan dan warna** daripada dari modelnya sendiri:
+1. **Warnai ulang** tekstur pack ke palet UI. Pack KayKit memakai satu tekstur gradien, jadi cukup satu file yang diedit: kayu gelap, logam kuningan, cairan hijau ramuan.
+2. **Pencahayaan URP:**
+   - ruangan gelap dengan ambient teal tua (`#0B1A1D`);
+   - point light hangat di lilin;
+   - point light hijau (`#7FD6AD`) di botol ramuan.
+3. **Post-processing:**
+   - Bloom, supaya ramuan dan proyektil tampak bersinar;
+   - Vignette;
+   - Color grading: bayangan ke arah teal, highlight ke arah emas.
+4. **Material emissive** (bercahaya) untuk cairan ramuan, kristal tongkat, dan rune pedang.
+
+| Untuk | Pack | Kenapa cocok | Lisensi |
+|---|---|---|---|
+| VFX sihir | [Hovl Studio: Magic Effects FREE](https://assetstore.unity.com/packages/vfx/particles/spells/magic-effects-free-247933) | Aura, efek kena, tebasan, AoE, percikan, dan **lingkaran sihir** (cocok untuk Altar). Mendukung URP. Warnanya bisa diganti ke hijau ramuan atau emas | Unity Asset Store EULA |
+| Partikel dasar | [Kenney Particle Pack](https://opengameart.org/content/particle-pack-80-sprites) | 80+ sprite partikel: api lilin, asap, sihir, percikan, listrik | CC0 |
+| Ramuan | [3D Low Poly Potions and Flasks (GualtierisGG)](https://gualtierisgg.itch.io/3d-low-poly-potions-and-flasks) | 93 botol dan labu dalam 3 variasi warna. Tinggal diberi material emissive hijau | CC0 (bayar sesukanya, boleh 0) |
+| Rak buku alkemis | [Stylized Alchemist's Barrel Bookshelf (R.gurjar)](https://sketchfab.com/3d-models/stylized-alchemists-barrel-bookshelf-7d1198d993ba4aa3ac059a725ddeb369) | Rak dari tong besar berisi lilin, gulungan, botol ramuan, buku, dan bola dunia. Warnanya terang, perlu digelapkan | CC BY 4.0 (wajib kredit) |
+| Dungeon hand-painted | [Stylized Hand Painted Dungeon (Free), L2S ARTS](https://assetstore.unity.com/packages/3d/environments/stylized-hand-painted-dungeon-free-173934) | Gaya hand-painted seperti di GDD. Dibuat untuk Unity 2018, jadi materialnya perlu dikonversi ke URP | Unity Asset Store EULA |
+| Props lab alkimia | [Alchemy Lab Props (Mana Station)](https://assetstore.unity.com/packages/3d/props/furniture/alchemy-lab-props-41758) | Props lab alkimia, ukurannya 234 MB. Gayanya belum dicek, jadi lihat screenshot di halamannya dulu. Pack lama (Unity 4.6), perlu konversi URP | Unity Asset Store EULA |
+| Props lab | [Free Laboratory Pack (StormBringer Studios)](https://assetstore.unity.com/packages/3d/props/tools/free-laboratory-pack-123782) | Props lab kecil (5 MB) | Unity Asset Store EULA |
+
+**Penting untuk aset Unity Asset Store:**
+- Lisensi EULA Asset Store membolehkan aset dipakai di dalam game.
+- Tapi file aslinya **tidak boleh dibagikan** dalam bentuk mentah.
+- Repo [GimCerdas_Kelompok_F_ETS](https://github.com/sultanhamdi/GimCerdas_Kelompok_F_ETS) ada di GitHub. Kalau repo-nya **publik**, jangan commit aset Asset Store ke sana. Pilihannya:
+  - jadikan repo private; atau
+  - masukkan folder asetnya ke `.gitignore`, lalu setiap anggota tim mengunduhnya sendiri dari Asset Store (gratis, pakai akun masing-masing).
+- Aset CC0 dan CC BY aman di-commit.
+
+### Yang belum ketemu versi gratisnya
+
+- **Plague Doctor yang sudah di-rig**: semua yang ditemukan berbayar. Alternatifnya Mage dari KayKit Skeletons, atau model dari Quaternius Ultimate Monsters.
+- **Golem dan imp** dengan gaya yang sama: belum terkonfirmasi ada di pack gratis. Isi Quaternius Ultimate Monsters perlu dicek langsung.
+- **Rak buku, lilin, kuali, dan mimbar Altar** dengan lisensi CC0: kemungkinan ada di Quaternius Fantasy Props MegaKit, tapi isinya belum terkonfirmasi. Kalau tidak ada, cari di [OpenGameArt](https://opengameart.org) atau [Sketchfab](https://sketchfab.com) dengan filter "Downloadable" + lisensi CC.
