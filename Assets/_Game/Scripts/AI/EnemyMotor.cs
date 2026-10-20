@@ -27,8 +27,11 @@ namespace Razef.AI
 
         void Awake() => agent = GetComponent<NavMeshAgent>();
 
-        public void Configure(float speed)
+        float knockbackScale = 1f;
+
+        public void Configure(float speed, float knockbackScale = 1f)
         {
+            this.knockbackScale = knockbackScale;
             agent.speed = speed;
             agent.acceleration = 30f;
             agent.angularSpeed = 720f;
@@ -83,6 +86,7 @@ namespace Razef.AI
         public void ApplyKnockback(Vector3 direction, float force)
         {
             direction.y = 0f;
+            force *= knockbackScale;
             if (force <= 0f || direction.sqrMagnitude < 1e-6f) return;
             knockbackVelocity = direction.normalized * (force * KnockbackDistancePerForce / KnockbackDuration);
             knockbackTimeLeft = KnockbackDuration;

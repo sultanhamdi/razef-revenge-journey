@@ -25,14 +25,14 @@ namespace Razef.Tests
         [Test]
         public void EveryLevel_HasAtMostFiveEnemies()
         {
-            for (int n = 0; n <= 5; n++) Assert.LessOrEqual(LoadLevel(n).TotalEnemies, 5, $"level {n}");
+            for (int n = 0; n <= 6; n++) Assert.LessOrEqual(LoadLevel(n).TotalEnemies, 5, $"level {n}");
         }
 
         [Test]
         public void GameConfig_IsComplete()
         {
             var config = LoadConfig();
-            Assert.AreEqual(6, config.levels.Length);
+            Assert.AreEqual(7, config.levels.Length, "Safe Room, Levels 1–5 (GDD) and the Level 6 boss");
             for (int i = 0; i < config.levels.Length; i++) Assert.AreEqual(i, config.levels[i].levelNumber);
             Assert.AreEqual(5, config.armedWeapons.Length);
             Assert.IsTrue(config.armedWeapons.All(w => w != null && !w.isUnarmed));

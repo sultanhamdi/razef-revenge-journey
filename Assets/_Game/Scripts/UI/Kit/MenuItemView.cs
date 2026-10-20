@@ -64,7 +64,9 @@ namespace Razef.UI
             Hovered?.Invoke(this);
             bool armed = pressedWhileAvailable;
             pressedWhileAvailable = false;
-            if (armed && Available) Activate();
+            if (!armed || !Available) return;
+            MenuList.PlaySubmitSound();
+            Activate();
         }
 
         /// <summary>For child widgets (stepper arrows, slider) that swallow the pointer before the row sees it.</summary>

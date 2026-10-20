@@ -25,6 +25,7 @@ MonoBehaviour:
   attackCooldown: 1.2
   windup: 0
   projectileSpeed: 12
+  knockbackScale: 1
   scale: 1
   color: {r: 0.95, g: 0.85, b: 0.2, a: 1}
   tuning:
@@ -59,4 +60,52 @@ MonoBehaviour:
     flankRadius: 3.5
     flankAngle: 135
     backstabMultiplier: 1.5
+    dragonChaseScore: 0.4
+    clawScore: 0.8
+    clawLowHpBonus: 0.15
+    breathScore: 0.7
+    breathRangedBonus: 0.2
+    breathDistanceBonus: 0.1
+    gustScore: 0.55
+    gustMeleeBonus: 0.35
+    gustDamageFloor: 15
+    gustDamagePivot: 35
+  boss:
+    claw:
+      damage: 0
+      range: 0
+      angle: 90
+      windup: 0
+      cooldown: 0
+      knockback: 0
+      animIndex: 0
+      vfx: {fileID: 0}
+    breath:
+      damage: 0
+      range: 0
+      angle: 90
+      windup: 0
+      cooldown: 0
+      knockback: 0
+      animIndex: 0
+      vfx: {fileID: 0}
+    gust:
+      damage: 0
+      range: 0
+      angle: 90
+      windup: 0
+      cooldown: 0
+      knockback: 0
+      animIndex: 0
+      vfx: {fileID: 0}
+    phase2Threshold: 0.5
+    phase2CooldownScale: 0.7
+    phase2WindupScale: 0.8
+    roarSeconds: 1.6
+    roarAnimIndex: 3
+    firePoolPrefab: {fileID: 0}
+    firePools: 3
+    firePoolRadius: 1.2
+    firePoolDps: 8
+    firePoolSeconds: 4
   prefab: {fileID: 2079633928913792821, guid: d7b7b3e50130e514eb7c09568929c4f4, type: 3}

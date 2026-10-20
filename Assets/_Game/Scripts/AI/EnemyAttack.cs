@@ -1,32 +1,40 @@
+using System;
 using System.Collections;
+using Razef.Characters;
 using Razef.Combat;
+using Razef.Core;
 using UnityEngine;
 
 namespace Razef.AI
 {
-    /// <summary>Enemy melee strikes (telegraphed by flashing white during the windup) and projectile shots.</summary>
+    /// <summary>Enemy melee strikes (telegraphed by the model glowing white and winding up its attack animation) and
+    /// projectile shots.</summary>
     public class EnemyAttack : MonoBehaviour
     {
         const float MeleeReachAllowance = 0.5f;
         const float MeleeConeDeg = 120f;
         const float Recovery = 0.15f;
-        static readonly int BaseColor = Shader.PropertyToID("_BaseColor");
+        /// <summary>A shot plays its attack animation over this long (the projectile leaves at the start).</summary>
+        const float ShotAnimation = 0.6f;
+        static readonly int EmissionColor = Shader.PropertyToID("_EmissionColor");
+        static readonly Color Telegraph = new Color(0.75f, 0.75f, 0.75f);
 
-        public Renderer body;
+        [Tooltip("Renderers that glow during a melee windup (their materials need the _EMISSION keyword).")]
+        public Renderer[] bodies = new Renderer[0];
         public Projectile projectilePrefab;
 
-        Color baseColor = Color.red;
         Health target;
         MaterialPropertyBlock block;
+        CharacterAnimator animator;
 
         public bool IsBusy { get; private set; }
         public float LastAttackTime { get; private set; } = float.NegativeInfinity;
 
-        public void Configure(Color color, Health player)
+        public void Configure(Health player)
         {
-            baseColor = color;
             target = player;
-            SetBodyColor(baseColor);
+            animator = GetComponent<CharacterAnimator>();
+            SetGlow(false);
         }
 
         public void StartMelee(float windup, float range, float damage, float multiplier, bool backstab)
@@ -39,9 +47,10 @@ namespace Razef.AI
         {
             IsBusy = true;
             LastAttackTime = Time.time;
-            SetBodyColor(Color.white);
+            SetGlow(true);
+            if (animator != null) animator.PlayAttack(0, windup + Recovery);
             if (windup > 0f) yield return new WaitForSeconds(windup);
-            SetBodyColor(baseColor);
+            SetGlow(false);
 
             if (target != null && !target.IsDead)
             {
@@ -63,10 +72,73 @@ namespace Razef.AI
             IsBusy = false;
         }
 
+        const float ChestHeight = 1.2f;
+        const float AreaRecovery = 0.35f;
+
+        /// <summary>Boss strike (design doc §18): telegraphs its area on the floor and glows for the windup, then hits
+        /// the player if they are still inside and no obstacle is in between. The direction locks when the windup
+        /// starts, so stepping out of the cone dodges it. <paramref name="landed"/> runs as it lands (origin, facing).</summary>
+        public void StartArea(AreaStrike strike, float windupScale, Action<Vector3, Vector3> landed = null)
+        {
+            if (IsBusy || target == null) return;
+            StartCoroutine(Area(strike, strike.windup * windupScale, landed));
+        }
+
+        IEnumerator Area(AreaStrike strike, float windup, Action<Vector3, Vector3> landed)
+        {
+            IsBusy = true;
+            LastAttackTime = Time.time;
+            Vector3 origin = transform.position;
+            Vector3 forward = transform.forward;
+            var telegraph = GetComponent<AreaTelegraph>();
+            if (telegraph != null) telegraph.Show(origin, forward, strike.range, strike.angle);
+            SetGlow(true);
+            if (animator != null) animator.PlayAttack(strike.animIndex, windup + AreaRecovery);
+            if (windup > 0f) yield return new WaitForSeconds(windup);
+            SetGlow(false);
+            if (telegraph != null) telegraph.Hide();
+
+            origin = transform.position;
+            if (strike.vfx != null)
+            {
+                var vfx = Instantiate(strike.vfx, origin + Vector3.up * 0.1f, Quaternion.LookRotation(forward));
+                Destroy(vfx, 3f);
+            }
+            if (target != null && !target.IsDead && AreaStrike.Hits(origin, forward, target.transform.position, strike.range, strike.angle)
+                && !Physics.Linecast(origin + Vector3.up * ChestHeight, target.transform.position + Vector3.up * ChestHeight,
+                    Layers.Mask(Layers.Obstacle), QueryTriggerInteraction.Ignore))
+            {
+                float dealt = target.ApplyDamage(new DamageInfo { Amount = strike.damage, SourcePosition = origin, Instigator = gameObject });
+                if (dealt > 0f && strike.knockback > 0f && target.TryGetComponent<IKnockbackReceiver>(out var receiver))
+                    receiver.ApplyKnockback(target.transform.position - origin, strike.knockback);
+            }
+            landed?.Invoke(origin, forward);
+
+            yield return new WaitForSeconds(AreaRecovery);
+            IsBusy = false;
+        }
+
+        /// <summary>The phase-2 roar: plays the roar animation and does nothing else for <paramref name="seconds"/>.</summary>
+        public void Roar(float seconds, int animIndex)
+        {
+            Cancel();
+            StartCoroutine(RoarFor(seconds, animIndex));
+        }
+
+        IEnumerator RoarFor(float seconds, int animIndex)
+        {
+            IsBusy = true;
+            LastAttackTime = Time.time;
+            if (animator != null) animator.PlayAttack(animIndex, seconds);
+            yield return new WaitForSeconds(seconds);
+            IsBusy = false;
+        }
+
         public void FireProjectile(Vector3 targetPoint, float damage, float speed, float range)
         {
             if (projectilePrefab == null) return;
             LastAttackTime = Time.time;
+            if (animator != null) animator.PlayAttack(0, ShotAnimation);
             Vector3 dir = targetPoint - transform.position;
             dir.y = 0f;
             dir = dir.sqrMagnitude > 1e-6f ? dir.normalized : transform.forward;
@@ -85,16 +157,21 @@ namespace Razef.AI
         {
             StopAllCoroutines();
             IsBusy = false;
-            SetBodyColor(baseColor);
+            SetGlow(false);
+            var telegraph = GetComponent<AreaTelegraph>();
+            if (telegraph != null) telegraph.Hide();
         }
 
-        void SetBodyColor(Color color)
+        void SetGlow(bool on)
         {
-            if (body == null) return;
             block ??= new MaterialPropertyBlock();
-            body.GetPropertyBlock(block);
-            block.SetColor(BaseColor, color);
-            body.SetPropertyBlock(block);
+            foreach (var body in bodies)
+            {
+                if (body == null) continue;
+                body.GetPropertyBlock(block);
+                block.SetColor(EmissionColor, on ? Telegraph : Color.black);
+                body.SetPropertyBlock(block);
+            }
         }
     }
 }

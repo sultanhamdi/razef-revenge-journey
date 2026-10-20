@@ -19,6 +19,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 4d9c6c18cc875384095a82a495d97247, type: 2}
   - {fileID: 11400000, guid: 9a842e806fc5c0244a87135847733619, type: 2}
   - {fileID: 11400000, guid: 35206fcff08a44b42a47d2a16ef022b1, type: 2}
+  - {fileID: 11400000, guid: 400d9f43404337340bd383e9857e01c8, type: 2}
   fists: {fileID: 11400000, guid: 8dddab39cb71d984d8b3739a1d9884a3, type: 2}
   armedWeapons:
   - {fileID: 11400000, guid: 3c9fd9abd19fa6e40b2b5e82217a35ee, type: 2}

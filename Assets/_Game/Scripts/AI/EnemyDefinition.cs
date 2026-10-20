@@ -8,6 +8,7 @@ namespace Razef.AI
         Vanguard,
         Shooter,
         Flanker,
+        Dragon,
     }
 
     /// <summary>Utility AI constants (design doc §7.2–§7.3); tunable per enemy in the Inspector.</summary>
@@ -54,6 +55,18 @@ namespace Razef.AI
         public float flankRadius = 3.5f;
         public float flankAngle = 135f;
         public float backstabMultiplier = 1.5f;
+
+        [Header("Dragon (design doc §18, [Asumsi])")]
+        public float dragonChaseScore = 0.4f;
+        public float clawScore = 0.8f;
+        [Tooltip("Added as the player's HP falls: the claw presses a weakened player.")] public float clawLowHpBonus = 0.15f;
+        public float breathScore = 0.7f;
+        [Tooltip("Added against a ranged build: the breath answers kiting.")] public float breathRangedBonus = 0.2f;
+        [Tooltip("Added when the player stands beyond claw range.")] public float breathDistanceBonus = 0.1f;
+        public float gustScore = 0.55f;
+        [Tooltip("Added for a melee build that hits hard: the gust pushes it away.")] public float gustMeleeBonus = 0.35f;
+        public float gustDamageFloor = 15f;
+        public float gustDamagePivot = 35f;
     }
 
     [CreateAssetMenu(menuName = "Razef/Enemy Definition", fileName = "Enemy_")]
@@ -75,11 +88,15 @@ namespace Razef.AI
         public float windup;
         public float projectileSpeed;
 
+        [Tooltip("How far the player's weapons push this enemy (1 = full).")]
+        public float knockbackScale = 1f;
+
         [Header("Greybox look")]
         public float scale = 1f;
         public Color color = Color.red;
 
         public UtilityTuning tuning = new UtilityTuning();
+        [Tooltip("Only for the Dragon archetype.")] public BossTuning boss = new BossTuning();
         public GameObject prefab;
 
         public bool IsRanged => archetype == EnemyArchetype.Shooter;

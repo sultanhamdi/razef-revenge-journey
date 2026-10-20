@@ -8,17 +8,23 @@ using UnityEngine.UI;
 
 namespace Razef.UI
 {
-    /// <summary>HP bar, dodge cooldown, weapon + buffs (top-left) and level / enemies left (top-right), spec §5.6.</summary>
+    /// <summary>HP bar, dodge cooldown, weapon + buffs (top-left), level / enemies left (top-right), spec §5.6, and the
+    /// boss bar (bottom centre) while a boss lives (design doc §18).</summary>
     public class HUDView : MonoBehaviour
     {
         public RectTransform hpFill;
         public TMP_Text hpText;
         public Image weaponSwatch;
+        [Tooltip("The current weapon's icon (GDD §7.1); the coloured diamond stands in for a weapon without one.")]
+        public Image weaponIcon;
         public TMP_Text weaponText;
         public TMP_Text buffsText;
         public RectTransform dodgeFill;
         public TMP_Text levelText;
         public TMP_Text enemiesText;
+        public GameObject bossPanel;
+        public TMP_Text bossName;
+        public RectTransform bossFill;
 
         GameManager game;
 
@@ -33,6 +39,13 @@ namespace Razef.UI
 
             var build = game.Build;
             weaponSwatch.color = build.Weapon.color;
+            var icon = build.Weapon.icon;
+            if (weaponIcon != null)
+            {
+                if (weaponIcon.sprite != icon) weaponIcon.sprite = icon;
+                weaponIcon.gameObject.SetActive(icon != null);
+                weaponSwatch.gameObject.SetActive(icon == null);
+            }
             weaponText.text = Loc.WeaponName(build.Weapon);
             string buffs = build.Buffs.Count == 0 ? "" : string.Join("\n", build.Buffs.Select(b => "+ " + Loc.BuffName(b)));
             if (buffsText.text != buffs) buffsText.text = buffs;
@@ -45,6 +58,15 @@ namespace Razef.UI
             bool combat = game.Flow.Phase == RunPhase.Combat && game.levelManager.Squad != null;
             enemiesText.gameObject.SetActive(combat);
             if (combat) enemiesText.text = Loc.T("hud.enemies", game.levelManager.Squad.AliveCount);
+
+            var boss = combat ? game.Boss : null;
+            if (bossPanel != null && bossPanel.activeSelf != (boss != null)) bossPanel.SetActive(boss != null);
+            if (boss != null)
+            {
+                SetFill(bossFill, boss.Health.Percent);
+                string name = Loc.EnemyName(boss.Definition.id, boss.Definition.displayName);
+                if (bossName.text != name) bossName.text = name;
+            }
         }
 
         static void SetFill(RectTransform fill, float amount)

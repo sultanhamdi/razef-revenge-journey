@@ -14,6 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Razef.Runtime::Razef.Stats.BuffDefinition
   id: phalanx_stance
   displayName: Phalanx Stance
+  icon: {fileID: 21300000, guid: f818d676f538092499a886efe933a805, type: 3}
   benefitText: Defense +60 poin
   tradeoffText: "Move \xD70,6"
   isUniqueEffect: 0

@@ -7,6 +7,7 @@ namespace Razef.Stats
     {
         public string id;
         public string displayName;
+        public Sprite icon;
         public string benefitText;
         public string tradeoffText;
         [Tooltip("Special effect (not a number) — never offered again once owned.")]

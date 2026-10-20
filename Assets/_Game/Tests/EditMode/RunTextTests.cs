@@ -21,10 +21,10 @@ namespace Razef.Tests
         }
 
         [Test]
-        public void Level_SafeRoomOrNOfFive()
+        public void Level_SafeRoomOrNOfSix()
         {
             Assert.AreEqual("Safe Room", RunText.Level(0));
-            Assert.AreEqual("Level 3 / 5", RunText.Level(3));
+            Assert.AreEqual("Level 3 / 6", RunText.Level(3));
         }
 
         [Test]
@@ -38,7 +38,7 @@ namespace Razef.Tests
 
         [Test]
         public void PauseStatus_MatchesSpecFormat() =>
-            Assert.AreEqual("Level 3 / 5 · Pedang + Heavy Blade · 07:42",
+            Assert.AreEqual("Level 3 / 6 · Pedang + Heavy Blade · 07:42",
                 RunText.PauseStatus(3, "Pedang", new[] { "Heavy Blade" }, 462f));
 
         [Test]
@@ -92,7 +92,7 @@ namespace Razef.Tests
             Razef.Localization.Loc.Set(Razef.Localization.Language.En);
             string weapon = Razef.Localization.Loc.WeaponName(LoadWeapon("sword"));
             string buff = Razef.Localization.Loc.BuffName(LoadBuff("heavy_blade"));
-            Assert.AreEqual("Level 3 / 5 · Sword + Heavy Blade · 07:42", RunText.PauseStatus(3, weapon, new[] { buff }, 462f));
+            Assert.AreEqual("Level 3 / 6 · Sword + Heavy Blade · 07:42", RunText.PauseStatus(3, weapon, new[] { buff }, 462f));
             Assert.AreEqual("Safe Room", RunText.Level(0));
         }
 

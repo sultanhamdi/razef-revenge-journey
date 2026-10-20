@@ -40,6 +40,8 @@ namespace Razef.UI
             gameSettings = SettingsApplier.LoadSaved();
             SettingsApplier.Apply(gameSettings);
             settings.Bind(gameSettings);
+            var lib = Razef.Audio.GameAudio.Library;
+            if (lib != null) Razef.Audio.GameAudio.PlayMusic(lib.menuMusic, lib.menuMusicVolume);
 
 #if UNITY_WEBGL && !UNITY_EDITOR
             quitItem.gameObject.SetActive(false);

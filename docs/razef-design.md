@@ -5,7 +5,7 @@ Dokumen ini mencatat **semua keputusan desain dan detail implementasi** prototyp
 - **Status:** prototype selesai — game dimulai dari `Assets/_Game/Scenes/MainMenu.unity`, lalu full loop di `Game.unity` (lihat §14 Cara main & debug, §15 Cara build & tes). UI sudah memakai gaya final "Lab Alkemis Malam" (§8).
 - **Engine:** Unity 6000.6.0f1, URP, Input System baru
 - **Target:** PC (Windows) dan WebGL
-- **Scope prototype:** full loop (Safe Room + 5 level, 5 senjata + tangan kosong, 15 buff, 3 tipe musuh, MathGate, AI Debug Mode). Grafiknya **greybox** (bentuk dasar Unity) tanpa aset.
+- **Scope prototype:** full loop (Safe Room + 5 level, 5 senjata + tangan kosong, 15 buff, 3 tipe musuh, MathGate, AI Debug Mode). Karakter memakai model beranimasi (§17), dan level dihias art dungeon. Tidak ada primitive yang terlihat (§10).
 
 ---
 
@@ -32,7 +32,7 @@ Dokumen ini mencatat **semua keputusan desain dan detail implementasi** prototyp
 ## 2. Alur Game
 
 ```
-Safe Room ──(pintu, boleh tanpa memilih senjata)──► Level 1 ──► MathGate ──► Level 2 ──► … ──► Level 5 ──► Victory
+Safe Room ──(pintu, boleh tanpa memilih senjata)──► Level 1 ──► MathGate ──► Level 2 ──► … ──► Level 5 ──► MathGate ──► Level 6 (boss) ──► Victory
                                                      ▲ HP 0 di mana saja ──► Game Over
 ```
 
@@ -41,7 +41,7 @@ Safe Room ──(pintu, boleh tanpa memilih senjata)──► Level 1 ──► 
 3. **Semua musuh mati**: player **di-heal 30% dari Max HP** [Asumsi] (tidak melebihi Max HP), dan **Altar Grimoire** muncul di tengah ruangan.
 4. **E di Altar**: game di-pause (`Time.timeScale = 0`) dan panel MathGate tampil. Pilihan player permanen. Setelah memilih, pintu terbuka.
 5. **Masuk pintu**: lanjut ke level berikutnya (kembali ke langkah 2).
-6. **Level 5 selesai**: Victory. Tidak ada MathGate setelah Level 5.
+6. **Level 5 selesai**: MathGate terakhir, dengan Threat "1 Boss". **Level 6** berisi boss naga (§18) [Tambahan, keputusan tim]. **Level 6 selesai**: Victory. Level 1–5 tetap persis sesuai GDD.
 7. **HP 0**: Game Over.
 
 HP **terbawa** antar level. Pemulihan HP hanya dari heal 30% per level dan Lifesteal.
@@ -171,7 +171,7 @@ Semua level berada di **satu scene `Game`**. Setiap level adalah **prefab terpis
 | Flanker | 30 | 12 (melee cepat) | 6 | 1,5 | 140° | 12 | 1,0 s | 0,2 s |
 
 - Semua angka disimpan di ScriptableObject `Data/Enemies/*`, jadi bisa diubah dari Inspector.
-- Selama ancang-ancang, musuh **berkedip putih**, sehingga serangannya bisa dibaca dan di-dodge.
+- Selama ancang-ancang, model musuh **menyala putih** (emission) sambil memainkan animasi serangan, sehingga serangannya bisa dibaca dan di-dodge.
 
 ### 7.2 Modul AI (sama untuk semua tipe)
 
@@ -238,7 +238,7 @@ Gaya **"Lab Alkemis Malam"**: panel kaca gelap berbingkai kuningan dengan stud �
 - **Main Menu** (scene `MainMenu`, build index 0): judul RAZEF'S / REVENGE, sub-judul "◆ JOURNEY ◆" (dua belah ketupat hijau), menu **Mulai · Cara Main · Pengaturan · Kredit · Keluar**. Di kanan ada siluet alkemis bertudung dengan botol ramuan menyala, kabut di bawah, dan partikel cahaya yang naik pelan. Mulai memudar ke hitam (0,25 detik) lalu memuat `Game`. Pojok kiri bawah hanya menampilkan versi game (`v` + Application.version, misalnya `v0.1.0`).
 - **Halaman bersama** (dipakai main menu dan pause):
   - **Cara Main:** tabel kontrol (baris kartu berbunyi "Pilih kartu"), alur game, dan legenda F1 (format `Kuning: FOV …`).
-  - **Pengaturan:** **Bahasa** (Indonesia/English, baris pertama), Layar (Jendela/Layar Penuh), Resolusi, Kualitas Grafis (pemilih ‹ ›), Volume Utama/Musik/Efek (slider 0–100%), AI Debug (F1) saat mulai. Setiap perubahan langsung diterapkan dan disimpan di PlayerPrefs (`razef.*`). Layar penuh dan Resolusi disembunyikan di WebGL. Resolusi tersimpan yang tidak tersedia lagi (misalnya pindah monitor) diganti resolusi saat ini.
+  - **Pengaturan:** **Bahasa** (Indonesia/English, baris pertama), Layar (Jendela/Layar Penuh), Resolusi, Kualitas Grafis (pemilih ‹ ›), Volume Utama/Musik/Efek (slider 0–100%, lihat §16), AI Debug (F1) saat mulai. Setiap perubahan langsung diterapkan dan disimpan di PlayerPrefs (`razef.*`). Layar penuh dan Resolusi disembunyikan di WebGL. Resolusi tersimpan yang tidak tersedia lagi (misalnya pindah monitor) diganti resolusi saat ini.
   - **Kredit:** nama dan NRP anggota tim (Sultan Hamdi Jailani Daulay 5054241013, Ferri Adi Prasetya 5054241019, Wijdan Razefi Al Hawwari 5054241044). Sub-judul: "ETS Gim Cerdas · Razef's Revenge Journey". Baris lisensi font tidak ditampilkan lagi (lisensi OFL tetap ada di `Art/Fonts`).
 - **HUD:** panel kiri atas berisi bar HP (bingkai kuningan, isi merah, teks `HP` dan angka), bar dodge hijau tipis, senjata (belah ketupat berwarna senjata + nama), dan daftar buff. Panel kanan atas berisi `LEVEL n / 5` dan `MUSUH · n` (hanya saat combat).
 - **Panel pilihan** (Safe Room dan MathGate): lihat §5.4.
@@ -283,10 +283,32 @@ Status F1 sengaja **tetap menyala setelah tombol Ulang** (supaya presentasi tida
 
 ---
 
-## 10. Visual Greybox
+## 10. Visual: pengganti greybox
 
-| Objek | Bentuk & warna |
+Tidak ada lagi primitive Unity yang **terlihat** di game (syarat GDD §6, dicek oleh `FinalArtTests`). Kotak greybox tetap ada sebagai pembawa collider (renderer-nya mati). Penanda cover F1 juga masih bola, tapi hanya muncul saat debug.
+
+| Objek | Tampilan |
 |---|---|
+| Player dan musuh | model beranimasi (§17) |
+| Lantai, dinding, rintangan | dressing level (§11) |
+| **Pintu** | slab batu `Wall_A` (DungeonModularPack) yang mengisi lengkungan dan turun ke lantai saat terbuka (`Vector3.Lerp`). Collider kotak di baliknya tetap menahan player |
+| **Altar Grimoire** | mimbar kayu dengan buku sihir terbuka (Blue Olive), dua candelabra, dan partikel emas yang naik (GDD §6.4) |
+| **Proyektil** | bola partikel bercahaya dengan trail dan lampu kecil. Lich menembak bola biru; bola sihir Tongkat ungu |
+
+**Material prop.** Material Blue Olive (dudukan dan buku) tampil **pink**: varian shader `_SPECULAR_SETUP`-nya gagal. Altar dan semua dressing memakai salinan URP metallic di `Art/Materials/Props/` (`CharacterBuilder.PropMaterial`). Tes memastikan tidak ada level yang memakai material Blue Olive asli.
+
+**Kamera.** Objek yang menghalangi pandangan kamera ke player, misalnya dinding selatan atau pilar, hanya menampilkan bayangannya selama menghalangi (`OcclusionFader`, dipasang di kamera oleh GameManager).
+
+**HUD.** Panel kiri atas menampilkan **ikon senjata** saat ini (GDD §7.1; ikon dari tim). Belah ketupat berwarna hanya muncul untuk senjata tanpa ikon.
+
+---|---|
+| Pintu | Lempengan abu-abu (terbuka dengan geser `Vector3.Lerp`) |
+| Altar Grimoire | Silinder emas dengan partikel |
+| Proyektil musuh (Shooter) | Bola kuning kecil. Proyektil player sudah memakai panah dan bola sihir. |
+
+Ketiganya harus diganti sebelum rilis final (aturan GDD: tidak boleh ada primitive).
+
+---|---|
 | Player | Kapsul biru dengan "hidung" penunjuk arah |
 | Vanguard / Elite | Kapsul merah besar / merah tua, lebih besar (skala 1,3) |
 | Shooter | Kapsul kuning |
@@ -321,7 +343,10 @@ Assets/_Game/
 - Ada tiga assembly: `Razef.Runtime`, `Razef.Editor`, dan `Razef.Tests.EditMode`.
 - Logika inti (perhitungan stat, generator opsi MathGate, skor utility, alur game, matematika flank/cover) ditulis sebagai **class C# biasa**, bukan MonoBehaviour, supaya bisa di-unit-test.
 - Input memakai `InputSystem_Actions`, ditambah action **Aim** (posisi mouse), **Dodge** (Space), **ToggleDebug** (F1), dan **Pause** (Esc). Interact (E) diubah dari "tahan" menjadi "tekan".
-- Semua prefab, level, UI, dan scene **dibangkitkan dari kode** lewat menu `Razef/Build/*`. Kalau prefab level diedit manual lalu builder dijalankan lagi, hasil edit itu tertimpa (builder memakai mode overwrite).
+- Semua prefab, level, UI, dan scene **dibangkitkan dari kode** lewat menu `Razef/Build/*`. Kalau prefab yang dibangkitkan diedit manual lalu builder dijalankan lagi, hasil edit itu tertimpa (builder memakai mode overwrite).
+- **Pengecualian: art level.** Dekorasi tiap level (lantai dan dinding dungeon, pilar, obor, meja alkimia, rak, lilin) disimpan di `Prefabs/Levels/Dressing/Level_N_Dressing.prefab`, dan **diedit manual di prefab itu**. Builder tidak pernah menulis folder `Dressing/`. Builder hanya menempelkan dressing ke level sebagai anak `Dressing`, lalu menyembunyikan tampilan kotak greybox.
+  - Collider greybox (lantai, dinding, rintangan) **tetap ada**, tapi tidak terlihat. Dinding dan rintangan harus tetap di layer **Obstacle**, karena garis pandang musuh, peluru, serangan melee, dan cover hanya tertahan oleh layer itu. Collider di dressing (layer Default) hanya menghalangi gerak.
+  - Untuk menghias level: buka prefab `Level_N_Dressing`, edit, simpan. Tidak perlu menyentuh `Level_N.prefab`.
 - **Domain reload dimatikan** saat masuk Play Mode (setting project). Karena itu variabel static (contohnya status F1) di-reset manual lewat `RuntimeInitializeOnLoadMethod`.
 - Layer: 6 Player, 7 Enemy, 8 Obstacle, 9 Projectile.
 - Cover point dibuat otomatis 1,2 unit dari setiap sisi rintangan yang panjangnya ≥ 1,2, dengan jarak antar titik minimal 0,8.
@@ -339,14 +364,23 @@ Assets/_Game/
   - alur game (termasuk kasus player mati di frame yang sama dengan musuh terakhir → tetap Game Over), dan reset status F1 antar sesi Play.
   - UI: tema warna sesuai spec, kursor menu (berputar, melewati baris tersembunyi/disabled), page stack, GameSettings (default, clamp volume, simpan → muat, nilai tidak valid, resolusi tidak tersedia), data kredit dan epitaf, format teks (status pause, kartu, baris ancaman), prefab dan scene (urutan menu, kartu rata tengah, layering Esc di pause, panel Safe Room vs MathGate).
   - bahasa: fallback kunci, format angka ID/EN, tabel ID = field asset, kedua tabel punya kunci yang sama, tidak ada em-dash di tabel/prefab/scene, ganti bahasa memperbarui Pengaturan, panel pilihan, HUD, dan pause, serta animasi Victory (urutan, lewati, tombol non-aktif sampai selesai, hitung naik).
-  - Totalnya **278 tes**, semuanya lulus.
+  - senjata (dari tim): model, VFX serangan, proyektil, dan VFX kena terpasang di setiap senjata.
+  - prefab level: collider ruangan tetap di layer Obstacle, dan dressing tertempel serta greybox tersembunyi di keenam level.
+  - audio: pilihan variasi tidak berulang, hitungan langkah kaki, crossfade, isi AudioLibrary lengkap (termasuk satu suara per senjata), setting import, slider Musik/Efek, dan suara menu.
+  - karakter: tidak ada primitive di player dan musuh, model beranimasi dengan material URP dan emission, controller lengkap, telegraph di model, Elite lebih merah, senjata di tulang tangan, kecepatan animasi serangan, dan corpse.
+  - boss: skor utility naga (pilihan serangan menurut build player), area serangan kerucut/lingkaran, cooldown per serangan, fase 2 sekali, data naga dan Level 6, Threat "1 Boss", bar boss di HUD, alur 6 level, dan collider dressing yang bisa dibaca NavMesh.
+  - art final: tidak ada primitive terlihat di level dan proyektil, Altar berupa mimbar Grimoire, pintu berupa slab batu, tidak ada material Blue Olive asli, ikon senjata di HUD, setiap senjata punya ikon, dan quality Mobile (dipakai WebGL) tanpa shadow lampu utama.
+  - ukuran: naga menjaga jarak dan tetap bisa dikena Tinju, musuh biasa tetap memakai toleransi 0,4, dan arena Level 6 (greybox, dressing, pintu, kamera) diperbesar bersama.
+  - Totalnya **378 tes**, semuanya lulus.
 - **Main-tes di Editor:** Play Mode lewat Unity MCP. Setiap perilaku AI (patrol, chase/hold, token, search, cover, peek, flee, flank, backstab), seluruh loop sampai Victory/Game Over, Restart, UI, dan F1 sudah dicek, dan screenshot-nya ada di `Temp/Captures/`.
 
 ---
 
 ## 13. Di luar scope prototype
 
-Aset 3D, animasi Mixamo, SFX/ambience/musik (slider Musik dan Efek sudah disimpan, tapi belum ada suara), VFX polish.
+Model karakter dan animasinya (pilihan tim sudah dicatat di [daftar aset](razef-asset-list.md) §1), dan VFX polish. Audio sudah terpasang (§16).
+
+**Level 6 (boss naga)** sudah diimplementasikan, lihat §18.
 
 ---
 
@@ -381,7 +415,132 @@ F1 juga bisa dipakai saat game di-pause (Esc), jadi isi "pikiran" AI bisa dibaca
   - Menu **Razef → Run EditMode Tests** (hasilnya ditulis ke `Temp/razef-test-results.txt`), atau
   - Window → General → Test Runner → EditMode → Run All.
   - Simpan scene dulu: kalau ada scene yang belum disimpan, runner menolak jalan supaya Unity tidak tertahan oleh dialog "Scene(s) Have Been Modified".
-- **Build:** File → Build Profiles. Daftar scene: `MainMenu.unity` (index 0) lalu `Game.unity` (index 1). Hasil build disimpan di `Builds/`, yang sudah diabaikan oleh git.
+- **Build:** File → Build Profiles. Daftar scene: `MainMenu.unity` (index 0) lalu `Game.unity` (index 1). Hasil build disimpan di `Builds/`.
+- **Build Windows ikut di-commit:** `Builds/Windows` masuk repo lewat Git LFS, jadi siapa pun yang pull bisa langsung main dengan membuka `Builds/Windows/RazefRevengeJourney.exe` (perlu Git LFS terpasang sebelum clone/pull). Folder `*_BackUpThisFolder_ButDontShipItWithYourGame` (simbol debug) dan build WebGL tetap diabaikan. Setiap build ulang menambah isi LFS, jadi commit build hanya saat ada versi yang siap dimainkan.
+- **WebGL tanpa shadow:** WebGL memakai quality **Mobile** (`Mobile_RPAsset`). Shadow lampu utama di aset itu **dimatikan**: kalau menyala, setiap objek 3D gagal digambar di browser (`GL_INVALID_OPERATION: Mismatch between texture format and sampler type`), dan scene game tampil hitam (hanya HUD dan partikel yang terlihat). Build Windows (quality PC) tetap memakai shadow. Dijaga oleh tes `WebGlQuality_HasNoMainLightShadows`.
+- **Menjalankan build WebGL:** build memakai kompresi Brotli, jadi harus dibuka lewat server HTTP yang mengirim header `Content-Encoding: br` untuk file `.br`. Membuka `index.html` langsung dari folder tidak bisa.
+
+---
+
+## 16. Audio
+
+File ada di `Assets/_Game/Audio/`: `Music/`, `Ambience/`, dan `SFX/Kenney RPG/` (berikut lisensi CC0-nya).
+
+**Musik** (slider **Musik**). Pergantian lagu memakai crossfade 1,2 detik, dan musik tetap berlanjut saat pindah scene.
+
+| Saat | Lagu |
+|---|---|
+| Main menu | *Spooky Dungeon* (Memoraphile), volume 0,7 |
+| Safe Room dan semua level | `dungeon_ambient_1` (ambience dungeon), volume 0,8. Tidak diulang dari awal saat Ulang Run |
+| Victory | *Spooky Dungeon* |
+| Game Over | musik memudar ke senyap |
+
+**Efek** (slider **Efek**). Semua dari Kenney RPG Audio. Setiap suara punya beberapa variasi yang tidak diputar dua kali berturut-turut, dengan pitch sedikit acak [Asumsi].
+
+| Kejadian | Suara |
+|---|---|
+| Langkah kaki (setiap 1,6 unit berjalan, tidak saat dash) | `footstep00–09` |
+| Dash | `cloth1–4` |
+| Serangan: Tinju, Pedang, Tombak, Palu, Busur, Tongkat | `handleSmallLeather`, `drawKnife`, `knifeSlice`, `metalPot`, `clothBelt`, `handleCoins` |
+| Serangan player mengenai musuh | `chop` |
+| Musuh mati | `bookPlace1–3` |
+| Player terluka | `dropLeather` |
+| Pintu keluar terbuka (setelah memilih di Altar) | `metalLatch` |
+| Masuk pintu ke ruangan berikutnya | `doorOpen_1–2` |
+| Altar Grimoire membuka panel pilihan | `bookOpen` |
+| Geser dan ambil kartu | `bookFlip1–3`, `bookClose` |
+| Pindah dan pilih menu (keyboard maupun mouse) | `metalClick`, `beltHandle1–2` |
+
+**Volume Utama** mengatur semuanya lewat `AudioListener.volume`.
+
+**Catatan teknis:**
+- Pembagian suara disimpan di `Assets/_Game/Resources/AudioLibrary.asset`, dan bisa diganti di Inspector. Menu `Razef/Build/Audio` mengatur setting import dan **hanya mengisi slot yang kosong**, jadi suara yang diganti manual tidak tertimpa.
+- Musik dan ambience di-stream (Vorbis), supaya WAV 6 MB tidak dimuat penuh ke memori. Efek dimuat di awal (mono, Vorbis).
+- Semua suara 2D, karena kamera top-down dan ruangannya kecil.
+- Audio tetap berjalan saat game di-pause.
+
+---
+
+## 17. Karakter
+
+Model dan animasi dibuat oleh `CharacterBuilder` (dipanggil `Razef/Build/Prefabs`). File paket vendor tidak diubah, kecuali flag loop pada beberapa klip goblin.
+
+| Karakter | Model | Material | Catatan |
+|---|---|---|---|
+| Player | Battle Wizard Poly Art | tekstur Standard, dijadikan URP | Senjata dipasang di tulang tangan kanan/kiri |
+| Vanguard | Golem (Kevin Iglesias, *Humanoid Giant*) | URP bawaan paket | Tinggi model 1,15× hitbox, supaya terasa sebagai tank |
+| Vanguard Elite | Golem yang sama | tint merah | |
+| Shooter | Mini Legion Lich | tekstur **HP** (`freeUV.png`) | Tinggi model 0,85× hitbox: tudung dan bahunya membuat Lich terlihat besar, jadi dikecilkan supaya sedikit lebih pendek dari golem |
+| Flanker | Goblin | URP bawaan paket | Membawa pedang dan perisai |
+| Naga (Level 6) | TerrorBringer merah | tekstur HP | Tinggi model 1,75× hitbox (hitbox 5 m), lihat §18 |
+
+**Ukuran yang terlihat** (diukur dari samping, pose idle): Goblin ±1,7 m < Player ±2,1 m < Lich ±2,3 m < Golem ±2,5 m < Golem Elite ±2,8 m < Naga ±4,9 m. Pengecekan visualnya: `DevTools.CaptureCharacterLineup()` menaruh semua karakter berjajar dan menyimpan screenshot di `Temp/Captures/`.
+
+**Animasi.** Satu Animator Controller per karakter, di `Art/Animators/`:
+- `Locomotion`: blend idle → jalan → lari berdasarkan kecepatan (dari CharacterController player atau NavMeshAgent musuh).
+- `Attack`: dipicu saat serangan dimulai. Kecepatannya disesuaikan supaya klip selesai dalam durasi serangan (0,5×–3×). Player punya dua serangan: ayunan untuk melee, *cast* untuk busur dan tongkat.
+- `Hit`: saat terkena damage.
+- `Die`: saat mati.
+
+Golem tidak punya animasi mati, jadi memakai `die` milik Lich (retarget Humanoid).
+
+**Mati.** AI, collider, dan hitbox musuh langsung hilang seperti sebelumnya, jadi hitungan kill dan pintu tidak berubah. Modelnya dilepas sebagai *corpse* yang memainkan animasi mati selama 1,8 detik, lalu hilang. Waktunya dihitung dengan waktu unscaled, supaya tetap berjalan saat layar Victory atau Game Over mem-pause game [Asumsi].
+
+**Telegraph.** Material karakter memakai emission. Selama ancang-ancang serangan melee, `EnemyAttack` menyalakan emission putih di semua renderer model.
+
+**Senjata player.** Mount senjata dipasang di tulang tangan, dengan rotasi yang mengikuti arah badan saat pose idle. Karena itu, offset dan rotasi pegangan senjata dari tim tetap bisa dipakai. Ayunan prosedural `PlayerWeaponVisual` dimatikan (`proceduralMotion = false`), karena sekarang animasi serangan yang menggerakkan senjata. VFX tebasan tetap jalan.
+
+---
+
+## 18. Level 6: boss naga [Tambahan]
+
+Level tambahan setelah Level 5 (keputusan tim 2026-10-20). Tidak ada di GDD, jadi **semua angka di bawah [Asumsi]**, disetel untuk build akhir player. Angka bisa diubah di `Data/Enemies/Enemy_Dragon.asset` (bagian `boss` dan `tuning`).
+
+**Alur.** Setelah Level 5 ada MathGate terakhir dengan Threat "1 Boss". Boss dihitung terpisah, bukan sebagai Melee. Level 6 hanya berisi naga, dan Victory muncul saat naga mati. HUD menampilkan `LEVEL n / 6`, ditambah **bar HP boss** di bawah tengah layar selama pertarungan.
+
+**Naga.** Model TerrorBringer merah (FourEvilDragonsHP, tekstur HP):
+- tinggi ±4,9 m (lebih dari 2× player). Hitbox kapsul setinggi 5 m dengan radius 1,25 m (`scale` 2,5);
+- HP 700, kecepatan 3;
+- pandangan 360° sejauh 60 m (selalu tahu posisi player, kecuali terhalang);
+- knockback dari senjata player hanya 15%;
+- **serangan melee player diukur sampai permukaan badannya**: jangkauan senjata ditambah radius badan (1,25 m), bukan toleransi 0,4 m seperti musuh lain. Tanpa ini, Tinju hampir tidak bisa mengenai naga, karena hitbox naga menahan player sebelum cukup dekat ke pusatnya. Aturan ini hanya berlaku untuk badan berradius lebih dari 1 m, jadi Level 1–5 tidak berubah.
+
+**Serangan.** Setiap serangan menampilkan garis telegraph merah di lantai (kerucut atau lingkaran) dan cahaya putih di badan selama windup. Arah serangan dikunci saat windup dimulai, jadi player bisa menghindar dengan keluar dari area atau dodge (kebal). Damage tertahan oleh pilar (layer Obstacle).
+
+| Serangan | Damage | Area | Windup | Cooldown | Lainnya |
+|---|---|---|---|---|---|
+| Cakar | 22 | kerucut 120°, 4,5 m | 0,5 s | 1,6 s | |
+| Napas api | 18 | kerucut 60°, 10 m | 0,9 s | 4 s | VFX api dari mulut naga |
+| Hentakan sayap | 10 | lingkaran 6 m | 0,6 s | 5 s | knockback 12 (±3 m) |
+
+Jangkauan diukur dari pusat naga. Saat naga diperbesar, jangkauannya ikut naik (sebelumnya 3,5 / 8 / 4,5 m), supaya serangan tetap keluar dari badannya. Naga mendekat sampai 70% jangkauan cakar (3,15 m dari pusat), jadi tidak berdiri menembus player.
+
+**Fase 2** (HP < 50%, sekali):
+- naga mengaum 1,6 detik;
+- windup ×0,8 dan cooldown ×0,7;
+- napas api meninggalkan **3 genangan api** di sepanjang kerucutnya: radius 1,2 m, 8 damage/detik, 4 detik.
+
+**AI: Utility AI + FSM** (`DragonScorer`, state `BossChaseState` dan `BossStrikeState`). Naga membaca stat player saat ini:
+
+| Aksi | Skor |
+|---|---|
+| Chase | 0,4 kalau sadar |
+| Cakar | 0,8 + 0,15 × (1 − HP player). Makin agresif kalau player lemah |
+| Napas api | 0,7, +0,2 kalau player **ranged**, +0,1 kalau player di luar jangkauan cakar |
+| Hentakan sayap | 0,55 + 0,35 × ancaman melee. Ancaman melee = 0 untuk player ranged; untuk player melee naik dari 0 di damage 15 sampai 1 di damage 35 |
+
+Jadi build melee yang memukul keras akan didorong menjauh, build ranged diserang dengan napas api, dan player yang HP-nya rendah dikejar dengan cakar. Setiap serangan punya cooldown sendiri. Skor hanya dihitung kalau serangan siap dan player dalam jangkauan.
+
+**F1** menampilkan state naga (CHASE, CLAW, FIRE BREATH, WING GUST, ditambah "(ENRAGED)" di fase 2), target, dan 3 skor utility tertinggi, sama seperti musuh lain.
+
+**Arena.** Ruangan terbuka dengan 4 pilar (`Level_6`). Pilar dipakai untuk berlindung dari napas api. Dekorasinya ada di `Prefabs/Levels/Dressing/Level_6_Dressing.prefab`, bertema Inferno World (lihat §11 tentang dressing).
+- **Ukurannya 1,5× ruangan lain: 39 × 30 m, dinding 4,5 m.** `LevelPrefabBuilder` memberi Level 6 `Scale = 1,5`. Greybox (lantai, dinding, pilar 2,4 m), pintu, dan dressing diperbesar bersama, jadi collider dan art tetap pas. Posisi spawn player, spawn naga, patrol, dan Altar ikut bergeser keluar. Ukuran karakter, Altar, dan jarak cover point tetap.
+- Dressing disimpan dalam ukuran ruangan standar dan baru diperbesar saat dipasang di level. Kalau tim mengedit `Level_6_Dressing`, pakai koordinat ruangan biasa (x −13..13, z −10..10). Jangkauan lampu ikut dikali 1,5, karena range lampu tidak ikut skala transform.
+- Kamera mundur 1,25× di Level 6 (`LevelRoot.cameraZoom`), supaya naga dan arena terlihat. Level lain tetap 1×.
+
+**Efek:** napas api dan genangan api dibuat `BossBuilder` (`Razef/Build/Boss`) dengan material partikel Additive sendiri (`M_VFX_Fire`). Hentakan sayap memakai `CFXR2 Ground Hit`. Corpse musuh dibersihkan saat level di-unload.
+
+**Animasi naga:** jalan dan lari, `Claw Attack` (cakar), `Flame Attack` (napas), `Defend` (hentakan sayap), `Scream` (auman fase 2), `Get Hit`, dan `Die`.
 
 ---
 
@@ -432,3 +591,41 @@ F1 juga bisa dipakai saat game di-pause (Esc), jadi isi "pikiran" AI bisa dibaca
   - Build Windows dan WebGL berhasil.
   - Perbaikan dari review akhir: klik yang melewati animasi Victory tidak lagi ikut menekan tombol di bawah kursor (tombol hanya bereaksi pada klik yang ditekan saat tombol sudah aktif).
   - Total tes: 278.
+- **2026-10-18**: art level dipisah dari builder.
+  - Tim menambahkan art dungeon (DungeonModularPack, Multistory Dungeons 2, Blue Olive Studio), model senjata (PurePoly), dan VFX (Cartoon FX Remaster, Free Slash VFX).
+  - Dekorasi level dipindah ke `Prefabs/Levels/Dressing/`, yang tidak pernah ditulis builder. Jadi `Razef/Build/Levels` tidak lagi menimpa hasil hiasan. Posisi semua objek dekorasi sama persis seperti sebelum dipindah.
+  - Dinding ruangan kembali ada sebagai collider tak terlihat di layer Obstacle. Sebelumnya panah dan bola sihir menembus dinding luar, karena dinding dungeon pengganti ada di layer Default.
+  - Total tes: 294.
+- **2026-10-18**: audio.
+  - Musik main menu dan Victory (*Spooky Dungeon*), ambience dungeon di dalam game, dan efek dari Kenney RPG Audio untuk senjata, gerak, pintu, Altar, kartu, dan menu (§16).
+  - Slider Musik dan Efek kini benar-benar mengatur volume (sebelumnya hanya Volume Utama yang berfungsi).
+  - Total tes: 301.
+- **2026-10-20**: model karakter (§17).
+  - Player: wizard. Vanguard dan Elite: golem (Elite merah). Shooter: Lich. Flanker: goblin.
+  - Animasi jalan, serang, kena, dan mati. Musuh meninggalkan corpse yang beranimasi mati.
+  - Telegraph serangan memakai emission di model, menggantikan kedipan kapsul.
+  - Senjata dipegang di tangan wizard.
+  - Total tes: 321.
+- **2026-10-20**: Level 6, boss naga (§18).
+  - MathGate terakhir setelah Level 5, dan Victory dipindah ke setelah boss kalah.
+  - Naga: Utility AI + FSM dengan cakar, napas api, dan hentakan sayap. Ada telegraph di lantai dan fase 2 dengan genangan api.
+  - Bar HP boss di HUD. Arena bertema Inferno World dengan 4 pilar untuk berlindung.
+  - Player bisa terkena knockback.
+  - Total tes: 348.
+- **2026-10-20**: sisa greybox diganti (§10).
+  - Altar Grimoire (mimbar, buku terbuka, candelabra), pintu slab batu, dan proyektil bola partikel.
+  - Ikon senjata di HUD.
+  - Objek yang menghalangi pandangan kamera ke player tidak dirender (hanya bayangannya).
+  - Material Blue Olive yang pink diganti salinan URP metallic.
+  - Total tes: 375.
+- **2026-10-20**: perbaikan build WebGL.
+  - Scene game di WebGL tampil hitam karena shadow lampu utama di quality Mobile. Shadow itu dimatikan khusus untuk quality Mobile (§15), dan build Windows tidak berubah.
+  - Build WebGL dicek di browser: main menu, Safe Room, panel pilih senjata, dan Level 1 dengan golem tampil normal tanpa error di console.
+  - Total tes: 376.
+- **2026-10-20**: build Windows ikut di-commit lewat Git LFS (§15), supaya repo yang di-pull langsung bisa dimainkan.
+- **2026-10-20**: ukuran karakter dan arena boss.
+  - Shooter (Lich) dikecilkan (0,85× hitbox), jadi sekarang sedikit lebih pendek dari golem.
+  - Naga diperbesar ±2,2× (±4,9 m, hitbox 5 m). Jangkauan serangannya naik: cakar 4,5 m, napas api 10 m, hentakan sayap 6 m. VFX napas api juga keluar dari mulut yang lebih tinggi.
+  - Arena Level 6 diperluas 1,5× (39 × 30 m), dan kamera di Level 6 mundur 1,25×.
+  - Serangan melee player ke badan besar (naga) diukur sampai permukaan badannya.
+  - Total tes: 378.

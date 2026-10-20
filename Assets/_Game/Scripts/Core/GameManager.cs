@@ -34,6 +34,10 @@ namespace Razef.Core
         public float PlayTime { get; private set; }
         public int Kills { get; private set; }
         public ChoiceRequest? PendingChoice { get; private set; }
+
+        /// <summary>The living boss of the current level (the Level 6 dragon), or null.</summary>
+        public EnemyBrain Boss => boundSquad == null ? null
+            : boundSquad.Members.FirstOrDefault(m => m != null && m.Definition != null && m.Definition.archetype == EnemyArchetype.Dragon);
         /// <summary>The player's saved settings (Pengaturan), applied on Awake and edited from the pause menu.</summary>
         public Razef.UI.GameSettings Settings { get; private set; }
 
@@ -51,10 +55,17 @@ namespace Razef.Core
             Build = new PlayerBuild(config.fists);
             Player.Initialize(Build);
             Player.Health.Died += OnPlayerDied;
-            if (cameraFollow != null) cameraFollow.target = Player.transform;
+            if (cameraFollow != null)
+            {
+                cameraFollow.target = Player.transform;
+                var fader = cameraFollow.GetComponent<OcclusionFader>();
+                if (fader == null) fader = cameraFollow.gameObject.AddComponent<OcclusionFader>();
+                fader.target = Player.transform;
+            }
 
             Flow = new GameFlow();
             Flow.PhaseChanged += OnPhaseChanged;
+            gameObject.AddComponent<Razef.Audio.GameSounds>().Bind(this);
 
             if (config.uiPrefab != null)
                 Instantiate(config.uiPrefab).GetComponent<Razef.UI.GameUI>().Bind(this);
@@ -118,7 +129,11 @@ namespace Razef.Core
             boundLevel.altar.Interacted += OnAltarInteracted;
             boundSquad.AllDead += OnAllEnemiesDead;
             boundSquad.EnemyDied += OnEnemyDied;
-            if (cameraFollow != null) cameraFollow.SnapToTarget();
+            if (cameraFollow != null)
+            {
+                cameraFollow.zoom = boundLevel.cameraZoom;
+                cameraFollow.SnapToTarget();
+            }
         }
 
         void UnbindLevel()

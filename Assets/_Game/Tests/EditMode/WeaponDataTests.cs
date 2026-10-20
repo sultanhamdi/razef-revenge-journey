@@ -64,6 +64,21 @@ namespace Razef.Tests
         }
 
         [Test]
+        public void AllWeaponsAndBuffs_HaveIconsAssigned()
+        {
+            var allWeaponIds = Armed.Concat(new[] { "fists" });
+            foreach (var id in allWeaponIds)
+            {
+                var w = LoadWeapon(id);
+                Assert.IsNotNull(w.icon, $"icon missing on weapon {id}");
+                foreach (var b in w.buffs)
+                {
+                    Assert.IsNotNull(b.icon, $"icon missing on buff {b.id}");
+                }
+            }
+        }
+
+        [Test]
         public void MeleeWeapons_HaveAttackVfxAssigned()
         {
             var meleeIds = new[] { "sword", "spear", "hammer", "fists" };

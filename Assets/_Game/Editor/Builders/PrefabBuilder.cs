@@ -6,7 +6,8 @@ using UnityEngine;
 
 namespace Razef.Editor
 {
-    /// <summary>Builds the greybox prefabs (player, enemies, projectiles) from code so they can be regenerated.</summary>
+    /// <summary>Builds the player, enemy and projectile prefabs from code so they can be regenerated. Characters get their
+    /// animated models from <see cref="CharacterBuilder"/>; projectiles are still greybox.</summary>
     public static class PrefabBuilder
     {
         public const string PlayerPath = "Assets/_Game/Prefabs/Player/Player.prefab";
@@ -50,10 +51,7 @@ namespace Razef.Editor
                 agent.speed = def.moveSpeed;
                 root.AddComponent<Health>().team = Team.Enemy;
 
-                var body = Primitive(PrimitiveType.Capsule, "Body", root.transform, new Vector3(0f, s, 0f), Vector3.one * s,
-                    GreyboxMaterials.Get("Enemy_" + def.id, def.color));
-                Primitive(PrimitiveType.Cube, "Visor", root.transform, new Vector3(0f, 1.55f * s, 0.42f * s), new Vector3(0.6f, 0.18f, 0.2f) * s,
-                    GreyboxMaterials.Get("Visor", new Color(0.08f, 0.08f, 0.1f)));
+                var model = CharacterBuilder.AddModel(root, def.id, 2f * s, def.moveSpeed);
                 var eye = new GameObject("Eye").transform;
                 eye.SetParent(root.transform, false);
                 eye.localPosition = new Vector3(0f, 1.6f * s, 0.3f * s);
@@ -61,10 +59,11 @@ namespace Razef.Editor
                 root.AddComponent<Razef.AI.EnemyPerception>().eye = eye;
                 root.AddComponent<Razef.AI.EnemyMotor>();
                 var attack = root.AddComponent<Razef.AI.EnemyAttack>();
-                attack.body = body.GetComponent<MeshRenderer>();
+                attack.bodies = model.animator.GetComponentsInChildren<SkinnedMeshRenderer>(true);
                 attack.projectilePrefab = projectile;
                 root.AddComponent<Razef.AI.EnemyBrain>();
                 AddDebugView(root, s);
+                if (def.archetype == Razef.AI.EnemyArchetype.Dragon) AddTelegraph(root);
 
                 SetLayerRecursively(root, Layers.Enemy);
                 Save(root, path);
@@ -109,6 +108,22 @@ namespace Razef.Editor
             view.label = label;
         }
 
+        /// <summary>Floor outline of a boss strike during its windup (design doc §18).</summary>
+        static void AddTelegraph(GameObject root)
+        {
+            var go = new GameObject("Telegraph");
+            go.transform.SetParent(root.transform, false);
+            var line = go.AddComponent<LineRenderer>();
+            line.widthMultiplier = 0.12f;
+            line.numCornerVertices = 2;
+            line.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            line.receiveShadows = false;
+            line.sharedMaterial = GreyboxMaterials.GetUnlit("Telegraph", new Color(1f, 0.25f, 0.1f));
+            line.enabled = false;
+            // On the root, where EnemyAttack looks it up; the line itself lives on the child.
+            root.AddComponent<Razef.AI.AreaTelegraph>().line = line;
+        }
+
         static void Assign(Razef.AI.EnemyDefinition def, string path)
         {
             def.prefab = AssetDatabase.LoadAssetAtPath<GameObject>(path);
@@ -122,12 +137,21 @@ namespace Razef.Editor
                 if (!overwrite && AssetDatabase.LoadAssetAtPath<GameObject>(path) != null) return;
                 var root = new GameObject(name);
                 root.AddComponent<Projectile>();
-                Primitive(PrimitiveType.Sphere, "Ball", root.transform, Vector3.zero, Vector3.one * size, GreyboxMaterials.Get(name, color));
+                // A glowing particle orb with a trail; hits are found by sphere casts, so no collider is needed.
+                VFXBuilder.GlowCore(root.transform, color, size * 2.4f);
+                var trail = root.AddComponent<TrailRenderer>();
+                trail.sharedMaterial = BossBuilder.AdditiveGlow();
+                trail.time = 0.2f;
+                trail.startWidth = size;
+                trail.endWidth = 0f;
+                trail.startColor = color;
+                trail.endColor = new Color(color.r, color.g, color.b, 0f);
+                trail.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
                 SetLayerRecursively(root, Layers.Projectile);
                 Save(root, path);
             }
             Build(PlayerProjectilePath, "PlayerProjectile", 0.25f, new Color(0.30f, 0.65f, 1.00f));
-            Build(EnemyProjectilePath, "EnemyProjectile", 0.3f, new Color(1.00f, 0.85f, 0.15f));
+            Build(EnemyProjectilePath, "EnemyProjectile", 0.3f, new Color(0.45f, 0.65f, 1.00f)); // the Lich's frost-blue bolt
         }
 
         public static void BuildTrainingDummy()
@@ -161,20 +185,14 @@ namespace Razef.Editor
             combat.projectilePrefab = AssetDatabase.LoadAssetAtPath<GameObject>(PlayerProjectilePath).GetComponent<Projectile>();
             combat.flashMaterial = GreyboxMaterials.Get("AttackFlash", Color.white, transparent: true);
 
-            Primitive(PrimitiveType.Capsule, "Body", root.transform, new Vector3(0f, 1f, 0f), Vector3.one,
-                GreyboxMaterials.Get("Player", new Color(0.20f, 0.45f, 0.95f)));
-            Primitive(PrimitiveType.Cube, "Nose", root.transform, new Vector3(0f, 1.2f, 0.6f), new Vector3(0.25f, 0.25f, 0.4f),
-                GreyboxMaterials.Get("PlayerNose", new Color(0.10f, 0.20f, 0.55f)));
+            var model = CharacterBuilder.AddModel(root, "player", 2f, Razef.Stats.PlayerBase.MoveSpeed);
             new GameObject("Chest").transform.SetParent(root.transform, false);
             root.transform.Find("Chest").localPosition = new Vector3(0f, 1.2f, 0f);
 
             var visual = root.AddComponent<PlayerWeaponVisual>();
-            var mountR = new GameObject("WeaponMount_R").transform;
-            mountR.SetParent(root.transform, false);
-            mountR.localPosition = new Vector3(0.42f, 0.95f, 0.35f);
-            var mountL = new GameObject("WeaponMount_L").transform;
-            mountL.SetParent(root.transform, false);
-            mountL.localPosition = new Vector3(-0.42f, 0.95f, 0.35f);
+            visual.proceduralMotion = false;
+            var mountR = CharacterBuilder.BoneMount(root, model, HumanBodyBones.RightHand, "WeaponMount_R", "player");
+            var mountL = CharacterBuilder.BoneMount(root, model, HumanBodyBones.LeftHand, "WeaponMount_L", "player");
             var so = new SerializedObject(visual);
             so.FindProperty("mainHandMount").objectReferenceValue = mountR;
             so.FindProperty("offHandMount").objectReferenceValue = mountL;

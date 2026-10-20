@@ -11,5 +11,8 @@ namespace Razef.AI
         Flee,
         FlankPosition,
         Backstab,
+        DragonClaw,
+        FireBreath,
+        WingGust,
     }
 }

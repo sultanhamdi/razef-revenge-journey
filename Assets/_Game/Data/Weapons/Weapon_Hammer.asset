@@ -14,6 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Razef.Runtime::Razef.Stats.WeaponDefinition
   id: hammer
   displayName: Palu
+  icon: {fileID: 21300000, guid: 882fba76e9f3f9d40b0053f93241b012, type: 3}
   color: {r: 0.45, g: 0.45, b: 0.5, a: 1}
   attackType: 2
   damage: 30

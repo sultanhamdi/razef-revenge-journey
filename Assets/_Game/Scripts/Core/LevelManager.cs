@@ -53,6 +53,9 @@ namespace Razef.Core
         {
             foreach (var p in FindObjectsByType<Projectile>(FindObjectsInactive.Include))
                 Destroy(p.gameObject);
+            // Corpses are detached from the level so they outlive the enemy; they still belong to this room.
+            foreach (var c in FindObjectsByType<Razef.Characters.Corpse>(FindObjectsInactive.Include))
+                Destroy(c.gameObject);
             if (Current != null)
             {
                 if (Current.navSurface != null) Current.navSurface.RemoveData();

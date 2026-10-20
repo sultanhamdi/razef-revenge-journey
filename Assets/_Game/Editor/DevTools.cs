@@ -88,6 +88,77 @@ namespace Razef.Editor
             return path;
         }
 
+        /// <summary>Puts the player and every enemy prefab side by side in their idle pose and captures them twice: from
+        /// the side (orthographic, so heights compare 1:1) and from the game camera's pitch. Returns both paths.</summary>
+        public static string CaptureCharacterLineup(string fileName = "lineup")
+        {
+            string[] prefabs =
+            {
+                "Assets/_Game/Prefabs/Player/Player.prefab", "Assets/_Game/Prefabs/Enemies/Enemy_Flanker.prefab",
+                "Assets/_Game/Prefabs/Enemies/Enemy_Shooter.prefab", "Assets/_Game/Prefabs/Enemies/Enemy_Vanguard.prefab",
+                "Assets/_Game/Prefabs/Enemies/Enemy_VanguardElite.prefab", "Assets/_Game/Prefabs/Enemies/Enemy_Dragon.prefab",
+            };
+            var stage = new GameObject("LineupStage").transform;
+            stage.position = new Vector3(0f, -300f, 0f);
+            var animators = new System.Collections.Generic.List<Animator>();
+            float x = 0f;
+            foreach (var p in prefabs)
+            {
+                var go = (GameObject)Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(p), stage);
+                float half = go.name.Contains("Dragon") ? 4.5f : 1.3f;
+                x += half;
+                go.transform.localPosition = new Vector3(x, 0f, 0f);
+                go.transform.localRotation = Quaternion.Euler(0f, 180f, 0f);
+                x += half;
+                foreach (var b in go.GetComponentsInChildren<MonoBehaviour>()) b.enabled = false;
+                animators.Add(go.GetComponentInChildren<Animator>());
+            }
+            var floor = GameObject.CreatePrimitive(PrimitiveType.Plane);
+            floor.transform.SetParent(stage, false);
+            floor.transform.localPosition = new Vector3(x / 2f, 0f, 0f);
+            floor.transform.localScale = new Vector3(4f, 1f, 2f);
+            var sun = new GameObject("LineupSun").AddComponent<Light>();
+            sun.type = LightType.Directional;
+            sun.transform.SetParent(stage, false);
+            sun.transform.rotation = Quaternion.Euler(40f, 200f, 0f);
+            var camGo = new GameObject("LineupCam");
+            camGo.transform.SetParent(stage, false);
+            var cam = camGo.AddComponent<Camera>();
+            cam.clearFlags = CameraClearFlags.SolidColor;
+            cam.backgroundColor = new Color(0.12f, 0.12f, 0.14f);
+
+            AnimationMode.StartAnimationMode();
+            try
+            {
+                AnimationMode.BeginSampling();
+                foreach (var a in animators)
+                {
+                    var idle = System.Linq.Enumerable.FirstOrDefault(a.runtimeAnimatorController.animationClips, c => c.name.ToLower().Contains("idle"));
+                    if (idle != null) AnimationMode.SampleAnimationClip(a.gameObject, idle, 0.3f);
+                }
+                AnimationMode.EndSampling();
+
+                cam.orthographic = true;
+                cam.orthographicSize = 4.5f;
+                cam.transform.localPosition = new Vector3(x / 2f, 4f, -30f);
+                cam.transform.localRotation = Quaternion.identity;
+                Render(cam, fileName + "_side.png", 1800, 800); // the first render after sampling comes out empty
+                string side = Render(cam, fileName + "_side.png", 1800, 800);
+
+                cam.orthographic = false;
+                cam.fieldOfView = 60f;
+                cam.transform.localRotation = Quaternion.Euler(55f, 0f, 0f);
+                cam.transform.localPosition = new Vector3(x / 2f, 0f, 0f) - cam.transform.forward * 16f;
+                string game = Render(cam, fileName + "_game.png", 1800, 800);
+                return side + "\n" + game;
+            }
+            finally
+            {
+                AnimationMode.StopAnimationMode();
+                Object.DestroyImmediate(stage.gameObject);
+            }
+        }
+
         /// <summary>Renders <see cref="Camera.main"/> (overlay UI is not included) to a PNG and returns its path.</summary>
         public static string CaptureMainCamera(string fileName = "capture.png", int width = 1280, int height = 720)
         {

@@ -14,6 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Razef.Runtime::Razef.Stats.BuffDefinition
   id: overcharge
   displayName: Overcharge
+  icon: {fileID: 21300000, guid: 70f3c401370d0b84f8a483e01ccefc9c, type: 3}
   benefitText: "Damage \xD72,0"
   tradeoffText: Jeda cast +1,0 s
   isUniqueEffect: 0

@@ -13,6 +13,8 @@ namespace Razef.Levels
         public Altar altar;
         public Transform[] patrolPoints = new Transform[0];
         public NavMeshSurface navSurface;
+        [Tooltip("Multiplies the camera's follow distance in this level (the dragon's lair is wider and its boss taller).")]
+        public float cameraZoom = 1f;
 
         public CoverPoint[] CoverPoints { get; private set; } = new CoverPoint[0];
 

@@ -122,11 +122,15 @@ namespace Razef.Editor
             hud.dodgeFill = dodge.rectTransform;
 
             var weaponRow = Rect("Weapon", panel.transform, Vector2.zero, Vector2.one);
-            Size(weaponRow, 38f);
+            Size(weaponRow, 52f);
             hud.weaponSwatch = Diamond(t, weaponRow.transform, 18f, t.brass);
-            Place(hud.weaponSwatch.gameObject, new Vector2(0f, 0.5f), new Vector2(2f, 0f), new Vector2(18f, 18f), new Vector2(0f, 0.5f));
+            Place(hud.weaponSwatch.gameObject, new Vector2(0f, 0.5f), new Vector2(15f, 0f), new Vector2(18f, 18f), new Vector2(0f, 0.5f));
+            hud.weaponIcon = Img(weaponRow.transform, "Icon", null, Color.white);
+            hud.weaponIcon.preserveAspect = true;
+            Place(hud.weaponIcon.gameObject, new Vector2(0f, 0.5f), Vector2.zero, new Vector2(48f, 48f), new Vector2(0f, 0.5f));
+            hud.weaponIcon.gameObject.SetActive(false);
             hud.weaponText = Text(t, weaponRow.transform, "Name", "Tinju", t.titleFont, 26f, t.brassHi, TextAlignmentOptions.MidlineLeft, 4f);
-            Inset(hud.weaponText.rectTransform, 32f, 0f, 0f, 0f);
+            Inset(hud.weaponText.rectTransform, 60f, 0f, 0f, 0f);
 
             hud.buffsText = Text(t, panel.transform, "Buffs", "", t.bodyFont, 23f, t.text, TextAlignmentOptions.TopLeft);
             hud.buffsText.lineSpacing = -6f;
@@ -137,6 +141,24 @@ namespace Razef.Editor
             Place(info.gameObject, new Vector2(1f, 1f), new Vector2(-28f, -28f), new Vector2(320f, 96f), new Vector2(1f, 1f));
             hud.levelText = Line(t, info.transform, "LevelText", "SAFE ROOM", t.titleFont, 28f, t.brassHi, TopCenter, new Vector2(0f, -14f), new Vector2(300f, 40f), 10f);
             hud.enemiesText = Line(t, info.transform, "Enemies", "MUSUH · 0", t.bodyFont, 22f, t.muted, TopCenter, new Vector2(0f, -54f), new Vector2(300f, 30f), 20f);
+
+            // Bottom centre: the boss bar (design doc §18), hidden until a boss fight.
+            var boss = Panel(t, go.transform, "Boss", studs: true);
+            boss.raycastTarget = false;
+            Place(boss.gameObject, new Vector2(0.5f, 0f), new Vector2(0f, 34f), new Vector2(820f, 92f), new Vector2(0.5f, 0f));
+            hud.bossPanel = boss.gameObject;
+            hud.bossName = Line(t, boss.transform, "Name", IdText("enemy.dragon.name"), t.titleFont, 24f, t.brassHi, TopCenter, new Vector2(0f, -10f), new Vector2(780f, 32f), 14f);
+            var bar = Rect("Bar", boss.transform, Vector2.zero, Vector2.one);
+            Place(bar, new Vector2(0.5f, 0f), new Vector2(0f, 16f), new Vector2(760f, 26f), new Vector2(0.5f, 0f));
+            Backdrop(bar.transform, "Track", t.white, UiTheme.WithAlpha(t.ink, 0.9f));
+            var bossFill = Img(bar.transform, "Fill", t.white, t.danger);
+            bossFill.rectTransform.anchorMin = Vector2.zero;
+            bossFill.rectTransform.anchorMax = Vector2.one;
+            bossFill.rectTransform.offsetMin = new Vector2(2f, 2f);
+            bossFill.rectTransform.offsetMax = new Vector2(-2f, -2f);
+            hud.bossFill = bossFill.rectTransform;
+            Frame(t, bar.transform, t.brass);
+            boss.gameObject.SetActive(false);
             return hud;
         }
 
@@ -222,30 +244,40 @@ namespace Razef.Editor
             Stretch(card.frame.rectTransform);
 
             const float w = 352f;
-            card.numeral = Line(t, body, "Numeral", RunText.Roman(index), t.titleFont, 22f, t.potion, TopCenter, new Vector2(0f, -18f), new Vector2(w, 30f), 20f);
+            card.numeral = Line(t, body, "Numeral", RunText.Roman(index), t.titleFont, 22f, t.potion, TopCenter, new Vector2(0f, -14f), new Vector2(w, 28f), 20f);
 
             var icon = (RectTransform)Rect("Icon", body, Vector2.zero, Vector2.one).transform;
-            Place(icon.gameObject, TopCenter, new Vector2(0f, -92f), new Vector2(66f, 66f), Center);
-            var outer = Diamond(t, icon, 66f, t.brass);
-            Place(outer.gameObject, Center, Vector2.zero, new Vector2(66f, 66f), Center);
-            var inner = Diamond(t, icon, 61f, UiTheme.WithAlpha(t.glass, 1f));
-            Place(inner.gameObject, Center, Vector2.zero, new Vector2(61f, 61f), Center);
-            card.iconLetter = Text(t, icon, "Letter", "T", t.titleFont, 26f, t.brassHi, TextAlignmentOptions.Center);
+            Place(icon.gameObject, TopCenter, new Vector2(0f, -106f), new Vector2(160f, 160f), Center);
+
+            // Diamond frame using the exact same 9-sliced panel technique as the card's outer frame (never pixelates)
+            var diamondBox = Img(icon, "DiamondFrame", t.panel, Color.white, raycast: false);
+            diamondBox.type = Image.Type.Sliced;
+            Place(diamondBox.gameObject, Center, Vector2.zero, new Vector2(106f, 106f), Center);
+            diamondBox.rectTransform.localRotation = Quaternion.Euler(0f, 0f, 45f);
+            card.diamondFrame = diamondBox;
+
+            card.iconLetter = Text(t, icon, "Letter", "T", t.titleFont, 48f, t.brassHi, TextAlignmentOptions.Center);
             Stretch(card.iconLetter.rectTransform);
 
-            card.nameText = Line(t, body, "Name", "Nama", t.titleFont, 28f, CardName, TopCenter, new Vector2(0f, -140f), new Vector2(w, 44f), 4f);
+            var img = Img(icon, "Image", null, Color.white, raycast: false);
+            Place(img.gameObject, Center, Vector2.zero, new Vector2(160f, 160f), Center);
+            img.preserveAspect = true;
+            img.gameObject.SetActive(false);
+            card.iconImage = img;
+
+            card.nameText = Line(t, body, "Name", "Nama", t.titleFont, 28f, CardName, TopCenter, new Vector2(0f, -206f), new Vector2(w, 40f), 4f);
             card.nameText.textWrappingMode = TextWrappingModes.NoWrap;
             AutoSize(card.nameText, 18f);
-            card.kindText = Line(t, body, "Kind", IdText("card.newweapon"), t.bodyFont, 19f, t.muted, TopCenter, new Vector2(0f, -184f), new Vector2(w, 28f), 30f);
+            card.kindText = Line(t, body, "Kind", IdText("card.newweapon"), t.bodyFont, 19f, t.muted, TopCenter, new Vector2(0f, -236f), new Vector2(w, 26f), 30f);
             card.kindText.textWrappingMode = TextWrappingModes.NoWrap;
             AutoSize(card.kindText, 14f);
-            card.benefitText = Line(t, body, "Benefit", "", t.bodyFont, 23f, t.text, TopCenter, new Vector2(0f, -214f), new Vector2(340f, 52f));
+            card.benefitText = Line(t, body, "Benefit", "", t.bodyFont, 22f, t.text, TopCenter, new Vector2(0f, -264f), new Vector2(340f, 40f));
             AutoSize(card.benefitText, 16f);
-            card.tradeoffText = Line(t, body, "Tradeoff", "", t.bodyFont, 23f, t.rust, TopCenter, new Vector2(0f, -266f), new Vector2(340f, 52f));
+            card.tradeoffText = Line(t, body, "Tradeoff", "", t.bodyFont, 22f, t.rust, TopCenter, new Vector2(0f, -298f), new Vector2(340f, 40f));
             AutoSize(card.tradeoffText, 16f);
             var rule = Divider(t, body, 300f);
-            Place(rule.gameObject, TopCenter, new Vector2(0f, -334f), new Vector2(300f, 14f), Center);
-            card.statsText = Line(t, body, "Stats", "", t.bodyFont, 23f, t.text, TopCenter, new Vector2(0f, -356f), new Vector2(w, 230f), 0f, TextAlignmentOptions.Top);
+            Place(rule.gameObject, TopCenter, new Vector2(0f, -332f), new Vector2(300f, 14f), Center);
+            card.statsText = Line(t, body, "Stats", "", t.bodyFont, 23f, t.text, TopCenter, new Vector2(0f, -352f), new Vector2(w, 240f), 0f, TextAlignmentOptions.Top);
             card.statsText.lineSpacing = 8f;
             AutoSize(card.statsText, 15f);
 

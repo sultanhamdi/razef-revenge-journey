@@ -24,6 +24,9 @@ namespace Razef.Combat
     {
         /// <summary>Melee shapes are measured to the target's centre; this pads them by roughly a body radius.</summary>
         public const float BodyAllowance = 0.4f;
+        /// <summary>A body wider than this (only the dragon) is padded by its own radius instead, so it is hit at its
+        /// surface rather than only near its centre.</summary>
+        public const float LargeBodyRadius = 1f;
         public const float ProjectileHeight = 1.2f;
 
         public static void Execute(in AttackRequest r)
@@ -40,7 +43,7 @@ namespace Razef.Combat
                 {
                     float reach = s.Range + BodyAllowance;
                     foreach (var h in Targets(r.Origin, reach, mask, r.Team))
-                        if (HitMath.IsInArc(r.Origin, dir, h.transform.position, reach, s.ArcAngle))
+                        if (HitMath.IsInArc(r.Origin, dir, h.transform.position, s.Range + Pad(h), s.ArcAngle))
                             Hit(h, r, s.Damage, s.Knockback, dir);
                     break;
                 }
@@ -50,7 +53,7 @@ namespace Razef.Combat
                     float width = s.PierceWidth + BodyAllowance * 2f;
                     Vector3 mid = r.Origin + dir * (length * 0.5f);
                     foreach (var h in Targets(mid, length * 0.5f + width, mask, r.Team))
-                        if (HitMath.IsInPierceLine(r.Origin, dir, h.transform.position, length, width))
+                        if (HitMath.IsInPierceLine(r.Origin, dir, h.transform.position, s.Range + Pad(h), s.PierceWidth + Pad(h) * 2f))
                             Hit(h, r, s.Damage, s.Knockback, dir);
                     break;
                 }
@@ -95,6 +98,11 @@ namespace Razef.Combat
                 OnDamageDealt = r.OnDamageDealt,
             });
         }
+
+        /// <summary>How far past a melee shape's range a target's centre may be: <see cref="BodyAllowance"/>, or the
+        /// radius of a large body. Targets() still finds it, since its overlap test reaches the body's surface.</summary>
+        public static float Pad(Health target) =>
+            target.TryGetComponent<CapsuleCollider>(out var body) && body.radius > LargeBodyRadius ? body.radius : BodyAllowance;
 
         static List<Health> Targets(Vector3 center, float radius, int mask, Team attacker)
         {

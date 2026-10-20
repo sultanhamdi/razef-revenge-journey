@@ -16,7 +16,8 @@ namespace Razef.Core
     /// GameOver from anywhere. Plain C# so every transition is unit-tested; once terminal it ignores all events.</summary>
     public sealed class GameFlow
     {
-        public const int FinalLevel = 5;
+        /// <summary>Levels 1–5 follow the GDD; Level 6 is the dragon boss added by the team (design doc §18).</summary>
+        public const int FinalLevel = 6;
 
         public RunPhase Phase { get; private set; }
         public int LevelIndex { get; private set; }

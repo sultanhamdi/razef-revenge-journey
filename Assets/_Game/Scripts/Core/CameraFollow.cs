@@ -8,11 +8,13 @@ namespace Razef.Core
         public Transform target;
         public float pitch = 55f;
         public float distance = 18f;
+        [Tooltip("Multiplier on distance, set per level by GameManager (LevelRoot.cameraZoom).")]
+        public float zoom = 1f;
         public float smoothTime = 0.15f;
 
         Vector3 velocity;
 
-        Vector3 Desired => target.position - Quaternion.Euler(pitch, 0f, 0f) * Vector3.forward * distance;
+        Vector3 Desired => target.position - Quaternion.Euler(pitch, 0f, 0f) * Vector3.forward * (distance * zoom);
 
         public void SnapToTarget()
         {
