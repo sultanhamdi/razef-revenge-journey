@@ -55,7 +55,13 @@ namespace Razef.Core
             Build = new PlayerBuild(config.fists);
             Player.Initialize(Build);
             Player.Health.Died += OnPlayerDied;
-            if (cameraFollow != null) cameraFollow.target = Player.transform;
+            if (cameraFollow != null)
+            {
+                cameraFollow.target = Player.transform;
+                var fader = cameraFollow.GetComponent<OcclusionFader>();
+                if (fader == null) fader = cameraFollow.gameObject.AddComponent<OcclusionFader>();
+                fader.target = Player.transform;
+            }
 
             Flow = new GameFlow();
             Flow.PhaseChanged += OnPhaseChanged;

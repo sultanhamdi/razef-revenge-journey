@@ -18,7 +18,11 @@
 /[Tt]emp/
 /[Oo]bj/
 /[Bb]uild/
-/[Bb]uilds/
+# Only the Windows build is committed (through LFS, see .gitattributes) so a pull is playable right away;
+# its debug-symbol folder stays out.
+/[Bb]uilds/*
+!/[Bb]uilds/Windows/
+/[Bb]uilds/Windows/*_BackUpThisFolder_ButDontShipItWithYourGame/
 /[Ll]ogs/
 /[Uu]ser[Ss]ettings/
 *.log

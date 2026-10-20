@@ -15,6 +15,8 @@ namespace Razef.Editor
         const string PrefabDir = "Assets/_Game/Prefabs/Levels";
         const string DressingDir = PrefabDir + "/Dressing";
         const string LevelDataDir = "Assets/_Game/Data/Levels";
+        const string BlueOlive = "Assets/Blue Olive Studio/Magic Spellbook & Book Stand – Wizard Props/URP";
+        const string DoorSlab = "Assets/DungeonModularPack/Prefabs/Wall_A.prefab"; // solid; Wall_B has an arch cut out
 
         /// <summary>A level's art: edited by hand, never written by this builder, nested into the level on every build.</summary>
         public static string DressingPath(string levelAsset) => $"{DressingDir}/{levelAsset}_Dressing.prefab";
@@ -221,6 +223,12 @@ namespace Razef.Editor
             var door = doorRoot.gameObject.AddComponent<Door>();
             var panel = Wall(doorRoot, "Panel", new Vector3(0f, WallHeight / 2f, 0f), new Vector3(DoorWidth, WallHeight, 0.5f),
                 GreyboxMaterials.Get("Door", new Color(0.62f, 0.62f, 0.66f)));
+            // The cube keeps blocking the doorway (Obstacle layer); a dungeon wall slab is what the player sees, sliding
+            // into the floor with it. Wall_A is 4×4×0.2 with its pivot at the bottom-left; the panel is scaled 3×3×0.5.
+            panel.GetComponent<Renderer>().enabled = false;
+            var slab = Prop(DoorSlab, panel.transform, "Slab");
+            slab.transform.localPosition = new Vector3(-0.5f, -0.5f, 0f);
+            slab.transform.localScale = new Vector3(DoorWidth / 4f / DoorWidth, WallHeight / 4f / WallHeight, 0.5f / 0.2f / 0.5f);
             door.panel = panel.transform;
             door.startOpen = startOpen;
             door.passZone = new Bounds(new Vector3(0f, 1f, 1.5f), new Vector3(DoorWidth, 2f, 1.5f));
@@ -231,8 +239,21 @@ namespace Razef.Editor
         {
             var altar = Child(parent, "Altar", Vector3.zero).gameObject.AddComponent<Altar>();
             var visual = Child(altar.transform, "Visual", Vector3.zero).gameObject;
-            PrefabBuilder.Primitive(PrimitiveType.Cylinder, "Lectern", visual.transform, new Vector3(0f, 0.6f, 0f), new Vector3(1.2f, 0.6f, 1.2f),
-                GreyboxMaterials.Get("Altar", new Color(0.95f, 0.75f, 0.20f)));
+            // GDD §6.4: a wooden lectern holding a giant open grimoire, flanked by candelabra, golden light rising.
+            // The open pages face the player's approach from the south.
+            var lectern = Prop($"{BlueOlive}/Magic Book-Stand.prefab", visual.transform, "Lectern");
+            lectern.transform.localRotation = Quaternion.Euler(0f, 180f, 0f);
+            lectern.transform.localScale = Vector3.one * 1.35f;
+            var book = Prop($"{BlueOlive}/Magic Book-Opened.prefab", visual.transform, "Grimoire");
+            book.transform.localPosition = new Vector3(0f, 1.52f, 0.05f);
+            book.transform.localRotation = Quaternion.Euler(-28f, 180f, 0f);
+            book.transform.localScale = Vector3.one * 1.35f;
+            for (int side = -1; side <= 1; side += 2)
+            {
+                var candles = Prop($"{BlueOlive}/Floor Candle Holder.prefab", visual.transform, side < 0 ? "Candelabra_L" : "Candelabra_R");
+                candles.transform.localPosition = new Vector3(side * 1.25f, 0f, 0.35f);
+                candles.transform.localScale = Vector3.one * 0.8f;
+            }
 
             var particles = new GameObject("Glow").AddComponent<ParticleSystem>();
             particles.transform.SetParent(visual.transform, false);
@@ -251,10 +272,23 @@ namespace Razef.Editor
             shape.angle = 15f;
             shape.radius = 0.4f;
             var renderer = particles.GetComponent<ParticleSystemRenderer>();
-            renderer.sharedMaterial = AssetDatabase.GetBuiltinExtraResource<Material>("Default-Particle.mat");
+            renderer.sharedMaterial = BossBuilder.AdditiveGlow();
+            renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
 
             altar.visual = visual;
             return altar;
+        }
+
+        /// <summary>A vendor prop as a nested prefab: no colliders (gameplay uses the greybox colliders and distances),
+        /// and URP metallic copies of its materials.</summary>
+        static GameObject Prop(string path, Transform parent, string name)
+        {
+            var go = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(path), parent);
+            go.name = name;
+            foreach (var c in go.GetComponentsInChildren<Collider>(true)) Object.DestroyImmediate(c);
+            foreach (var r in go.GetComponentsInChildren<MeshRenderer>(true))
+                r.sharedMaterials = r.sharedMaterials.Select(m => m != null && m.shader.name == "Universal Render Pipeline/Lit" ? CharacterBuilder.PropMaterial(m) : m).ToArray();
+            return go;
         }
 
         static Transform Child(Transform parent, string name, Vector3 localPosition)

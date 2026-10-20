@@ -46,6 +46,47 @@ namespace Razef.Editor
         }
 
         #region Textures & Materials
+        /// <summary>The soft circle every particle effect uses; created on first need.</summary>
+        public static Texture2D EnsureCircleTexture()
+        {
+            BuilderUtil.EnsureFolder(VfxArtDir);
+            return MakeSoftCircleTexture();
+        }
+
+        /// <summary>A glowing ball made of particles (no primitive, GDD §6): a bright core, a small light, and the
+        /// projectile's own trail. Particles stay in local space so the core travels with the projectile.</summary>
+        public static GameObject GlowCore(Transform parent, Color color, float size, float lightRange = 3f)
+        {
+            var go = new GameObject("Core");
+            go.transform.SetParent(parent, false);
+            var ps = go.AddComponent<ParticleSystem>();
+            var main = ps.main;
+            main.loop = true;
+            main.playOnAwake = true;
+            main.simulationSpace = ParticleSystemSimulationSpace.Local;
+            main.startLifetime = 0.16f;
+            main.startSpeed = 0f;
+            main.startSize = new ParticleSystem.MinMaxCurve(size * 0.8f, size);
+            main.startColor = color;
+            main.maxParticles = 40;
+            var emission = ps.emission;
+            emission.rateOverTime = 90f;
+            var shape = ps.shape;
+            shape.enabled = false;
+            var renderer = go.GetComponent<ParticleSystemRenderer>();
+            renderer.sharedMaterial = BossBuilder.AdditiveGlow();
+            renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            renderer.receiveShadows = false;
+
+            var light = new GameObject("Light").AddComponent<Light>();
+            light.transform.SetParent(go.transform, false);
+            light.type = LightType.Point;
+            light.color = color;
+            light.range = lightRange;
+            light.intensity = 1.5f;
+            return go;
+        }
+
         static Texture2D MakeSoftCircleTexture()
         {
             string path = $"{VfxArtDir}/tex_vfx_circle.png";
@@ -134,13 +175,8 @@ namespace Razef.Editor
             var expPrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/JMO Assets/Cartoon FX Remaster/CFXR Prefabs/Explosions/CFXR Explosion 1.prefab");
             proj.impactVfxPrefab = expPrefab;
 
-            // Visual Core Sphere
-            var core = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-            core.name = "Core";
-            core.transform.SetParent(orbRoot.transform, false);
-            core.transform.localScale = Vector3.one * 0.35f;
-            Object.DestroyImmediate(core.GetComponent<Collider>());
-            core.GetComponent<MeshRenderer>().sharedMaterial = orbCoreMat;
+            // Visual core: particles, not a sphere (GDD §6: no primitives in the final release)
+            GlowCore(orbRoot.transform, new Color(0.80f, 0.50f, 1.0f), 0.6f);
 
             // Particle Aura
             var auraGo = new GameObject("Aura");

@@ -5,7 +5,7 @@ Dokumen ini mencatat **semua keputusan desain dan detail implementasi** prototyp
 - **Status:** prototype selesai — game dimulai dari `Assets/_Game/Scenes/MainMenu.unity`, lalu full loop di `Game.unity` (lihat §14 Cara main & debug, §15 Cara build & tes). UI sudah memakai gaya final "Lab Alkemis Malam" (§8).
 - **Engine:** Unity 6000.6.0f1, URP, Input System baru
 - **Target:** PC (Windows) dan WebGL
-- **Scope prototype:** full loop (Safe Room + 5 level, 5 senjata + tangan kosong, 15 buff, 3 tipe musuh, MathGate, AI Debug Mode). Karakter memakai model beranimasi (§17), dan level dihias art dungeon. Pintu, Altar, dan proyektil musuh masih greybox (§10).
+- **Scope prototype:** full loop (Safe Room + 5 level, 5 senjata + tangan kosong, 15 buff, 3 tipe musuh, MathGate, AI Debug Mode). Karakter memakai model beranimasi (§17), dan level dihias art dungeon. Tidak ada primitive yang terlihat (§10).
 
 ---
 
@@ -283,12 +283,25 @@ Status F1 sengaja **tetap menyala setelah tombol Ulang** (supaya presentasi tida
 
 ---
 
-## 10. Visual: yang masih greybox
+## 10. Visual: pengganti greybox
 
-Player dan musuh sudah memakai model (§17). Lantai, dinding, dan rintangan memakai art dari dressing level (§11). Yang masih berupa bentuk dasar Unity:
+Tidak ada lagi primitive Unity yang **terlihat** di game (syarat GDD §6, dicek oleh `FinalArtTests`). Kotak greybox tetap ada sebagai pembawa collider (renderer-nya mati). Penanda cover F1 juga masih bola, tapi hanya muncul saat debug.
 
-| Objek | Bentuk & warna |
+| Objek | Tampilan |
 |---|---|
+| Player dan musuh | model beranimasi (§17) |
+| Lantai, dinding, rintangan | dressing level (§11) |
+| **Pintu** | slab batu `Wall_A` (DungeonModularPack) yang mengisi lengkungan dan turun ke lantai saat terbuka (`Vector3.Lerp`). Collider kotak di baliknya tetap menahan player |
+| **Altar Grimoire** | mimbar kayu dengan buku sihir terbuka (Blue Olive), dua candelabra, dan partikel emas yang naik (GDD §6.4) |
+| **Proyektil** | bola partikel bercahaya dengan trail dan lampu kecil. Lich menembak bola biru; bola sihir Tongkat ungu |
+
+**Material prop.** Material Blue Olive (dudukan dan buku) tampil **pink**: varian shader `_SPECULAR_SETUP`-nya gagal. Altar dan semua dressing memakai salinan URP metallic di `Art/Materials/Props/` (`CharacterBuilder.PropMaterial`). Tes memastikan tidak ada level yang memakai material Blue Olive asli.
+
+**Kamera.** Objek yang menghalangi pandangan kamera ke player, misalnya dinding selatan atau pilar, hanya menampilkan bayangannya selama menghalangi (`OcclusionFader`, dipasang di kamera oleh GameManager).
+
+**HUD.** Panel kiri atas menampilkan **ikon senjata** saat ini (GDD §7.1; ikon dari tim). Belah ketupat berwarna hanya muncul untuk senjata tanpa ikon.
+
+---|---|
 | Pintu | Lempengan abu-abu (terbuka dengan geser `Vector3.Lerp`) |
 | Altar Grimoire | Silinder emas dengan partikel |
 | Proyektil musuh (Shooter) | Bola kuning kecil. Proyektil player sudah memakai panah dan bola sihir. |
@@ -356,7 +369,8 @@ Assets/_Game/
   - audio: pilihan variasi tidak berulang, hitungan langkah kaki, crossfade, isi AudioLibrary lengkap (termasuk satu suara per senjata), setting import, slider Musik/Efek, dan suara menu.
   - karakter: tidak ada primitive di player dan musuh, model beranimasi dengan material URP dan emission, controller lengkap, telegraph di model, Elite lebih merah, senjata di tulang tangan, kecepatan animasi serangan, dan corpse.
   - boss: skor utility naga (pilihan serangan menurut build player), area serangan kerucut/lingkaran, cooldown per serangan, fase 2 sekali, data naga dan Level 6, Threat "1 Boss", bar boss di HUD, alur 6 level, dan collider dressing yang bisa dibaca NavMesh.
-  - Totalnya **348 tes**, semuanya lulus.
+  - art final: tidak ada primitive terlihat di level dan proyektil, Altar berupa mimbar Grimoire, pintu berupa slab batu, tidak ada material Blue Olive asli, ikon senjata di HUD, setiap senjata punya ikon, dan quality Mobile (dipakai WebGL) tanpa shadow lampu utama.
+  - Totalnya **376 tes**, semuanya lulus.
 - **Main-tes di Editor:** Play Mode lewat Unity MCP. Setiap perilaku AI (patrol, chase/hold, token, search, cover, peek, flee, flank, backstab), seluruh loop sampai Victory/Game Over, Restart, UI, dan F1 sudah dicek, dan screenshot-nya ada di `Temp/Captures/`.
 
 ---
@@ -400,7 +414,10 @@ F1 juga bisa dipakai saat game di-pause (Esc), jadi isi "pikiran" AI bisa dibaca
   - Menu **Razef → Run EditMode Tests** (hasilnya ditulis ke `Temp/razef-test-results.txt`), atau
   - Window → General → Test Runner → EditMode → Run All.
   - Simpan scene dulu: kalau ada scene yang belum disimpan, runner menolak jalan supaya Unity tidak tertahan oleh dialog "Scene(s) Have Been Modified".
-- **Build:** File → Build Profiles. Daftar scene: `MainMenu.unity` (index 0) lalu `Game.unity` (index 1). Hasil build disimpan di `Builds/`, yang sudah diabaikan oleh git.
+- **Build:** File → Build Profiles. Daftar scene: `MainMenu.unity` (index 0) lalu `Game.unity` (index 1). Hasil build disimpan di `Builds/`.
+- **Build Windows ikut di-commit:** `Builds/Windows` masuk repo lewat Git LFS, jadi siapa pun yang pull bisa langsung main dengan membuka `Builds/Windows/RazefRevengeJourney.exe` (perlu Git LFS terpasang sebelum clone/pull). Folder `*_BackUpThisFolder_ButDontShipItWithYourGame` (simbol debug) dan build WebGL tetap diabaikan. Setiap build ulang menambah isi LFS, jadi commit build hanya saat ada versi yang siap dimainkan.
+- **WebGL tanpa shadow:** WebGL memakai quality **Mobile** (`Mobile_RPAsset`). Shadow lampu utama di aset itu **dimatikan**: kalau menyala, setiap objek 3D gagal digambar di browser (`GL_INVALID_OPERATION: Mismatch between texture format and sampler type`), dan scene game tampil hitam (hanya HUD dan partikel yang terlihat). Build Windows (quality PC) tetap memakai shadow. Dijaga oleh tes `WebGlQuality_HasNoMainLightShadows`.
+- **Menjalankan build WebGL:** build memakai kompresi Brotli, jadi harus dibuka lewat server HTTP yang mengirim header `Content-Encoding: br` untuk file `.br`. Membuka `index.html` langsung dari folder tidak bisa.
 
 ---
 
@@ -584,3 +601,14 @@ Jadi build melee yang memukul keras akan didorong menjauh, build ranged diserang
   - Bar HP boss di HUD. Arena bertema Inferno World dengan 4 pilar untuk berlindung.
   - Player bisa terkena knockback.
   - Total tes: 348.
+- **2026-10-20**: sisa greybox diganti (§10).
+  - Altar Grimoire (mimbar, buku terbuka, candelabra), pintu slab batu, dan proyektil bola partikel.
+  - Ikon senjata di HUD.
+  - Objek yang menghalangi pandangan kamera ke player tidak dirender (hanya bayangannya).
+  - Material Blue Olive yang pink diganti salinan URP metallic.
+  - Total tes: 375.
+- **2026-10-20**: perbaikan build WebGL.
+  - Scene game di WebGL tampil hitam karena shadow lampu utama di quality Mobile. Shadow itu dimatikan khusus untuk quality Mobile (§15), dan build Windows tidak berubah.
+  - Build WebGL dicek di browser: main menu, Safe Room, panel pilih senjata, dan Level 1 dengan golem tampil normal tanpa error di console.
+  - Total tes: 376.
+- **2026-10-20**: build Windows ikut di-commit lewat Git LFS (§15), supaya repo yang di-pull langsung bisa dimainkan.

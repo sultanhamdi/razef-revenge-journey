@@ -23,8 +23,7 @@ namespace Razef.Editor
         public static void BuildAll()
         {
             BuilderUtil.EnsureFolder(VFXBuilder.VfxPrefabDir);
-            if (AssetDatabase.LoadAssetAtPath<Texture2D>(SoftCircle) == null) VFXBuilder.BuildAll();
-            var material = FireMaterial();
+            var material = AdditiveGlow();
 
             var breath = Save(Breath(material), BreathPath);
             var pool = Save(Pool(material), FirePoolPath);
@@ -112,9 +111,11 @@ namespace Razef.Editor
         }
 
         /// <summary>URP Particles/Unlit, truly additive (SrcAlpha, One) on VFXBuilder's soft circle, so overlapping flames
-        /// glow instead of stacking into squares.</summary>
-        static Material FireMaterial()
+        /// glow instead of stacking into squares. Tinted per particle system; also used for projectile cores and the
+        /// Altar glow.</summary>
+        public static Material AdditiveGlow()
         {
+            VFXBuilder.EnsureCircleTexture();
             var shader = Shader.Find("Universal Render Pipeline/Particles/Unlit");
             var mat = AssetDatabase.LoadAssetAtPath<Material>(FireMaterialPath);
             bool create = mat == null;

@@ -15,6 +15,8 @@ namespace Razef.UI
         public RectTransform hpFill;
         public TMP_Text hpText;
         public Image weaponSwatch;
+        [Tooltip("The current weapon's icon (GDD §7.1); the coloured diamond stands in for a weapon without one.")]
+        public Image weaponIcon;
         public TMP_Text weaponText;
         public TMP_Text buffsText;
         public RectTransform dodgeFill;
@@ -37,6 +39,13 @@ namespace Razef.UI
 
             var build = game.Build;
             weaponSwatch.color = build.Weapon.color;
+            var icon = build.Weapon.icon;
+            if (weaponIcon != null)
+            {
+                if (weaponIcon.sprite != icon) weaponIcon.sprite = icon;
+                weaponIcon.gameObject.SetActive(icon != null);
+                weaponSwatch.gameObject.SetActive(icon == null);
+            }
             weaponText.text = Loc.WeaponName(build.Weapon);
             string buffs = build.Buffs.Count == 0 ? "" : string.Join("\n", build.Buffs.Select(b => "+ " + Loc.BuffName(b)));
             if (buffsText.text != buffs) buffsText.text = buffs;

@@ -178,6 +178,35 @@ namespace Razef.Editor
             return mat;
         }
 
+        /// <summary>URP Lit (metallic workflow) copy of a vendor prop material, in Art/Materials/Props. Avoids the
+        /// specular-setup shader variant some packs use, which turned pink after an out-of-memory shader compile.</summary>
+        public static Material PropMaterial(Material vendor)
+        {
+            if (vendor == null) return null;
+            const string dir = "Assets/_Game/Art/Materials/Props";
+            BuilderUtil.EnsureFolder(dir);
+            string path = $"{dir}/M_Prop_{Sanitize(vendor.name)}.mat";
+            var shader = Shader.Find("Universal Render Pipeline/Lit");
+            var mat = AssetDatabase.LoadAssetAtPath<Material>(path);
+            bool create = mat == null;
+            if (create) mat = new Material(shader);
+            else mat.shader = shader;
+            mat.SetTexture("_BaseMap", vendor.mainTexture);
+            mat.SetColor("_BaseColor", vendor.HasProperty("_BaseColor") ? vendor.GetColor("_BaseColor") : Color.white);
+            if (vendor.HasProperty("_BumpMap") && vendor.GetTexture("_BumpMap") != null)
+            {
+                mat.SetTexture("_BumpMap", vendor.GetTexture("_BumpMap"));
+                mat.EnableKeyword("_NORMALMAP");
+            }
+            mat.SetFloat("_WorkflowMode", 1f);
+            mat.DisableKeyword("_SPECULAR_SETUP");
+            mat.SetFloat("_Metallic", 0f);
+            mat.SetFloat("_Smoothness", 0.25f);
+            if (create) AssetDatabase.CreateAsset(mat, path);
+            else EditorUtility.SetDirty(mat);
+            return mat;
+        }
+
         static Texture LoadTexture(string path) =>
             AssetDatabase.LoadAssetAtPath<Texture>(path) ?? throw new System.InvalidOperationException("Texture not found: " + path);
 

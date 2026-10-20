@@ -122,11 +122,15 @@ namespace Razef.Editor
             hud.dodgeFill = dodge.rectTransform;
 
             var weaponRow = Rect("Weapon", panel.transform, Vector2.zero, Vector2.one);
-            Size(weaponRow, 38f);
+            Size(weaponRow, 52f);
             hud.weaponSwatch = Diamond(t, weaponRow.transform, 18f, t.brass);
-            Place(hud.weaponSwatch.gameObject, new Vector2(0f, 0.5f), new Vector2(2f, 0f), new Vector2(18f, 18f), new Vector2(0f, 0.5f));
+            Place(hud.weaponSwatch.gameObject, new Vector2(0f, 0.5f), new Vector2(15f, 0f), new Vector2(18f, 18f), new Vector2(0f, 0.5f));
+            hud.weaponIcon = Img(weaponRow.transform, "Icon", null, Color.white);
+            hud.weaponIcon.preserveAspect = true;
+            Place(hud.weaponIcon.gameObject, new Vector2(0f, 0.5f), Vector2.zero, new Vector2(48f, 48f), new Vector2(0f, 0.5f));
+            hud.weaponIcon.gameObject.SetActive(false);
             hud.weaponText = Text(t, weaponRow.transform, "Name", "Tinju", t.titleFont, 26f, t.brassHi, TextAlignmentOptions.MidlineLeft, 4f);
-            Inset(hud.weaponText.rectTransform, 32f, 0f, 0f, 0f);
+            Inset(hud.weaponText.rectTransform, 60f, 0f, 0f, 0f);
 
             hud.buffsText = Text(t, panel.transform, "Buffs", "", t.bodyFont, 23f, t.text, TextAlignmentOptions.TopLeft);
             hud.buffsText.lineSpacing = -6f;

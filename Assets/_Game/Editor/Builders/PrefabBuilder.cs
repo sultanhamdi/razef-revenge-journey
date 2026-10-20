@@ -137,12 +137,21 @@ namespace Razef.Editor
                 if (!overwrite && AssetDatabase.LoadAssetAtPath<GameObject>(path) != null) return;
                 var root = new GameObject(name);
                 root.AddComponent<Projectile>();
-                Primitive(PrimitiveType.Sphere, "Ball", root.transform, Vector3.zero, Vector3.one * size, GreyboxMaterials.Get(name, color));
+                // A glowing particle orb with a trail; hits are found by sphere casts, so no collider is needed.
+                VFXBuilder.GlowCore(root.transform, color, size * 2.4f);
+                var trail = root.AddComponent<TrailRenderer>();
+                trail.sharedMaterial = BossBuilder.AdditiveGlow();
+                trail.time = 0.2f;
+                trail.startWidth = size;
+                trail.endWidth = 0f;
+                trail.startColor = color;
+                trail.endColor = new Color(color.r, color.g, color.b, 0f);
+                trail.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
                 SetLayerRecursively(root, Layers.Projectile);
                 Save(root, path);
             }
             Build(PlayerProjectilePath, "PlayerProjectile", 0.25f, new Color(0.30f, 0.65f, 1.00f));
-            Build(EnemyProjectilePath, "EnemyProjectile", 0.3f, new Color(1.00f, 0.85f, 0.15f));
+            Build(EnemyProjectilePath, "EnemyProjectile", 0.3f, new Color(0.45f, 0.65f, 1.00f)); // the Lich's frost-blue bolt
         }
 
         public static void BuildTrainingDummy()

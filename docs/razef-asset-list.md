@@ -2,7 +2,7 @@
 
 Daftar aset art dan audio yang dibutuhkan untuk rilis final. Sumber utamanya [GDD §6](../game_design_document_isaac_s_equation.md). Aset di luar GDD ditandai **[Tambahan]**.
 
-- **Status saat ini:** karakter dan senjata sudah memakai model (lihat [dokumen desain §17](razef-design.md)). Pintu, Altar, dan proyektil musuh masih **greybox**. Lantai dan dinding memakai DungeonModularPack; enam level kini dihias bervariasi dengan Multistory Dungeons 2 dan Blue Olive Studio. Audio sudah terpasang (§6). UI sudah final (gaya "Lab Alkemis Malam").
+- **Status saat ini:** karakter dan senjata sudah memakai model (lihat [dokumen desain §17](razef-design.md)). Pintu, Altar, dan proyektil juga sudah memakai aset (dokumen desain §10). Lantai dan dinding memakai DungeonModularPack; enam level kini dihias bervariasi dengan Multistory Dungeons 2 dan Blue Olive Studio. Audio sudah terpasang (§6). UI sudah final (gaya "Lab Alkemis Malam").
 - **Syarat GDD:** rilis final **tidak boleh** memakai primitive Unity (Cube, Capsule).
 - **Gaya:** Stylized 3D / hand-painted, tema **Medieval Fantasy Alchemy Lab** (kayu hangat, emas/kuningan, cahaya lilin, buku sihir). Semua aset harus bergaya serupa.
 
@@ -46,7 +46,7 @@ Catatan:
 |---|---|---|---|
 | [x] | Panah | Busur (`PP_Theme_01_Arrow_001` -> `ArrowProjectile.prefab`) | PurePoly - Free Fantasy RPG Weapons |
 | [x] | Bola sihir + ledakan AoE | Tongkat Sihir | VFXBuilder (`MagicOrbProjectile.prefab` + `VFX_MagicExplosion.prefab`) |
-| [ ] | Proyektil musuh | Shooter | |
+| [x] | Proyektil musuh | Shooter | partikel (`VFXBuilder.GlowCore`) |
 
 ---
 
@@ -71,8 +71,8 @@ Gaya ikon sebaiknya cocok dengan UI sekarang: garis emas/kuningan di atas latar 
 | [x] | Bookshelf | Rak dungeon berisi buku, dipakai sebagai dekorasi perimeter | Multistory Dungeons 2 |
 | [x] | Alchemy Desk | Meja alkimia dengan buku sihir dan botol/potion; variasi layout di setiap level | Multistory Dungeons 2; Blue Olive Studio |
 | [ ] | Barrels | Tumpukan tong kayu. Cover ideal untuk Shooter | |
-| [ ] | Pintu | Pintu kayu besar berbingkai besi. Perlu kondisi terkunci dan terbuka (atau animasi membuka) | |
-| [ ] | Altar Grimoire | Mimbar kayu (*lectern*) dengan buku sihir raksasa yang terbuka, dikelilingi candelabra | |
+| [x] | Pintu | Slab batu yang turun ke lantai (tidak ada model pintu kayu di paket mana pun) | DungeonModularPack `Wall_A` |
+| [x] | Altar Grimoire | Mimbar kayu (*lectern*) dengan buku sihir raksasa yang terbuka, dikelilingi candelabra | Blue Olive Studio (Magic Book-Stand, Magic Book-Opened, Floor Candle Holder) |
 | [x] | Dekorasi **[opsional]** | Torch dan pilar dungeon, lilin, buku sihir, botol ramuan | DungeonModularPack; Multistory Dungeons 2; Blue Olive Studio |
 
 Catatan teknis: ukuran prop penghalang sebaiknya mendekati ukuran kotak greybox sekarang. Kalau beda jauh, posisi cover point dan jalur NavMesh ikut berubah, dan perilaku AI perlu dicek ulang.
