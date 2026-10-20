@@ -253,13 +253,13 @@ namespace Razef.Editor
             var altar = Child(parent, "Altar", Vector3.zero).gameObject.AddComponent<Altar>();
             var visual = Child(altar.transform, "Visual", Vector3.zero).gameObject;
             // GDD §6.4: a wooden lectern holding a giant open grimoire, flanked by candelabra, golden light rising.
-            // The open pages face the player's approach from the south.
+            // Keep the altar orientation consistent with the Safe Room base design.
             var lectern = Prop($"{BlueOlive}/Magic Book-Stand.prefab", visual.transform, "Lectern");
-            lectern.transform.localRotation = Quaternion.Euler(0f, 180f, 0f);
+            lectern.transform.localRotation = Quaternion.Euler(0f, 90f, 0f);
             lectern.transform.localScale = Vector3.one * 1.35f;
             var book = Prop($"{BlueOlive}/Magic Book-Opened.prefab", visual.transform, "Grimoire");
-            book.transform.localPosition = new Vector3(0f, 1.52f, 0.05f);
-            book.transform.localRotation = Quaternion.Euler(-28f, 180f, 0f);
+            book.transform.localPosition = new Vector3(0f, 1.45f, 0.1f);
+            book.transform.localRotation = Quaternion.Euler(0f, 90f, 330f);
             book.transform.localScale = Vector3.one * 1.35f;
             for (int side = -1; side <= 1; side += 2)
             {
