@@ -629,3 +629,10 @@ Jadi build melee yang memukul keras akan didorong menjauh, build ranged diserang
   - Arena Level 6 diperluas 1,5× (39 × 30 m), dan kamera di Level 6 mundur 1,25×.
   - Serangan melee player ke badan besar (naga) diukur sampai permukaan badannya.
   - Total tes: 378.
+- **2026-10-21**: perbaikan setelah dekorasi level baru dari tim.
+  - Mesh prop Inferno yang dipakai collider kini Read/Write, supaya NavMesh di build sama dengan di Editor (sebelumnya musuh bisa menembus prop itu di build).
+  - Lilin Blue Olive di dressing memakai salinan URP, supaya tidak tampil pink.
+  - Collider di prop Altar dihapus di semua level (Altar dipakai lewat jarak, sama seperti sebelumnya).
+  - Menara, sumur, kolom besar, dan batu besar di Level 6 dipindah ke layer Obstacle, jadi bisa dipakai berlindung dari napas api dan menahan proyektil.
+  - Catatan: dekorasi baru ada langsung di `Level_X.prefab`, bukan di prefab Dressing. Jangan jalankan `Razef/Build/Levels` sebelum dekorasi itu dipindah ke Dressing, karena builder menimpa file level.
+  - Total tes: 386.

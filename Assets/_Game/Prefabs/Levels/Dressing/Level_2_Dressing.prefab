@@ -1271,6 +1271,10 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 5725988325833957268, guid: 3564502eed4b01d4fbeacaa342b44f06, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 3483d614f5e72dd4fac5eb3df7ee2042, type: 2}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -1827,6 +1831,10 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 5725988325833957268, guid: 3564502eed4b01d4fbeacaa342b44f06, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 3483d614f5e72dd4fac5eb3df7ee2042, type: 2}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -1845,6 +1853,10 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 5874644683043313501}
     m_Modifications:
+    - target: {fileID: 100870166408720687, guid: 116b0383d6d773546873d0af6dad871c, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 3483d614f5e72dd4fac5eb3df7ee2042, type: 2}
     - target: {fileID: 318225816411041865, guid: 116b0383d6d773546873d0af6dad871c, type: 3}
       propertyPath: m_Name
       value: FloorCandle_3
@@ -4913,6 +4925,10 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 5725988325833957268, guid: 3564502eed4b01d4fbeacaa342b44f06, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 3483d614f5e72dd4fac5eb3df7ee2042, type: 2}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -8552,6 +8568,10 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 5874644683043313501}
     m_Modifications:
+    - target: {fileID: 100870166408720687, guid: 116b0383d6d773546873d0af6dad871c, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 3483d614f5e72dd4fac5eb3df7ee2042, type: 2}
     - target: {fileID: 318225816411041865, guid: 116b0383d6d773546873d0af6dad871c, type: 3}
       propertyPath: m_Name
       value: FloorCandle_1
@@ -9130,6 +9150,10 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 5874644683043313501}
     m_Modifications:
+    - target: {fileID: 100870166408720687, guid: 116b0383d6d773546873d0af6dad871c, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 3483d614f5e72dd4fac5eb3df7ee2042, type: 2}
     - target: {fileID: 318225816411041865, guid: 116b0383d6d773546873d0af6dad871c, type: 3}
       propertyPath: m_Name
       value: FloorCandle_5
