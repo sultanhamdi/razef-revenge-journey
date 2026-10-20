@@ -136,17 +136,18 @@ namespace Razef.Editor
             return mat;
         }
 
-        /// <summary>A 60° cone of fire from the mouth along +Z, about 8 m long, for 0.7 s.</summary>
+        /// <summary>A 60° cone of fire from the mouth of the 5 m dragon along +Z, about 10 m long (the breath's range),
+        /// for 0.7 s.</summary>
         static GameObject Breath(Material material)
         {
             var root = new GameObject("VFX_DragonBreath");
-            var ps = Particles(root.transform, "Fire", material, new Vector3(0f, 1.6f, 1.2f), Quaternion.Euler(8f, 0f, 0f));
+            var ps = Particles(root.transform, "Fire", material, new Vector3(0f, 3.2f, 2.6f), Quaternion.Euler(14f, 0f, 0f));
             var main = ps.main;
             main.duration = 0.7f;
             main.loop = false;
             main.startLifetime = new ParticleSystem.MinMaxCurve(0.45f, 0.6f);
-            main.startSpeed = new ParticleSystem.MinMaxCurve(12f, 15f);
-            main.startSize = new ParticleSystem.MinMaxCurve(0.6f, 1.1f);
+            main.startSpeed = new ParticleSystem.MinMaxCurve(14f, 17f);
+            main.startSize = new ParticleSystem.MinMaxCurve(0.8f, 1.4f);
             main.startColor = new ParticleSystem.MinMaxGradient(new Color(1f, 0.85f, 0.35f), new Color(1f, 0.45f, 0.1f));
             main.maxParticles = 400;
             var emission = ps.emission;
@@ -154,7 +155,7 @@ namespace Razef.Editor
             var shape = ps.shape;
             shape.shapeType = ParticleSystemShapeType.Cone;
             shape.angle = 28f;
-            shape.radius = 0.3f;
+            shape.radius = 0.5f;
             Grow(ps, 2.6f);
             FadeToEmber(ps);
             return root;

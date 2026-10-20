@@ -19,14 +19,14 @@ MonoBehaviour:
   maxHP: 700
   damage: 22
   moveSpeed: 3
-  attackRange: 3.5
+  attackRange: 4.5
   fovAngle: 360
-  viewDistance: 40
+  viewDistance: 60
   attackCooldown: 1.6
   windup: 0.5
   projectileSpeed: 0
   knockbackScale: 0.15
-  scale: 1.5
+  scale: 2.5
   color: {r: 0.85, g: 0.3, b: 0.1, a: 1}
   tuning:
     hysteresis: 0.1
@@ -73,7 +73,7 @@ MonoBehaviour:
   boss:
     claw:
       damage: 22
-      range: 3.5
+      range: 4.5
       angle: 120
       windup: 0.5
       cooldown: 1.6
@@ -82,7 +82,7 @@ MonoBehaviour:
       vfx: {fileID: 0}
     breath:
       damage: 18
-      range: 8
+      range: 10
       angle: 60
       windup: 0.9
       cooldown: 4
@@ -91,7 +91,7 @@ MonoBehaviour:
       vfx: {fileID: 584950220234122077, guid: 439ba83a97c6ede4599cff04285d4a80, type: 3}
     gust:
       damage: 10
-      range: 4.5
+      range: 6
       angle: 360
       windup: 0.6
       cooldown: 5

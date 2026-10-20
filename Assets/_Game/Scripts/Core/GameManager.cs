@@ -129,7 +129,11 @@ namespace Razef.Core
             boundLevel.altar.Interacted += OnAltarInteracted;
             boundSquad.AllDead += OnAllEnemiesDead;
             boundSquad.EnemyDied += OnEnemyDied;
-            if (cameraFollow != null) cameraFollow.SnapToTarget();
+            if (cameraFollow != null)
+            {
+                cameraFollow.zoom = boundLevel.cameraZoom;
+                cameraFollow.SnapToTarget();
+            }
         }
 
         void UnbindLevel()

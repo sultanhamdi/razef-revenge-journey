@@ -88,6 +88,25 @@ namespace Razef.Tests
                 Assert.IsTrue(c.sharedMesh == null || c.sharedMesh.isReadable, $"level {n}: {c.name} uses unreadable {c.sharedMesh?.name}");
         }
 
+        /// <summary>The dragon's lair is 1.5× a normal room (design doc §18). The greybox, the dressing and the door scale
+        /// together so walls, art and doorway stay lined up; the other levels keep the standard room.</summary>
+        [Test]
+        public void Level6_IsALargerArena_WithItsArtScaledAlong()
+        {
+            var arena = RootOf(6).transform;
+            var scale = arena.Find("Geometry").localScale;
+            Assert.AreEqual(1.5f, scale.x, 1e-4f);
+            Assert.AreEqual(scale, arena.Find("Dressing").localScale, "dressing");
+            Assert.AreEqual(scale, arena.Find("ExitDoor").localScale, "door");
+            Assert.Less(arena.GetComponent<LevelRoot>().playerSpawn.position.z, -10f, "spawn moved out with the south wall");
+            Assert.Greater(arena.GetComponent<LevelRoot>().cameraZoom, 1f, "camera pulls back so the dragon fits");
+            for (int n = 0; n <= 5; n++)
+            {
+                Assert.AreEqual(Vector3.one, RootOf(n).transform.Find("Geometry").localScale, $"level {n}");
+                Assert.AreEqual(1f, RootOf(n).cameraZoom, $"level {n} camera");
+            }
+        }
+
         [Test]
         public void ShooterLevels_HaveEnoughCover()
         {

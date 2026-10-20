@@ -71,6 +71,7 @@ namespace Razef.Editor
                     return new Art
                     {
                         Model = $"{Lich}/Meshes/FreeLich.fbx", Texture = $"{Lich}/Textures/freeUV.png",
+                        HeightScale = 0.85f, // its hood and shoulders measure tall: this keeps it a little under the golem
                         Idle = L("Idle", "idle"), Walk = L("Walk", "walk"), Run = L("Run", "run"),
                         Attacks = new[] { L("Attack01", "attack01") }, Hit = L("GetHit", "GetHit"), Die = L("Die", "die"),
                     };
@@ -78,7 +79,7 @@ namespace Razef.Editor
                     return new Art
                     {
                         Model = $"{Dragons}/Prefab/DragonTerrorBringer/Red.prefab", Texture = $"{Dragons}/Texture/DragonTerrorBringer/RedHP.png",
-                        HeightScale = 1.3f, // a boss should tower over the player; its hitbox stays the capsule
+                        HeightScale = 1.75f, // its bounds include the raised wings: this makes the body about 5 m tall over the 5 m hitbox
                         Idle = D("idle01", "Idle01"), Walk = D("walk", "Walk"), Run = D("Run", "Run"),
                         // Index = AreaStrike.animIndex / BossTuning.roarAnimIndex: claw, breath, wing gust, phase-2 roar.
                         Attacks = new[] { D("AttackWingClaw", "Claw Attack"), D("Flame Attack", "Flame Attack"), D("Defend", "Defend"), D("scream", "Scream") },

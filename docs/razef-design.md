@@ -370,7 +370,8 @@ Assets/_Game/
   - karakter: tidak ada primitive di player dan musuh, model beranimasi dengan material URP dan emission, controller lengkap, telegraph di model, Elite lebih merah, senjata di tulang tangan, kecepatan animasi serangan, dan corpse.
   - boss: skor utility naga (pilihan serangan menurut build player), area serangan kerucut/lingkaran, cooldown per serangan, fase 2 sekali, data naga dan Level 6, Threat "1 Boss", bar boss di HUD, alur 6 level, dan collider dressing yang bisa dibaca NavMesh.
   - art final: tidak ada primitive terlihat di level dan proyektil, Altar berupa mimbar Grimoire, pintu berupa slab batu, tidak ada material Blue Olive asli, ikon senjata di HUD, setiap senjata punya ikon, dan quality Mobile (dipakai WebGL) tanpa shadow lampu utama.
-  - Totalnya **376 tes**, semuanya lulus.
+  - ukuran: naga menjaga jarak dan tetap bisa dikena Tinju, musuh biasa tetap memakai toleransi 0,4, dan arena Level 6 (greybox, dressing, pintu, kamera) diperbesar bersama.
+  - Totalnya **378 tes**, semuanya lulus.
 - **Main-tes di Editor:** Play Mode lewat Unity MCP. Setiap perilaku AI (patrol, chase/hold, token, search, cover, peek, flee, flank, backstab), seluruh loop sampai Victory/Game Over, Restart, UI, dan F1 sudah dicek, dan screenshot-nya ada di `Temp/Captures/`.
 
 ---
@@ -469,8 +470,11 @@ Model dan animasi dibuat oleh `CharacterBuilder` (dipanggil `Razef/Build/Prefabs
 | Player | Battle Wizard Poly Art | tekstur Standard, dijadikan URP | Senjata dipasang di tulang tangan kanan/kiri |
 | Vanguard | Golem (Kevin Iglesias, *Humanoid Giant*) | URP bawaan paket | Tinggi model 1,15× hitbox, supaya terasa sebagai tank |
 | Vanguard Elite | Golem yang sama | tint merah | |
-| Shooter | Mini Legion Lich | tekstur **HP** (`freeUV.png`) | |
+| Shooter | Mini Legion Lich | tekstur **HP** (`freeUV.png`) | Tinggi model 0,85× hitbox: tudung dan bahunya membuat Lich terlihat besar, jadi dikecilkan supaya sedikit lebih pendek dari golem |
 | Flanker | Goblin | URP bawaan paket | Membawa pedang dan perisai |
+| Naga (Level 6) | TerrorBringer merah | tekstur HP | Tinggi model 1,75× hitbox (hitbox 5 m), lihat §18 |
+
+**Ukuran yang terlihat** (diukur dari samping, pose idle): Goblin ±1,7 m < Player ±2,1 m < Lich ±2,3 m < Golem ±2,5 m < Golem Elite ±2,8 m < Naga ±4,9 m. Pengecekan visualnya: `DevTools.CaptureCharacterLineup()` menaruh semua karakter berjajar dan menyimpan screenshot di `Temp/Captures/`.
 
 **Animasi.** Satu Animator Controller per karakter, di `Art/Animators/`:
 - `Locomotion`: blend idle → jalan → lari berdasarkan kecepatan (dari CharacterController player atau NavMeshAgent musuh).
@@ -495,17 +499,21 @@ Level tambahan setelah Level 5 (keputusan tim 2026-10-20). Tidak ada di GDD, jad
 **Alur.** Setelah Level 5 ada MathGate terakhir dengan Threat "1 Boss". Boss dihitung terpisah, bukan sebagai Melee. Level 6 hanya berisi naga, dan Victory muncul saat naga mati. HUD menampilkan `LEVEL n / 6`, ditambah **bar HP boss** di bawah tengah layar selama pertarungan.
 
 **Naga.** Model TerrorBringer merah (FourEvilDragonsHP, tekstur HP):
+- tinggi ±4,9 m (lebih dari 2× player). Hitbox kapsul setinggi 5 m dengan radius 1,25 m (`scale` 2,5);
 - HP 700, kecepatan 3;
-- pandangan 360° sejauh 40 m (selalu tahu posisi player, kecuali terhalang);
-- knockback dari senjata player hanya 15%.
+- pandangan 360° sejauh 60 m (selalu tahu posisi player, kecuali terhalang);
+- knockback dari senjata player hanya 15%;
+- **serangan melee player diukur sampai permukaan badannya**: jangkauan senjata ditambah radius badan (1,25 m), bukan toleransi 0,4 m seperti musuh lain. Tanpa ini, Tinju hampir tidak bisa mengenai naga, karena hitbox naga menahan player sebelum cukup dekat ke pusatnya. Aturan ini hanya berlaku untuk badan berradius lebih dari 1 m, jadi Level 1–5 tidak berubah.
 
 **Serangan.** Setiap serangan menampilkan garis telegraph merah di lantai (kerucut atau lingkaran) dan cahaya putih di badan selama windup. Arah serangan dikunci saat windup dimulai, jadi player bisa menghindar dengan keluar dari area atau dodge (kebal). Damage tertahan oleh pilar (layer Obstacle).
 
 | Serangan | Damage | Area | Windup | Cooldown | Lainnya |
 |---|---|---|---|---|---|
-| Cakar | 22 | kerucut 120°, 3,5 m | 0,5 s | 1,6 s | |
-| Napas api | 18 | kerucut 60°, 8 m | 0,9 s | 4 s | VFX api |
-| Hentakan sayap | 10 | lingkaran 4,5 m | 0,6 s | 5 s | knockback 12 (±3 m) |
+| Cakar | 22 | kerucut 120°, 4,5 m | 0,5 s | 1,6 s | |
+| Napas api | 18 | kerucut 60°, 10 m | 0,9 s | 4 s | VFX api dari mulut naga |
+| Hentakan sayap | 10 | lingkaran 6 m | 0,6 s | 5 s | knockback 12 (±3 m) |
+
+Jangkauan diukur dari pusat naga. Saat naga diperbesar, jangkauannya ikut naik (sebelumnya 3,5 / 8 / 4,5 m), supaya serangan tetap keluar dari badannya. Naga mendekat sampai 70% jangkauan cakar (3,15 m dari pusat), jadi tidak berdiri menembus player.
 
 **Fase 2** (HP < 50%, sekali):
 - naga mengaum 1,6 detik;
@@ -526,6 +534,9 @@ Jadi build melee yang memukul keras akan didorong menjauh, build ranged diserang
 **F1** menampilkan state naga (CHASE, CLAW, FIRE BREATH, WING GUST, ditambah "(ENRAGED)" di fase 2), target, dan 3 skor utility tertinggi, sama seperti musuh lain.
 
 **Arena.** Ruangan terbuka dengan 4 pilar (`Level_6`). Pilar dipakai untuk berlindung dari napas api. Dekorasinya ada di `Prefabs/Levels/Dressing/Level_6_Dressing.prefab`, bertema Inferno World (lihat §11 tentang dressing).
+- **Ukurannya 1,5× ruangan lain: 39 × 30 m, dinding 4,5 m.** `LevelPrefabBuilder` memberi Level 6 `Scale = 1,5`. Greybox (lantai, dinding, pilar 2,4 m), pintu, dan dressing diperbesar bersama, jadi collider dan art tetap pas. Posisi spawn player, spawn naga, patrol, dan Altar ikut bergeser keluar. Ukuran karakter, Altar, dan jarak cover point tetap.
+- Dressing disimpan dalam ukuran ruangan standar dan baru diperbesar saat dipasang di level. Kalau tim mengedit `Level_6_Dressing`, pakai koordinat ruangan biasa (x −13..13, z −10..10). Jangkauan lampu ikut dikali 1,5, karena range lampu tidak ikut skala transform.
+- Kamera mundur 1,25× di Level 6 (`LevelRoot.cameraZoom`), supaya naga dan arena terlihat. Level lain tetap 1×.
 
 **Efek:** napas api dan genangan api dibuat `BossBuilder` (`Razef/Build/Boss`) dengan material partikel Additive sendiri (`M_VFX_Fire`). Hentakan sayap memakai `CFXR2 Ground Hit`. Corpse musuh dibersihkan saat level di-unload.
 
@@ -612,3 +623,9 @@ Jadi build melee yang memukul keras akan didorong menjauh, build ranged diserang
   - Build WebGL dicek di browser: main menu, Safe Room, panel pilih senjata, dan Level 1 dengan golem tampil normal tanpa error di console.
   - Total tes: 376.
 - **2026-10-20**: build Windows ikut di-commit lewat Git LFS (§15), supaya repo yang di-pull langsung bisa dimainkan.
+- **2026-10-20**: ukuran karakter dan arena boss.
+  - Shooter (Lich) dikecilkan (0,85× hitbox), jadi sekarang sedikit lebih pendek dari golem.
+  - Naga diperbesar ±2,2× (±4,9 m, hitbox 5 m). Jangkauan serangannya naik: cakar 4,5 m, napas api 10 m, hentakan sayap 6 m. VFX napas api juga keluar dari mulut yang lebih tinggi.
+  - Arena Level 6 diperluas 1,5× (39 × 30 m), dan kamera di Level 6 mundur 1,25×.
+  - Serangan melee player ke badan besar (naga) diukur sampai permukaan badannya.
+  - Total tes: 378.

@@ -132,6 +132,25 @@ namespace Razef.Tests
             Assert.IsNotNull(d.prefab.GetComponent<AreaTelegraph>(), "ground telegraph");
         }
 
+        /// <summary>The dragon is big (design doc §18): it stops short of standing inside the player, every weapon (even
+        /// fists) reaches its body from where its hitbox stops the player, and regular enemies keep the 0.4 allowance.</summary>
+        [Test]
+        public void BigDragon_KeepsItsDistance_AndCanBeHitUpClose()
+        {
+            var d = LoadEnemy("dragon");
+            var body = d.prefab.GetComponent<CapsuleCollider>();
+            var player = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Game/Prefabs/Player/Player.prefab").GetComponent<CharacterController>();
+            Assert.Greater(body.height, 2f * player.height, "towers over the player");
+
+            float closest = body.radius + player.radius + player.skinWidth;
+            Assert.Greater(d.boss.claw.range * 0.7f, closest, "BossChaseState stops at 70% of the claw range");
+            float fists = LoadWeapon("fists").range + Razef.Combat.WeaponAttackExecutor.Pad(d.prefab.GetComponent<Razef.Combat.Health>());
+            Assert.GreaterOrEqual(fists, closest + 0.5f, "fists reach the dragon's body");
+            foreach (var id in new[] { "vanguard", "vanguard_elite", "shooter", "flanker" })
+                Assert.AreEqual(Razef.Combat.WeaponAttackExecutor.BodyAllowance,
+                    Razef.Combat.WeaponAttackExecutor.Pad(LoadEnemy(id).prefab.GetComponent<Razef.Combat.Health>()), id);
+        }
+
         [Test]
         public void ThreatEstimate_CountsTheBoss()
         {

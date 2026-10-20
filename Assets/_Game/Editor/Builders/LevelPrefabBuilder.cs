@@ -33,6 +33,7 @@ namespace Razef.Editor
             public Box(float x, float z, float sx, float sz) { Center = new Vector2(x, z); Size = new Vector2(sx, sz); }
             public bool Overlaps(Vector2 p, float margin) =>
                 Mathf.Abs(p.x - Center.x) < Size.x * 0.5f + margin && Mathf.Abs(p.y - Center.y) < Size.y * 0.5f + margin;
+            public Box Scaled(float k) => new Box(Center.x * k, Center.y * k, Size.x * k, Size.y * k);
         }
 
         struct Layout
@@ -42,6 +43,10 @@ namespace Razef.Editor
             public Box[] Obstacles;
             public Vector3[] EnemySpawns;
             public Vector3 Altar;
+            /// <summary>Room scale: the room, its obstacles, door and dressing grow by it, and so do the spawn, patrol and
+            /// altar positions; characters, the altar and cover offsets keep their size. 0 means 1.</summary>
+            public float Scale;
+            public float K => Scale > 0f ? Scale : 1f;
         }
 
         static IEnumerable<Box> Mirror(params Box[] boxes)
@@ -82,8 +87,9 @@ namespace Razef.Editor
                         new Box(9.5f, 5, 1.2f, 1.2f), new Box(9.5f, -4, 1.2f, 1.2f), new Box(2.5f, 3, 1.2f, 1.2f), new Box(2.5f, -2, 1.2f, 1.2f))
                     .ToArray(),
                 EnemySpawns = new[] { V(-9.5f, 8), V(9.5f, 8), V(0, 8), V(-3, 6), V(3, 6) } },
-            // L6 The Dragon's Lair (not in the GDD, design doc §18) — an open arena; four pillars block the fire breath.
-            new Layout { Number = 6, Asset = "Level_6", Altar = V(0, -5),
+            // L6 The Dragon's Lair (not in the GDD, design doc §18) — an open arena 1.5× the other rooms (39 × 30) for the
+            // 5 m dragon; four pillars block the fire breath. Positions below are in the standard room and scale with it.
+            new Layout { Number = 6, Asset = "Level_6", Altar = V(0, -5), Scale = 1.5f,
                 Obstacles = Mirror(new Box(6, 3, 1.6f, 1.6f), new Box(6, -3.5f, 1.6f, 1.6f)).ToArray(),
                 EnemySpawns = new[] { V(0, 6) } },
         };
@@ -121,7 +127,10 @@ namespace Razef.Editor
             surface.useGeometry = UnityEngine.AI.NavMeshCollectGeometry.PhysicsColliders;
             level.navSurface = surface;
 
+            float k = layout.K;
+            level.cameraZoom = 1f + (k - 1f) * 0.5f; // pull back half as much as the room grew: the arena reads, characters stay readable
             var geometry = Child(root.transform, "Geometry", Vector3.zero);
+            geometry.localScale = Vector3.one * k;
             Block(geometry, "Floor", new Vector3(0f, -0.5f, 0f), new Vector3(HalfX * 2f, 1f, HalfZ * 2f), floorMat, Layers.Default, walkable: true);
             Block(geometry, "Corridor", new Vector3(0f, -0.5f, HalfZ + 2f), new Vector3(DoorWidth, 1f, 3f), floorMat, Layers.Default, walkable: true);
             Wall(geometry, "Wall_S", new Vector3(0f, WallHeight / 2f, -HalfZ - 0.5f), new Vector3(HalfX * 2f + 2f, WallHeight, 1f), wallMat);
@@ -145,25 +154,28 @@ namespace Razef.Editor
             if (dressing != null)
             {
                 foreach (var r in geometry.GetComponentsInChildren<Renderer>()) r.enabled = false;
-                ((GameObject)PrefabUtility.InstantiatePrefab(dressing, root.transform)).name = "Dressing";
+                var art = (GameObject)PrefabUtility.InstantiatePrefab(dressing, root.transform);
+                art.name = "Dressing";
+                art.transform.localScale = Vector3.one * k;
+                foreach (var light in art.GetComponentsInChildren<Light>(true)) light.range *= k; // a light's range ignores scale
             }
 
-            level.exitDoor = BuildDoor(root.transform, layout.Number == 0);
-            level.altarPoint = Child(root.transform, "AltarPoint", layout.Altar);
+            level.exitDoor = BuildDoor(root.transform, layout.Number == 0, k);
+            level.altarPoint = Child(root.transform, "AltarPoint", layout.Altar * k);
             level.altar = BuildAltar(level.altarPoint);
-            level.playerSpawn = Child(root.transform, "PlayerSpawn", PlayerSpawn);
+            level.playerSpawn = Child(root.transform, "PlayerSpawn", PlayerSpawn * k);
 
             var spawns = Child(root.transform, "EnemySpawns", Vector3.zero);
-            level.enemySpawns = layout.EnemySpawns.Select((p, i) => Child(spawns, $"Spawn_{i}", p)).ToArray();
+            level.enemySpawns = layout.EnemySpawns.Select((p, i) => Child(spawns, $"Spawn_{i}", p * k)).ToArray();
 
             var patrol = Child(root.transform, "PatrolPoints", Vector3.zero);
-            level.patrolPoints = layout.Number == 0 ? new Transform[0] : DefaultPatrol.Select((p, i) => Child(patrol, $"Patrol_{i}", p)).ToArray();
+            level.patrolPoints = layout.Number == 0 ? new Transform[0] : DefaultPatrol.Select((p, i) => Child(patrol, $"Patrol_{i}", p * k)).ToArray();
 
             var covers = Child(root.transform, "CoverPoints", Vector3.zero);
             int coverIndex = 0;
             var hiddenMat = GreyboxMaterials.GetUnlit("Debug_CoverHidden", new Color(0.2f, 0.9f, 0.3f));
             var exposedMat = GreyboxMaterials.GetUnlit("Debug_CoverExposed", new Color(0.95f, 0.2f, 0.2f));
-            foreach (var p in CoverPositions(layout.Obstacles))
+            foreach (var p in CoverPositions(layout.Obstacles.Select(b => b.Scaled(k)).ToArray(), k))
             {
                 var cover = Child(covers, $"Cover_{coverIndex++}", new Vector3(p.x, 0f, p.y)).gameObject;
                 cover.AddComponent<CoverPoint>();
@@ -182,10 +194,10 @@ namespace Razef.Editor
 
         /// <summary>One point 1.2 off the middle of every obstacle face that is at least 1.2 long, kept inside the room,
         /// clear of other obstacles and at least 0.8 from another cover point.</summary>
-        static IEnumerable<Vector2> CoverPositions(Box[] obstacles)
+        static IEnumerable<Vector2> CoverPositions(Box[] obstacles, float roomScale)
         {
             var placed = new List<Vector2>();
-            foreach (var p in RawCoverPositions(obstacles))
+            foreach (var p in RawCoverPositions(obstacles, roomScale))
             {
                 if (placed.Any(q => Vector2.Distance(p, q) < MinCoverSpacing)) continue;
                 placed.Add(p);
@@ -193,7 +205,7 @@ namespace Razef.Editor
             return placed;
         }
 
-        static IEnumerable<Vector2> RawCoverPositions(Box[] obstacles)
+        static IEnumerable<Vector2> RawCoverPositions(Box[] obstacles, float roomScale)
         {
             foreach (var b in obstacles)
             {
@@ -210,16 +222,17 @@ namespace Razef.Editor
                 }
                 foreach (var c in candidates)
                 {
-                    if (Mathf.Abs(c.x) > HalfX - 0.7f || Mathf.Abs(c.y) > HalfZ - 0.7f) continue;
+                    if (Mathf.Abs(c.x) > HalfX * roomScale - 0.7f || Mathf.Abs(c.y) > HalfZ * roomScale - 0.7f) continue;
                     if (obstacles.Any(o => o.Overlaps(c, 0.5f))) continue;
                     yield return c;
                 }
             }
         }
 
-        static Door BuildDoor(Transform parent, bool startOpen)
+        static Door BuildDoor(Transform parent, bool startOpen, float roomScale)
         {
-            var doorRoot = Child(parent, "ExitDoor", new Vector3(0f, 0f, HalfZ + 0.5f));
+            var doorRoot = Child(parent, "ExitDoor", new Vector3(0f, 0f, HalfZ + 0.5f) * roomScale);
+            doorRoot.localScale = Vector3.one * roomScale; // the panel's slide and pass zone are door-local, so they scale too
             var door = doorRoot.gameObject.AddComponent<Door>();
             var panel = Wall(doorRoot, "Panel", new Vector3(0f, WallHeight / 2f, 0f), new Vector3(DoorWidth, WallHeight, 0.5f),
                 GreyboxMaterials.Get("Door", new Color(0.62f, 0.62f, 0.66f)));
