@@ -1,4 +1,5 @@
 using System;
+using Razef.Player;
 using Razef.Progression;
 using TMPro;
 using UnityEngine;
@@ -20,15 +21,19 @@ namespace Razef.UI
         public UiTheme theme;
         [Tooltip("Moves up when highlighted (the root stays where the layout put it).")] public RectTransform body;
         public Image frame;
+        public Image diamondFrame;
         public Image glow;
         public TMP_Text numeral;
         public TMP_Text iconLetter;
+        public Image iconImage;
         public TMP_Text nameText;
         public TMP_Text kindText;
         public TMP_Text benefitText;
         public TMP_Text tradeoffText;
         public TMP_Text statsText;
 
+        Color normalFrameColor = Color.white;
+        Color normalDiamondColor = Color.white;
         Action onClick;
 
         public event Action<ChoiceCardView> Hovered;
@@ -38,18 +43,54 @@ namespace Razef.UI
             onClick = clicked;
             numeral.text = RunText.Roman(index);
             nameText.text = option.DisplayName;
-            iconLetter.text = string.IsNullOrEmpty(option.DisplayName) ? "" : option.DisplayName.Substring(0, 1).ToUpperInvariant();
+
+            var iconSprite = option?.Icon;
+            if (iconImage != null)
+            {
+                iconImage.sprite = iconSprite;
+                iconImage.gameObject.SetActive(iconSprite != null);
+            }
+            if (iconLetter != null)
+            {
+                iconLetter.gameObject.SetActive(iconSprite == null);
+                iconLetter.text = string.IsNullOrEmpty(option?.DisplayName) ? "" : option.DisplayName.Substring(0, 1).ToUpperInvariant();
+            }
             kindText.text = RunText.CardKind(option, build);
             benefitText.text = RunText.CardBenefit(option, build);
             tradeoffText.text = RunText.CardTradeoff(option, build);
             statsText.text = RunText.Stats(StatPreview.Diff(build.Stats, ChoiceGenerator.Preview(build, option)), theme.potion, theme.rust);
-            frame.color = option.Kind == ChoiceKind.NewWeapon ? WeaponFrameTint : Color.white;
+
+            if (option.Kind == ChoiceKind.NewWeapon)
+            {
+                normalFrameColor = WeaponFrameTint;
+                normalDiamondColor = Color.white;
+            }
+            else if (option.Kind == ChoiceKind.Buff && option.Buff != null &&
+                     PlayerWeaponVisual.BuffProfiles.TryGetValue(option.Buff.id, out var profile))
+            {
+                normalFrameColor = Color.white;
+                normalDiamondColor = profile.tintColor;
+            }
+            else
+            {
+                normalFrameColor = Color.white;
+                normalDiamondColor = Color.white;
+            }
+
+            frame.color = normalFrameColor;
+            if (diamondFrame != null) diamondFrame.color = normalDiamondColor;
             SetHighlighted(false);
         }
 
         public void SetHighlighted(bool on)
         {
-            frame.sprite = on ? theme.panelHighlight : theme.panel;
+            var s = on ? theme.panelHighlight : theme.panel;
+            frame.sprite = s;
+            if (diamondFrame != null)
+            {
+                diamondFrame.sprite = s;
+                diamondFrame.color = on ? Color.Lerp(normalDiamondColor, Color.white, 0.25f) : normalDiamondColor;
+            }
             if (glow != null) glow.enabled = on;
             if (body != null) body.anchoredPosition = new Vector2(0f, on ? RaisePixels : 0f);
         }

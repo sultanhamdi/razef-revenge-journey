@@ -14,6 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Razef.Runtime::Razef.Stats.BuffDefinition
   id: bloodthirsty
   displayName: Bloodthirsty
+  icon: {fileID: 21300000, guid: ef3a4918091514242867e43086d331a1, type: 3}
   benefitText: Lifesteal +5%
   tradeoffText: "Max HP \xD70,7"
   isUniqueEffect: 0

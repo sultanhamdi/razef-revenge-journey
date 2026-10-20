@@ -240,30 +240,40 @@ namespace Razef.Editor
             Stretch(card.frame.rectTransform);
 
             const float w = 352f;
-            card.numeral = Line(t, body, "Numeral", RunText.Roman(index), t.titleFont, 22f, t.potion, TopCenter, new Vector2(0f, -18f), new Vector2(w, 30f), 20f);
+            card.numeral = Line(t, body, "Numeral", RunText.Roman(index), t.titleFont, 22f, t.potion, TopCenter, new Vector2(0f, -14f), new Vector2(w, 28f), 20f);
 
             var icon = (RectTransform)Rect("Icon", body, Vector2.zero, Vector2.one).transform;
-            Place(icon.gameObject, TopCenter, new Vector2(0f, -92f), new Vector2(66f, 66f), Center);
-            var outer = Diamond(t, icon, 66f, t.brass);
-            Place(outer.gameObject, Center, Vector2.zero, new Vector2(66f, 66f), Center);
-            var inner = Diamond(t, icon, 61f, UiTheme.WithAlpha(t.glass, 1f));
-            Place(inner.gameObject, Center, Vector2.zero, new Vector2(61f, 61f), Center);
-            card.iconLetter = Text(t, icon, "Letter", "T", t.titleFont, 26f, t.brassHi, TextAlignmentOptions.Center);
+            Place(icon.gameObject, TopCenter, new Vector2(0f, -106f), new Vector2(160f, 160f), Center);
+
+            // Diamond frame using the exact same 9-sliced panel technique as the card's outer frame (never pixelates)
+            var diamondBox = Img(icon, "DiamondFrame", t.panel, Color.white, raycast: false);
+            diamondBox.type = Image.Type.Sliced;
+            Place(diamondBox.gameObject, Center, Vector2.zero, new Vector2(106f, 106f), Center);
+            diamondBox.rectTransform.localRotation = Quaternion.Euler(0f, 0f, 45f);
+            card.diamondFrame = diamondBox;
+
+            card.iconLetter = Text(t, icon, "Letter", "T", t.titleFont, 48f, t.brassHi, TextAlignmentOptions.Center);
             Stretch(card.iconLetter.rectTransform);
 
-            card.nameText = Line(t, body, "Name", "Nama", t.titleFont, 28f, CardName, TopCenter, new Vector2(0f, -140f), new Vector2(w, 44f), 4f);
+            var img = Img(icon, "Image", null, Color.white, raycast: false);
+            Place(img.gameObject, Center, Vector2.zero, new Vector2(160f, 160f), Center);
+            img.preserveAspect = true;
+            img.gameObject.SetActive(false);
+            card.iconImage = img;
+
+            card.nameText = Line(t, body, "Name", "Nama", t.titleFont, 28f, CardName, TopCenter, new Vector2(0f, -206f), new Vector2(w, 40f), 4f);
             card.nameText.textWrappingMode = TextWrappingModes.NoWrap;
             AutoSize(card.nameText, 18f);
-            card.kindText = Line(t, body, "Kind", IdText("card.newweapon"), t.bodyFont, 19f, t.muted, TopCenter, new Vector2(0f, -184f), new Vector2(w, 28f), 30f);
+            card.kindText = Line(t, body, "Kind", IdText("card.newweapon"), t.bodyFont, 19f, t.muted, TopCenter, new Vector2(0f, -236f), new Vector2(w, 26f), 30f);
             card.kindText.textWrappingMode = TextWrappingModes.NoWrap;
             AutoSize(card.kindText, 14f);
-            card.benefitText = Line(t, body, "Benefit", "", t.bodyFont, 23f, t.text, TopCenter, new Vector2(0f, -214f), new Vector2(340f, 52f));
+            card.benefitText = Line(t, body, "Benefit", "", t.bodyFont, 22f, t.text, TopCenter, new Vector2(0f, -264f), new Vector2(340f, 40f));
             AutoSize(card.benefitText, 16f);
-            card.tradeoffText = Line(t, body, "Tradeoff", "", t.bodyFont, 23f, t.rust, TopCenter, new Vector2(0f, -266f), new Vector2(340f, 52f));
+            card.tradeoffText = Line(t, body, "Tradeoff", "", t.bodyFont, 22f, t.rust, TopCenter, new Vector2(0f, -298f), new Vector2(340f, 40f));
             AutoSize(card.tradeoffText, 16f);
             var rule = Divider(t, body, 300f);
-            Place(rule.gameObject, TopCenter, new Vector2(0f, -334f), new Vector2(300f, 14f), Center);
-            card.statsText = Line(t, body, "Stats", "", t.bodyFont, 23f, t.text, TopCenter, new Vector2(0f, -356f), new Vector2(w, 230f), 0f, TextAlignmentOptions.Top);
+            Place(rule.gameObject, TopCenter, new Vector2(0f, -332f), new Vector2(300f, 14f), Center);
+            card.statsText = Line(t, body, "Stats", "", t.bodyFont, 23f, t.text, TopCenter, new Vector2(0f, -352f), new Vector2(w, 240f), 0f, TextAlignmentOptions.Top);
             card.statsText.lineSpacing = 8f;
             AutoSize(card.statsText, 15f);
 

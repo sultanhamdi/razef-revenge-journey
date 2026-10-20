@@ -30,7 +30,7 @@ namespace Razef.Tests
             Assert.IsTrue(hud.hpFill && hud.hpText && hud.weaponSwatch && hud.weaponText && hud.buffsText && hud.dodgeFill && hud.levelText && hud.enemiesText, "HUD fields");
 
             Assert.AreEqual(4, ui.choicePanel.cards.Length);
-            Assert.IsTrue(ui.choicePanel.cards.All(c => c != null && c.numeral && c.iconLetter && c.nameText && c.kindText
+            Assert.IsTrue(ui.choicePanel.cards.All(c => c != null && c.numeral && c.iconLetter && c.iconImage && c.diamondFrame && c.nameText && c.kindText
                 && c.benefitText && c.tradeoffText && c.statsText && c.frame && c.glow), "card fields");
             Assert.IsNotNull(ui.choicePanel.keepUnarmedButton, "keepUnarmedButton");
             Assert.IsNotNull(ui.choicePanel.theme, "choicePanel.theme");

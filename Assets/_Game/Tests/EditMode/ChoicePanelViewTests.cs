@@ -56,6 +56,29 @@ namespace Razef.Tests
         }
 
         [Test]
+        public void Cards_DisplayIconImage_WhenWeaponOrBuffHasIcon()
+        {
+            WithPanel(panel =>
+            {
+                var config = LoadConfig();
+                panel.Bind(new ModalStack());
+                var build = new PlayerBuild(config.fists);
+                var options = ChoiceGenerator.ForSafeRoom(config.armedWeapons, new System.Random(1));
+                panel.Show(new ChoiceRequest { Title = GameManager.SafeRoomTitle, Threat = "", Options = options }, build, _ => { });
+
+                var visibleCards = panel.cards.Where(c => c.gameObject.activeSelf).ToList();
+                Assert.AreEqual(3, visibleCards.Count);
+                foreach (var c in visibleCards)
+                {
+                    Assert.IsNotNull(c.iconImage, "card has iconImage component");
+                    Assert.IsTrue(c.iconImage.gameObject.activeSelf, "iconImage active when weapon has icon");
+                    Assert.IsNotNull(c.iconImage.sprite, "iconImage sprite assigned from weapon");
+                    Assert.IsFalse(c.iconLetter.gameObject.activeSelf, "fallback iconLetter hidden when image is present");
+                }
+            });
+        }
+
+        [Test]
         public void MathGate_FourCards_ThreatRow_CenteredKinds()
         {
             WithPanel(panel =>
