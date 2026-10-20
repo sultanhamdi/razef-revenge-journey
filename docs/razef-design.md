@@ -5,7 +5,7 @@ Dokumen ini mencatat **semua keputusan desain dan detail implementasi** prototyp
 - **Status:** prototype selesai — game dimulai dari `Assets/_Game/Scenes/MainMenu.unity`, lalu full loop di `Game.unity` (lihat §14 Cara main & debug, §15 Cara build & tes). UI sudah memakai gaya final "Lab Alkemis Malam" (§8).
 - **Engine:** Unity 6000.6.0f1, URP, Input System baru
 - **Target:** PC (Windows) dan WebGL
-- **Scope prototype:** full loop (Safe Room + 5 level, 5 senjata + tangan kosong, 15 buff, 3 tipe musuh, MathGate, AI Debug Mode). Grafiknya **greybox** (bentuk dasar Unity) tanpa aset.
+- **Scope prototype:** full loop (Safe Room + 5 level, 5 senjata + tangan kosong, 15 buff, 3 tipe musuh, MathGate, AI Debug Mode). Karakter memakai model beranimasi (§17), dan level dihias art dungeon. Pintu, Altar, dan proyektil musuh masih greybox (§10).
 
 ---
 
@@ -171,7 +171,7 @@ Semua level berada di **satu scene `Game`**. Setiap level adalah **prefab terpis
 | Flanker | 30 | 12 (melee cepat) | 6 | 1,5 | 140° | 12 | 1,0 s | 0,2 s |
 
 - Semua angka disimpan di ScriptableObject `Data/Enemies/*`, jadi bisa diubah dari Inspector.
-- Selama ancang-ancang, musuh **berkedip putih**, sehingga serangannya bisa dibaca dan di-dodge.
+- Selama ancang-ancang, model musuh **menyala putih** (emission) sambil memainkan animasi serangan, sehingga serangannya bisa dibaca dan di-dodge.
 
 ### 7.2 Modul AI (sama untuk semua tipe)
 
@@ -283,10 +283,19 @@ Status F1 sengaja **tetap menyala setelah tombol Ulang** (supaya presentasi tida
 
 ---
 
-## 10. Visual Greybox
+## 10. Visual: yang masih greybox
+
+Player dan musuh sudah memakai model (§17). Lantai, dinding, dan rintangan memakai art dari dressing level (§11). Yang masih berupa bentuk dasar Unity:
 
 | Objek | Bentuk & warna |
 |---|---|
+| Pintu | Lempengan abu-abu (terbuka dengan geser `Vector3.Lerp`) |
+| Altar Grimoire | Silinder emas dengan partikel |
+| Proyektil musuh (Shooter) | Bola kuning kecil. Proyektil player sudah memakai panah dan bola sihir. |
+
+Ketiganya harus diganti sebelum rilis final (aturan GDD: tidak boleh ada primitive).
+
+---|---|
 | Player | Kapsul biru dengan "hidung" penunjuk arah |
 | Vanguard / Elite | Kapsul merah besar / merah tua, lebih besar (skala 1,3) |
 | Shooter | Kapsul kuning |
@@ -345,7 +354,8 @@ Assets/_Game/
   - senjata (dari tim): model, VFX serangan, proyektil, dan VFX kena terpasang di setiap senjata.
   - prefab level: collider ruangan tetap di layer Obstacle, dan dressing tertempel serta greybox tersembunyi di keenam level.
   - audio: pilihan variasi tidak berulang, hitungan langkah kaki, crossfade, isi AudioLibrary lengkap (termasuk satu suara per senjata), setting import, slider Musik/Efek, dan suara menu.
-  - Totalnya **301 tes**, semuanya lulus.
+  - karakter: tidak ada primitive di player dan musuh, model beranimasi dengan material URP dan emission, controller lengkap, telegraph di model, Elite lebih merah, senjata di tulang tangan, kecepatan animasi serangan, dan corpse.
+  - Totalnya **321 tes**, semuanya lulus.
 - **Main-tes di Editor:** Play Mode lewat Unity MCP. Setiap perilaku AI (patrol, chase/hold, token, search, cover, peek, flee, flank, backstab), seluruh loop sampai Victory/Game Over, Restart, UI, dan F1 sudah dicek, dan screenshot-nya ada di `Temp/Captures/`.
 
 ---
@@ -432,6 +442,34 @@ File ada di `Assets/_Game/Audio/`: `Music/`, `Ambience/`, dan `SFX/Kenney RPG/` 
 
 ---
 
+## 17. Karakter
+
+Model dan animasi dibuat oleh `CharacterBuilder` (dipanggil `Razef/Build/Prefabs`). File paket vendor tidak diubah, kecuali flag loop pada beberapa klip goblin.
+
+| Karakter | Model | Material | Catatan |
+|---|---|---|---|
+| Player | Battle Wizard Poly Art | tekstur Standard, dijadikan URP | Senjata dipasang di tulang tangan kanan/kiri |
+| Vanguard | Golem (Kevin Iglesias, *Humanoid Giant*) | URP bawaan paket | Tinggi model 1,15× hitbox, supaya terasa sebagai tank |
+| Vanguard Elite | Golem yang sama | tint merah | |
+| Shooter | Mini Legion Lich | tekstur **HP** (`freeUV.png`) | |
+| Flanker | Goblin | URP bawaan paket | Membawa pedang dan perisai |
+
+**Animasi.** Satu Animator Controller per karakter, di `Art/Animators/`:
+- `Locomotion`: blend idle → jalan → lari berdasarkan kecepatan (dari CharacterController player atau NavMeshAgent musuh).
+- `Attack`: dipicu saat serangan dimulai. Kecepatannya disesuaikan supaya klip selesai dalam durasi serangan (0,5×–3×). Player punya dua serangan: ayunan untuk melee, *cast* untuk busur dan tongkat.
+- `Hit`: saat terkena damage.
+- `Die`: saat mati.
+
+Golem tidak punya animasi mati, jadi memakai `die` milik Lich (retarget Humanoid).
+
+**Mati.** AI, collider, dan hitbox musuh langsung hilang seperti sebelumnya, jadi hitungan kill dan pintu tidak berubah. Modelnya dilepas sebagai *corpse* yang memainkan animasi mati selama 1,8 detik, lalu hilang. Waktunya dihitung dengan waktu unscaled, supaya tetap berjalan saat layar Victory atau Game Over mem-pause game [Asumsi].
+
+**Telegraph.** Material karakter memakai emission. Selama ancang-ancang serangan melee, `EnemyAttack` menyalakan emission putih di semua renderer model.
+
+**Senjata player.** Mount senjata dipasang di tulang tangan, dengan rotasi yang mengikuti arah badan saat pose idle. Karena itu, offset dan rotasi pegangan senjata dari tim tetap bisa dipakai. Ayunan prosedural `PlayerWeaponVisual` dimatikan (`proceduralMotion = false`), karena sekarang animasi serangan yang menggerakkan senjata. VFX tebasan tetap jalan.
+
+---
+
 ## Riwayat perubahan
 
 - **2026-10-13**: desain awal disetujui (full loop, satu scene + level prefab, tangan kosong/Tinju, Debug Mode berbasis LineRenderer).
@@ -488,3 +526,9 @@ File ada di `Assets/_Game/Audio/`: `Music/`, `Ambience/`, dan `SFX/Kenney RPG/` 
   - Musik main menu dan Victory (*Spooky Dungeon*), ambience dungeon di dalam game, dan efek dari Kenney RPG Audio untuk senjata, gerak, pintu, Altar, kartu, dan menu (§16).
   - Slider Musik dan Efek kini benar-benar mengatur volume (sebelumnya hanya Volume Utama yang berfungsi).
   - Total tes: 301.
+- **2026-10-20**: model karakter (§17).
+  - Player: wizard. Vanguard dan Elite: golem (Elite merah). Shooter: Lich. Flanker: goblin.
+  - Animasi jalan, serang, kena, dan mati. Musuh meninggalkan corpse yang beranimasi mati.
+  - Telegraph serangan memakai emission di model, menggantikan kedipan kapsul.
+  - Senjata dipegang di tangan wizard.
+  - Total tes: 321.

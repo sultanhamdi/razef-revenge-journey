@@ -1,32 +1,38 @@
 using System.Collections;
+using Razef.Characters;
 using Razef.Combat;
 using UnityEngine;
 
 namespace Razef.AI
 {
-    /// <summary>Enemy melee strikes (telegraphed by flashing white during the windup) and projectile shots.</summary>
+    /// <summary>Enemy melee strikes (telegraphed by the model glowing white and winding up its attack animation) and
+    /// projectile shots.</summary>
     public class EnemyAttack : MonoBehaviour
     {
         const float MeleeReachAllowance = 0.5f;
         const float MeleeConeDeg = 120f;
         const float Recovery = 0.15f;
-        static readonly int BaseColor = Shader.PropertyToID("_BaseColor");
+        /// <summary>A shot plays its attack animation over this long (the projectile leaves at the start).</summary>
+        const float ShotAnimation = 0.6f;
+        static readonly int EmissionColor = Shader.PropertyToID("_EmissionColor");
+        static readonly Color Telegraph = new Color(0.75f, 0.75f, 0.75f);
 
-        public Renderer body;
+        [Tooltip("Renderers that glow during a melee windup (their materials need the _EMISSION keyword).")]
+        public Renderer[] bodies = new Renderer[0];
         public Projectile projectilePrefab;
 
-        Color baseColor = Color.red;
         Health target;
         MaterialPropertyBlock block;
+        CharacterAnimator animator;
 
         public bool IsBusy { get; private set; }
         public float LastAttackTime { get; private set; } = float.NegativeInfinity;
 
-        public void Configure(Color color, Health player)
+        public void Configure(Health player)
         {
-            baseColor = color;
             target = player;
-            SetBodyColor(baseColor);
+            animator = GetComponent<CharacterAnimator>();
+            SetGlow(false);
         }
 
         public void StartMelee(float windup, float range, float damage, float multiplier, bool backstab)
@@ -39,9 +45,10 @@ namespace Razef.AI
         {
             IsBusy = true;
             LastAttackTime = Time.time;
-            SetBodyColor(Color.white);
+            SetGlow(true);
+            if (animator != null) animator.PlayAttack(0, windup + Recovery);
             if (windup > 0f) yield return new WaitForSeconds(windup);
-            SetBodyColor(baseColor);
+            SetGlow(false);
 
             if (target != null && !target.IsDead)
             {
@@ -67,6 +74,7 @@ namespace Razef.AI
         {
             if (projectilePrefab == null) return;
             LastAttackTime = Time.time;
+            if (animator != null) animator.PlayAttack(0, ShotAnimation);
             Vector3 dir = targetPoint - transform.position;
             dir.y = 0f;
             dir = dir.sqrMagnitude > 1e-6f ? dir.normalized : transform.forward;
@@ -85,16 +93,19 @@ namespace Razef.AI
         {
             StopAllCoroutines();
             IsBusy = false;
-            SetBodyColor(baseColor);
+            SetGlow(false);
         }
 
-        void SetBodyColor(Color color)
+        void SetGlow(bool on)
         {
-            if (body == null) return;
             block ??= new MaterialPropertyBlock();
-            body.GetPropertyBlock(block);
-            block.SetColor(BaseColor, color);
-            body.SetPropertyBlock(block);
+            foreach (var body in bodies)
+            {
+                if (body == null) continue;
+                body.GetPropertyBlock(block);
+                block.SetColor(EmissionColor, on ? Telegraph : Color.black);
+                body.SetPropertyBlock(block);
+            }
         }
     }
 }

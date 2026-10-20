@@ -69,7 +69,7 @@ namespace Razef.AI
             Health.Initialize(definition.maxHP);
             Perception.Configure(definition.fovAngle, definition.viewDistance);
             Motor.Configure(definition.moveSpeed);
-            Attack.Configure(definition.color, player.Health);
+            Attack.Configure(player.Health);
 
             scorer = CreateScorer(definition.archetype);
             states = CreateStates(definition.archetype);
@@ -217,6 +217,8 @@ namespace Razef.AI
             Squad.Tokens.Release(this);
             Squad.ReleaseCover(this);
             Squad.Unregister(this);
+            var model = GetComponent<Razef.Characters.CharacterAnimator>();
+            if (model != null) model.LeaveCorpse();
             // Not a delayed Destroy: the last kill can open the end screen (timeScale 0), which would freeze the delay.
             Destroy(gameObject);
         }

@@ -2,7 +2,7 @@
 
 Daftar aset art dan audio yang dibutuhkan untuk rilis final. Sumber utamanya [GDD §6](../game_design_document_isaac_s_equation.md). Aset di luar GDD ditandai **[Tambahan]**.
 
-- **Status saat ini:** karakter, senjata, dan sebagian prop masih **greybox**. Lantai dan dinding memakai DungeonModularPack; enam level kini dihias bervariasi dengan Multistory Dungeons 2 dan Blue Olive Studio. Audio sudah terpasang (§6). UI sudah final (gaya "Lab Alkemis Malam").
+- **Status saat ini:** karakter dan senjata sudah memakai model (lihat [dokumen desain §17](razef-design.md)). Pintu, Altar, dan proyektil musuh masih **greybox**. Lantai dan dinding memakai DungeonModularPack; enam level kini dihias bervariasi dengan Multistory Dungeons 2 dan Blue Olive Studio. Audio sudah terpasang (§6). UI sudah final (gaya "Lab Alkemis Malam").
 - **Syarat GDD:** rilis final **tidak boleh** memakai primitive Unity (Cube, Capsule).
 - **Gaya:** Stylized 3D / hand-painted, tema **Medieval Fantasy Alchemy Lab** (kayu hangat, emas/kuningan, cahaya lilin, buku sihir). Semua aset harus bergaya serupa.
 
@@ -14,11 +14,11 @@ Centang `[x]` kalau asetnya sudah didapat. Kolom **Sumber** diisi nama pack atau
 
 | | Aset | Model (saran GDD) | Animasi | Sumber |
 |---|---|---|---|---|
-| [ ] | **Player** (Razef, sang alkemis) | Penyihir berjubah / *apprentice* | Idle, Walk/Run, Melee Swing (pedang/palu/tombak), Ranged Shoot/Cast (busur/tongkat), Death. **[Tambahan]** Punch (tangan kosong), Dodge/Dash, Hit | **Dipilih:** [Battle Wizard Poly Art](https://assetstore.unity.com/packages/3d/characters/humanoids/fantasy/battle-wizard-poly-art-128097) (sudah ada animasi) |
-| [ ] | **Vanguard** (melee tank) | Clay Golem, atau ksatria berzirah karat | Heavy Idle, Slow Walk/Lumber, Heavy Smash, Death. **[Tambahan]** Hit | **Dipilih:** [Giant Monster Model Golem](https://assetstore.unity.com/packages/3d/characters/humanoids/fantasy/giant-monster-model-golem-278960), varian batu berlumut. Animasi terpisah: [Giant Animations Free](https://assetstore.unity.com/packages/3d/animations/giant-animations-free-215962) |
-| [ ] | **Vanguard Elite** **[Tambahan]** | Model Vanguard yang diperbesar dengan warna lain (misalnya golem retak bercahaya) | sama dengan Vanguard | **Dipilih:** golem yang sama, varian merah |
-| [ ] | **Shooter** (ranged sniper) | Plague Doctor, atau Floating Grimoire | Idle, Quick Run, Take Cover/Crouch, Cast/Shoot, Death. **[Tambahan]** Hit | **Dipilih:** [Mini Legion Lich PBR HP Polyart](https://assetstore.unity.com/packages/3d/characters/humanoids/fantasy/mini-legion-lich-pbr-hp-polyart-91497) (sudah ada animasi) |
-| [ ] | **Flanker** (lincah) | Homunculus kecil, atau Shadow Imp | Fast Idle, Sprint, Quick Strike, Death. **[Tambahan]** Hit | **Dipilih:** [Goblins Characters with Animations](https://assetstore.unity.com/packages/3d/characters/goblins-characters-with-animations-129599) |
+| [x] | **Player** (Razef, sang alkemis) | Penyihir berjubah / *apprentice* | Idle, Walk/Run, Melee Swing (pedang/palu/tombak), Ranged Shoot/Cast (busur/tongkat), Death. **[Tambahan]** Punch (tangan kosong), Dodge/Dash, Hit | **Dipilih:** [Battle Wizard Poly Art](https://assetstore.unity.com/packages/3d/characters/humanoids/fantasy/battle-wizard-poly-art-128097) (sudah ada animasi) |
+| [x] | **Vanguard** (melee tank) | Clay Golem, atau ksatria berzirah karat | Heavy Idle, Slow Walk/Lumber, Heavy Smash, Death. **[Tambahan]** Hit | **Terpasang:** golem dari [Giant Animations Free](https://assetstore.unity.com/packages/3d/animations/giant-animations-free-215962) (Kevin Iglesias). Paket ini sudah berisi model golem, jadi [Giant Monster Model Golem](https://assetstore.unity.com/packages/3d/characters/humanoids/fantasy/giant-monster-model-golem-278960) tidak dipakai. Animasi mati meminjam milik Lich. |
+| [x] | **Vanguard Elite** **[Tambahan]** | Model Vanguard yang diperbesar dengan warna lain (misalnya golem retak bercahaya) | sama dengan Vanguard | **Dipilih:** golem yang sama, varian merah |
+| [x] | **Shooter** (ranged sniper) | Plague Doctor, atau Floating Grimoire | Idle, Quick Run, Take Cover/Crouch, Cast/Shoot, Death. **[Tambahan]** Hit | **Dipilih:** [Mini Legion Lich PBR HP Polyart](https://assetstore.unity.com/packages/3d/characters/humanoids/fantasy/mini-legion-lich-pbr-hp-polyart-91497) (sudah ada animasi) |
+| [x] | **Flanker** (lincah) | Homunculus kecil, atau Shadow Imp | Fast Idle, Sprint, Quick Strike, Death. **[Tambahan]** Hit | **Dipilih:** [Goblins Characters with Animations](https://assetstore.unity.com/packages/3d/characters/goblins-characters-with-animations-129599) |
 
 Catatan:
 - Kolom **Sumber** di atas berisi pilihan tim (2026-10-20). Centang `[x]` setelah model diimpor dan terpasang di prefab musuh/player.
