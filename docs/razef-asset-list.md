@@ -54,8 +54,8 @@ Catatan:
 
 | | Aset | Jumlah | Dipakai di | Sumber |
 |---|---|---|---|---|
-| [ ] | Ikon senjata | 6 (termasuk tinju) | HUD dan kartu MathGate. GDD §7.1 minta "ikon senjata saat ini"; sekarang masih belah ketupat berisi huruf | |
-| [ ] | Ikon buff **[Tambahan, opsional]** | 15 | Daftar buff di HUD dan kartu MathGate (sekarang hanya teks) | |
+| [x] | Ikon senjata | 6 (termasuk tinju) | HUD dan kartu MathGate. GDD §7.1 minta "ikon senjata saat ini"; sekarang masih belah ketupat berisi huruf | |
+| [x] | Ikon buff **[Tambahan, opsional]** | 15 | Daftar buff di HUD dan kartu MathGate (sekarang hanya teks) | |
 | [ ] | Ikon tipe musuh **[Tambahan, opsional]** | 3 | Baris ancaman di MathGate | |
 
 Gaya ikon sebaiknya cocok dengan UI sekarang: garis emas/kuningan di atas latar gelap.
