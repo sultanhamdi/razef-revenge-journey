@@ -64,7 +64,10 @@ namespace Razef.UI
         public static string ThreatRow(ThreatSummary t, Color muted, Color counts, Color groups)
         {
             string m = ColorUtility.ToHtmlStringRGB(muted), c = ColorUtility.ToHtmlStringRGB(counts), g = ColorUtility.ToHtmlStringRGB(groups);
-            string row = $"<color=#{m}>{Loc.T("choice.threat.label")}</color>    <color=#{c}>{Loc.T("choice.threat", t.Melee, t.Ranged)}</color>";
+            string countText = t.Boss > 0 && t.Melee == 0 && t.Ranged == 0
+                ? Loc.T("choice.threat.boss", t.Boss)
+                : Loc.T("choice.threat", t.Melee, t.Ranged) + (t.Boss > 0 ? "   " + Loc.T("choice.threat.boss", t.Boss) : "");
+            string row = $"<color=#{m}>{Loc.T("choice.threat.label")}</color>    <color=#{c}>{countText}</color>";
             if (t.Groups != null && t.Groups.Count > 0)
                 row += $"    <color=#{g}>{string.Join(Separator, t.Groups.Select(x => $"{x.Count} {Loc.EnemyName(x.Id, x.Name)}"))}</color>";
             return row;

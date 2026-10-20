@@ -21,7 +21,7 @@ namespace Razef.Tests
             mesh != null && AssetDatabase.GetAssetPath(mesh) == "Library/unity default resources" &&
             new[] { "Cube", "Capsule", "Sphere", "Cylinder", "Quad", "Plane" }.Contains(mesh.name);
 
-        [TestCase("player")] [TestCase("vanguard")] [TestCase("vanguard_elite")] [TestCase("shooter")] [TestCase("flanker")]
+        [TestCase("player")] [TestCase("vanguard")] [TestCase("vanguard_elite")] [TestCase("shooter")] [TestCase("flanker")] [TestCase("dragon")]
         public void Character_HasNoPrimitives(string id)
         {
             var prefab = PrefabOf(id);
@@ -29,7 +29,7 @@ namespace Razef.Tests
                 Assert.IsFalse(IsBuiltinPrimitive(f.sharedMesh), $"{id}: {f.name} is a {f.sharedMesh.name}");
         }
 
-        [TestCase("player")] [TestCase("vanguard")] [TestCase("vanguard_elite")] [TestCase("shooter")] [TestCase("flanker")]
+        [TestCase("player")] [TestCase("vanguard")] [TestCase("vanguard_elite")] [TestCase("shooter")] [TestCase("flanker")] [TestCase("dragon")]
         public void Character_IsAnimatedUrpModel(string id)
         {
             var prefab = PrefabOf(id);
@@ -57,7 +57,7 @@ namespace Razef.Tests
             }
         }
 
-        [TestCase("vanguard")] [TestCase("vanguard_elite")] [TestCase("shooter")] [TestCase("flanker")]
+        [TestCase("vanguard")] [TestCase("vanguard_elite")] [TestCase("shooter")] [TestCase("flanker")] [TestCase("dragon")]
         public void Enemy_TelegraphsOnTheModel(string id)
         {
             var attack = PrefabOf(id).GetComponent<EnemyAttack>();

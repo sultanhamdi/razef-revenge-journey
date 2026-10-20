@@ -8,7 +8,7 @@ using UnityEngine;
 
 namespace Razef.Editor
 {
-    /// <summary>Generates the Safe Room and Level 1–5 prefabs (design doc §6): the greybox gameplay layout, plus the
+    /// <summary>Generates the Safe Room, Level 1–5 and Level 6 (boss) prefabs (design doc §6): the greybox gameplay layout, plus the
     /// hand-made art from <see cref="DressingPath"/> when it exists.</summary>
     public static class LevelPrefabBuilder
     {
@@ -80,6 +80,10 @@ namespace Razef.Editor
                         new Box(9.5f, 5, 1.2f, 1.2f), new Box(9.5f, -4, 1.2f, 1.2f), new Box(2.5f, 3, 1.2f, 1.2f), new Box(2.5f, -2, 1.2f, 1.2f))
                     .ToArray(),
                 EnemySpawns = new[] { V(-9.5f, 8), V(9.5f, 8), V(0, 8), V(-3, 6), V(3, 6) } },
+            // L6 The Dragon's Lair (not in the GDD, design doc §18) — an open arena; four pillars block the fire breath.
+            new Layout { Number = 6, Asset = "Level_6", Altar = V(0, -5),
+                Obstacles = Mirror(new Box(6, 3, 1.6f, 1.6f), new Box(6, -3.5f, 1.6f, 1.6f)).ToArray(),
+                EnemySpawns = new[] { V(0, 6) } },
         };
 
         [MenuItem("Razef/Build/Levels")]

@@ -63,6 +63,7 @@ namespace Razef.Editor
                 attack.projectilePrefab = projectile;
                 root.AddComponent<Razef.AI.EnemyBrain>();
                 AddDebugView(root, s);
+                if (def.archetype == Razef.AI.EnemyArchetype.Dragon) AddTelegraph(root);
 
                 SetLayerRecursively(root, Layers.Enemy);
                 Save(root, path);
@@ -105,6 +106,22 @@ namespace Razef.Editor
             label.rectTransform.sizeDelta = new Vector2(8f, 2f);
             labelGo.SetActive(false);
             view.label = label;
+        }
+
+        /// <summary>Floor outline of a boss strike during its windup (design doc §18).</summary>
+        static void AddTelegraph(GameObject root)
+        {
+            var go = new GameObject("Telegraph");
+            go.transform.SetParent(root.transform, false);
+            var line = go.AddComponent<LineRenderer>();
+            line.widthMultiplier = 0.12f;
+            line.numCornerVertices = 2;
+            line.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            line.receiveShadows = false;
+            line.sharedMaterial = GreyboxMaterials.GetUnlit("Telegraph", new Color(1f, 0.25f, 0.1f));
+            line.enabled = false;
+            // On the root, where EnemyAttack looks it up; the line itself lives on the child.
+            root.AddComponent<Razef.AI.AreaTelegraph>().line = line;
         }
 
         static void Assign(Razef.AI.EnemyDefinition def, string path)

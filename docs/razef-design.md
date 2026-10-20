@@ -32,7 +32,7 @@ Dokumen ini mencatat **semua keputusan desain dan detail implementasi** prototyp
 ## 2. Alur Game
 
 ```
-Safe Room ──(pintu, boleh tanpa memilih senjata)──► Level 1 ──► MathGate ──► Level 2 ──► … ──► Level 5 ──► Victory
+Safe Room ──(pintu, boleh tanpa memilih senjata)──► Level 1 ──► MathGate ──► Level 2 ──► … ──► Level 5 ──► MathGate ──► Level 6 (boss) ──► Victory
                                                      ▲ HP 0 di mana saja ──► Game Over
 ```
 
@@ -41,7 +41,7 @@ Safe Room ──(pintu, boleh tanpa memilih senjata)──► Level 1 ──► 
 3. **Semua musuh mati**: player **di-heal 30% dari Max HP** [Asumsi] (tidak melebihi Max HP), dan **Altar Grimoire** muncul di tengah ruangan.
 4. **E di Altar**: game di-pause (`Time.timeScale = 0`) dan panel MathGate tampil. Pilihan player permanen. Setelah memilih, pintu terbuka.
 5. **Masuk pintu**: lanjut ke level berikutnya (kembali ke langkah 2).
-6. **Level 5 selesai**: Victory. Tidak ada MathGate setelah Level 5.
+6. **Level 5 selesai**: MathGate terakhir, dengan Threat "1 Boss". **Level 6** berisi boss naga (§18) [Tambahan, keputusan tim]. **Level 6 selesai**: Victory. Level 1–5 tetap persis sesuai GDD.
 7. **HP 0**: Game Over.
 
 HP **terbawa** antar level. Pemulihan HP hanya dari heal 30% per level dan Lifesteal.
@@ -355,7 +355,8 @@ Assets/_Game/
   - prefab level: collider ruangan tetap di layer Obstacle, dan dressing tertempel serta greybox tersembunyi di keenam level.
   - audio: pilihan variasi tidak berulang, hitungan langkah kaki, crossfade, isi AudioLibrary lengkap (termasuk satu suara per senjata), setting import, slider Musik/Efek, dan suara menu.
   - karakter: tidak ada primitive di player dan musuh, model beranimasi dengan material URP dan emission, controller lengkap, telegraph di model, Elite lebih merah, senjata di tulang tangan, kecepatan animasi serangan, dan corpse.
-  - Totalnya **321 tes**, semuanya lulus.
+  - boss: skor utility naga (pilihan serangan menurut build player), area serangan kerucut/lingkaran, cooldown per serangan, fase 2 sekali, data naga dan Level 6, Threat "1 Boss", bar boss di HUD, alur 6 level, dan collider dressing yang bisa dibaca NavMesh.
+  - Totalnya **348 tes**, semuanya lulus.
 - **Main-tes di Editor:** Play Mode lewat Unity MCP. Setiap perilaku AI (patrol, chase/hold, token, search, cover, peek, flee, flank, backstab), seluruh loop sampai Victory/Game Over, Restart, UI, dan F1 sudah dicek, dan screenshot-nya ada di `Temp/Captures/`.
 
 ---
@@ -364,7 +365,7 @@ Assets/_Game/
 
 Model karakter dan animasinya (pilihan tim sudah dicatat di [daftar aset](razef-asset-list.md) §1), dan VFX polish. Audio sudah terpasang (§16).
 
-**Rencana [Tambahan]:** **Level 6** ditambahkan setelah Level 5, berisi satu boss naga (diputuskan 2026-10-20). Level 1–5 tetap sesuai GDD, dan Victory pindah ke setelah boss kalah. Ada MathGate terakhir sebelum boss. Naga punya napas api, cakar, hentakan sayap, dan fase 2 di bawah 50% HP, dengan Utility AI + FSM yang tampil di F1. Belum diimplementasikan. Keputusan lengkapnya ada di [daftar aset](razef-asset-list.md) §7.
+**Level 6 (boss naga)** sudah diimplementasikan, lihat §18.
 
 ---
 
@@ -470,6 +471,51 @@ Golem tidak punya animasi mati, jadi memakai `die` milik Lich (retarget Humanoid
 
 ---
 
+## 18. Level 6: boss naga [Tambahan]
+
+Level tambahan setelah Level 5 (keputusan tim 2026-10-20). Tidak ada di GDD, jadi **semua angka di bawah [Asumsi]**, disetel untuk build akhir player. Angka bisa diubah di `Data/Enemies/Enemy_Dragon.asset` (bagian `boss` dan `tuning`).
+
+**Alur.** Setelah Level 5 ada MathGate terakhir dengan Threat "1 Boss". Boss dihitung terpisah, bukan sebagai Melee. Level 6 hanya berisi naga, dan Victory muncul saat naga mati. HUD menampilkan `LEVEL n / 6`, ditambah **bar HP boss** di bawah tengah layar selama pertarungan.
+
+**Naga.** Model TerrorBringer merah (FourEvilDragonsHP, tekstur HP):
+- HP 700, kecepatan 3;
+- pandangan 360° sejauh 40 m (selalu tahu posisi player, kecuali terhalang);
+- knockback dari senjata player hanya 15%.
+
+**Serangan.** Setiap serangan menampilkan garis telegraph merah di lantai (kerucut atau lingkaran) dan cahaya putih di badan selama windup. Arah serangan dikunci saat windup dimulai, jadi player bisa menghindar dengan keluar dari area atau dodge (kebal). Damage tertahan oleh pilar (layer Obstacle).
+
+| Serangan | Damage | Area | Windup | Cooldown | Lainnya |
+|---|---|---|---|---|---|
+| Cakar | 22 | kerucut 120°, 3,5 m | 0,5 s | 1,6 s | |
+| Napas api | 18 | kerucut 60°, 8 m | 0,9 s | 4 s | VFX api |
+| Hentakan sayap | 10 | lingkaran 4,5 m | 0,6 s | 5 s | knockback 12 (±3 m) |
+
+**Fase 2** (HP < 50%, sekali):
+- naga mengaum 1,6 detik;
+- windup ×0,8 dan cooldown ×0,7;
+- napas api meninggalkan **3 genangan api** di sepanjang kerucutnya: radius 1,2 m, 8 damage/detik, 4 detik.
+
+**AI: Utility AI + FSM** (`DragonScorer`, state `BossChaseState` dan `BossStrikeState`). Naga membaca stat player saat ini:
+
+| Aksi | Skor |
+|---|---|
+| Chase | 0,4 kalau sadar |
+| Cakar | 0,8 + 0,15 × (1 − HP player). Makin agresif kalau player lemah |
+| Napas api | 0,7, +0,2 kalau player **ranged**, +0,1 kalau player di luar jangkauan cakar |
+| Hentakan sayap | 0,55 + 0,35 × ancaman melee. Ancaman melee = 0 untuk player ranged; untuk player melee naik dari 0 di damage 15 sampai 1 di damage 35 |
+
+Jadi build melee yang memukul keras akan didorong menjauh, build ranged diserang dengan napas api, dan player yang HP-nya rendah dikejar dengan cakar. Setiap serangan punya cooldown sendiri. Skor hanya dihitung kalau serangan siap dan player dalam jangkauan.
+
+**F1** menampilkan state naga (CHASE, CLAW, FIRE BREATH, WING GUST, ditambah "(ENRAGED)" di fase 2), target, dan 3 skor utility tertinggi, sama seperti musuh lain.
+
+**Arena.** Ruangan terbuka dengan 4 pilar (`Level_6`). Pilar dipakai untuk berlindung dari napas api. Dekorasinya ada di `Prefabs/Levels/Dressing/Level_6_Dressing.prefab`, bertema Inferno World (lihat §11 tentang dressing).
+
+**Efek:** napas api dan genangan api dibuat `BossBuilder` (`Razef/Build/Boss`) dengan material partikel Additive sendiri (`M_VFX_Fire`). Hentakan sayap memakai `CFXR2 Ground Hit`. Corpse musuh dibersihkan saat level di-unload.
+
+**Animasi naga:** jalan dan lari, `Claw Attack` (cakar), `Flame Attack` (napas), `Defend` (hentakan sayap), `Scream` (auman fase 2), `Get Hit`, dan `Die`.
+
+---
+
 ## Riwayat perubahan
 
 - **2026-10-13**: desain awal disetujui (full loop, satu scene + level prefab, tangan kosong/Tinju, Debug Mode berbasis LineRenderer).
@@ -532,3 +578,9 @@ Golem tidak punya animasi mati, jadi memakai `die` milik Lich (retarget Humanoid
   - Telegraph serangan memakai emission di model, menggantikan kedipan kapsul.
   - Senjata dipegang di tangan wizard.
   - Total tes: 321.
+- **2026-10-20**: Level 6, boss naga (§18).
+  - MathGate terakhir setelah Level 5, dan Victory dipindah ke setelah boss kalah.
+  - Naga: Utility AI + FSM dengan cakar, napas api, dan hentakan sayap. Ada telegraph di lantai dan fase 2 dengan genangan api.
+  - Bar HP boss di HUD. Arena bertema Inferno World dengan 4 pilar untuk berlindung.
+  - Player bisa terkena knockback.
+  - Total tes: 348.

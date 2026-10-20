@@ -80,6 +80,7 @@ namespace Razef.Localization
             ["choice.hint"] = "[1–4] Pick · Click a card",
             ["choice.threat.label"] = "Next threat",
             ["choice.threat"] = "{0} Melee   {1} Ranged",
+            ["choice.threat.boss"] = "{0} Boss",
             ["card.newweapon"] = "NEW WEAPON",
             ["card.buff"] = "BUFF · {0}",
             ["card.take"] = "Take this weapon",
@@ -138,6 +139,7 @@ namespace Razef.Localization
             ["enemy.vanguard_elite.name"] = "Vanguard Elite",
             ["enemy.flanker.name"] = "Flanker",
             ["enemy.shooter.name"] = "Shooter",
+            ["enemy.dragon.name"] = "Dragon",
 
             // buffs
             ["buff.agility_draw.name"] = "Agility Draw",

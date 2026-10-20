@@ -232,7 +232,7 @@ Pack gratis yang persis bernuansa ini **jarang ada**. Sebagian besar pack gratis
 
 ## 7. Rencana: Level 6, boss naga **[Tambahan]**
 
-Tim menambah **Level 6** setelah Level 5: satu boss terakhir berbentuk **naga**. Belum diimplementasikan.
+Tim menambah **Level 6** setelah Level 5: satu boss terakhir berbentuk **naga**. **Sudah diimplementasikan**, lihat [dokumen desain §18](razef-design.md).
 
 ### Kandidat aset
 
@@ -263,4 +263,4 @@ Tim menambah **Level 6** setelah Level 5: satu boss terakhir berbentuk **naga**.
 4. **AI:** Utility AI + FSM seperti musuh lain. Naga memilih serangan berdasarkan jarak dan stat player saat ini. AI Debug Mode (F1) ikut menampilkan state, target, dan skor utility-nya.
 5. **Angka:** HP, damage, dan kecepatan diisi angka awal yang seimbang dengan build akhir player, ditandai **[Asumsi]**, lalu disesuaikan tim setelah dicoba.
 
-Detail desain dan angkanya akan ditulis di [dokumen desain](razef-design.md) saat boss dirancang.
+Detail desain dan angkanya ada di [dokumen desain §18](razef-design.md).

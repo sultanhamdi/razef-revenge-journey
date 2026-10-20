@@ -8,7 +8,8 @@ using UnityEngine.UI;
 
 namespace Razef.UI
 {
-    /// <summary>HP bar, dodge cooldown, weapon + buffs (top-left) and level / enemies left (top-right), spec §5.6.</summary>
+    /// <summary>HP bar, dodge cooldown, weapon + buffs (top-left), level / enemies left (top-right), spec §5.6, and the
+    /// boss bar (bottom centre) while a boss lives (design doc §18).</summary>
     public class HUDView : MonoBehaviour
     {
         public RectTransform hpFill;
@@ -19,6 +20,9 @@ namespace Razef.UI
         public RectTransform dodgeFill;
         public TMP_Text levelText;
         public TMP_Text enemiesText;
+        public GameObject bossPanel;
+        public TMP_Text bossName;
+        public RectTransform bossFill;
 
         GameManager game;
 
@@ -45,6 +49,15 @@ namespace Razef.UI
             bool combat = game.Flow.Phase == RunPhase.Combat && game.levelManager.Squad != null;
             enemiesText.gameObject.SetActive(combat);
             if (combat) enemiesText.text = Loc.T("hud.enemies", game.levelManager.Squad.AliveCount);
+
+            var boss = combat ? game.Boss : null;
+            if (bossPanel != null && bossPanel.activeSelf != (boss != null)) bossPanel.SetActive(boss != null);
+            if (boss != null)
+            {
+                SetFill(bossFill, boss.Health.Percent);
+                string name = Loc.EnemyName(boss.Definition.id, boss.Definition.displayName);
+                if (bossName.text != name) bossName.text = name;
+            }
         }
 
         static void SetFill(RectTransform fill, float amount)

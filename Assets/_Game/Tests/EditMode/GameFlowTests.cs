@@ -33,7 +33,9 @@ namespace Razef.Tests
         }
 
         [Test]
-        public void HappyPath_ReachesVictoryAfterLevel5()
+        /// <summary>Levels 1–5 as in the GDD, each followed by a MathGate (the last one before the boss), then the Level 6
+        /// boss; beating it wins (design doc §18).</summary>
+        public void HappyPath_ReachesVictoryAfterBossLevel6()
         {
             Assert.AreEqual(RunPhase.SafeRoom, flow.Phase);
             Assert.IsTrue(flow.AltarAvailable);
@@ -44,7 +46,7 @@ namespace Razef.Tests
             Assert.IsTrue(flow.SafeRoomPicked);
             Assert.IsTrue(flow.OnDoorPassed());
 
-            for (int level = 1; level <= 4; level++)
+            for (int level = 1; level < GameFlow.FinalLevel; level++)
             {
                 Assert.AreEqual(RunPhase.Combat, flow.Phase, $"level {level}");
                 Assert.AreEqual(level, flow.LevelIndex);
@@ -61,7 +63,7 @@ namespace Razef.Tests
                 Assert.IsTrue(flow.OnDoorPassed());
             }
 
-            Assert.AreEqual(5, flow.LevelIndex);
+            Assert.AreEqual(6, flow.LevelIndex);
             AllDeadThisFrame();
             Assert.AreEqual(RunPhase.Victory, flow.Phase);
             Assert.IsTrue(flow.IsTerminal);

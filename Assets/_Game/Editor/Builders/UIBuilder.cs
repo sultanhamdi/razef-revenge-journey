@@ -137,6 +137,24 @@ namespace Razef.Editor
             Place(info.gameObject, new Vector2(1f, 1f), new Vector2(-28f, -28f), new Vector2(320f, 96f), new Vector2(1f, 1f));
             hud.levelText = Line(t, info.transform, "LevelText", "SAFE ROOM", t.titleFont, 28f, t.brassHi, TopCenter, new Vector2(0f, -14f), new Vector2(300f, 40f), 10f);
             hud.enemiesText = Line(t, info.transform, "Enemies", "MUSUH · 0", t.bodyFont, 22f, t.muted, TopCenter, new Vector2(0f, -54f), new Vector2(300f, 30f), 20f);
+
+            // Bottom centre: the boss bar (design doc §18), hidden until a boss fight.
+            var boss = Panel(t, go.transform, "Boss", studs: true);
+            boss.raycastTarget = false;
+            Place(boss.gameObject, new Vector2(0.5f, 0f), new Vector2(0f, 34f), new Vector2(820f, 92f), new Vector2(0.5f, 0f));
+            hud.bossPanel = boss.gameObject;
+            hud.bossName = Line(t, boss.transform, "Name", IdText("enemy.dragon.name"), t.titleFont, 24f, t.brassHi, TopCenter, new Vector2(0f, -10f), new Vector2(780f, 32f), 14f);
+            var bar = Rect("Bar", boss.transform, Vector2.zero, Vector2.one);
+            Place(bar, new Vector2(0.5f, 0f), new Vector2(0f, 16f), new Vector2(760f, 26f), new Vector2(0.5f, 0f));
+            Backdrop(bar.transform, "Track", t.white, UiTheme.WithAlpha(t.ink, 0.9f));
+            var bossFill = Img(bar.transform, "Fill", t.white, t.danger);
+            bossFill.rectTransform.anchorMin = Vector2.zero;
+            bossFill.rectTransform.anchorMax = Vector2.one;
+            bossFill.rectTransform.offsetMin = new Vector2(2f, 2f);
+            bossFill.rectTransform.offsetMax = new Vector2(-2f, -2f);
+            hud.bossFill = bossFill.rectTransform;
+            Frame(t, bar.transform, t.brass);
+            boss.gameObject.SetActive(false);
             return hud;
         }
 

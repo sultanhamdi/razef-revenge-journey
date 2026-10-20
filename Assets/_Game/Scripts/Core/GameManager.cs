@@ -34,6 +34,10 @@ namespace Razef.Core
         public float PlayTime { get; private set; }
         public int Kills { get; private set; }
         public ChoiceRequest? PendingChoice { get; private set; }
+
+        /// <summary>The living boss of the current level (the Level 6 dragon), or null.</summary>
+        public EnemyBrain Boss => boundSquad == null ? null
+            : boundSquad.Members.FirstOrDefault(m => m != null && m.Definition != null && m.Definition.archetype == EnemyArchetype.Dragon);
         /// <summary>The player's saved settings (Pengaturan), applied on Awake and edited from the pause menu.</summary>
         public Razef.UI.GameSettings Settings { get; private set; }
 

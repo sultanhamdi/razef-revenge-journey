@@ -17,6 +17,7 @@ namespace Razef.Editor
         const string Lich = "Assets/Mini Legion Lich PBR HP Polyart";
         const string Goblin = "Assets/Goblins -characters with animations/Goblins -characters with animations/models";
         const string Giant = "Assets/Kevin Iglesias/Characters/Humanoid Giant";
+        const string Dragons = "Assets/FourEvilDragonsHP";
 
         /// <summary>A clip inside a model file.</summary>
         struct Clip
@@ -38,6 +39,7 @@ namespace Razef.Editor
         static Clip W(string name) => new Clip($"{Wizard}/Animations/{name}.fbx", name);
         static Clip L(string file, string name) => new Clip($"{Lich}/Animations/Lich/{file}.fbx", name);
         static Clip G(string name) => new Clip($"{Goblin}/goblin.fbx", name);
+        static Clip D(string file, string name) => new Clip($"{Dragons}/Animations/DragonTerrorBringer/{file}.fbx", name);
         static Clip K(string file) => new Clip($"{Giant}/Animations/{file}.fbx", "Giant@" + System.IO.Path.GetFileName(file).Replace("Giant@", ""));
 
         static Art ArtFor(string id)
@@ -71,6 +73,16 @@ namespace Razef.Editor
                         Model = $"{Lich}/Meshes/FreeLich.fbx", Texture = $"{Lich}/Textures/freeUV.png",
                         Idle = L("Idle", "idle"), Walk = L("Walk", "walk"), Run = L("Run", "run"),
                         Attacks = new[] { L("Attack01", "attack01") }, Hit = L("GetHit", "GetHit"), Die = L("Die", "die"),
+                    };
+                case "dragon":
+                    return new Art
+                    {
+                        Model = $"{Dragons}/Prefab/DragonTerrorBringer/Red.prefab", Texture = $"{Dragons}/Texture/DragonTerrorBringer/RedHP.png",
+                        HeightScale = 1.3f, // a boss should tower over the player; its hitbox stays the capsule
+                        Idle = D("idle01", "Idle01"), Walk = D("walk", "Walk"), Run = D("Run", "Run"),
+                        // Index = AreaStrike.animIndex / BossTuning.roarAnimIndex: claw, breath, wing gust, phase-2 roar.
+                        Attacks = new[] { D("AttackWingClaw", "Claw Attack"), D("Flame Attack", "Flame Attack"), D("Defend", "Defend"), D("scream", "Scream") },
+                        Hit = D("GetHit", "Get Hit"), Die = D("die", "Die"),
                     };
                 case "flanker":
                     return new Art

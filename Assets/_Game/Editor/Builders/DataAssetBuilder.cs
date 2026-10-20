@@ -64,6 +64,24 @@ namespace Razef.Editor
             Enemy("flanker", "Flanker", "Flanker", EnemyArchetype.Flanker, false,
                 30f, 12f, 6f, 1.5f, 140f, 12f, 1.0f, 0.2f, 0f, 0.8f, new Color(0.60f, 0.25f, 0.80f));
 
+            // Level 6 boss (design doc §18). Not in the GDD: every number here is [Asumsi], tuned against a late-game build.
+            // attackRange/cooldown/windup mirror the claw; the strikes themselves live in `boss`.
+            Enemy("dragon", "Dragon", "Naga", EnemyArchetype.Dragon, true,
+                700f, 22f, 3f, 3.5f, 360f, 40f, 1.6f, 0.5f, 0f, 1.5f, new Color(0.85f, 0.30f, 0.10f));
+            if (enemies["dragon"] is EnemyDefinition dragon && overwrite)
+            {
+                dragon.knockbackScale = 0.15f;
+                var old = dragon.boss ?? new BossTuning();
+                dragon.boss = new BossTuning
+                {
+                    claw = new AreaStrike { damage = 22f, range = 3.5f, angle = 120f, windup = 0.5f, cooldown = 1.6f, animIndex = 0, vfx = old.claw?.vfx },
+                    breath = new AreaStrike { damage = 18f, range = 8f, angle = 60f, windup = 0.9f, cooldown = 4f, animIndex = 1, vfx = old.breath?.vfx },
+                    gust = new AreaStrike { damage = 10f, range = 4.5f, angle = 360f, windup = 0.6f, cooldown = 5f, knockback = 12f, animIndex = 2, vfx = old.gust?.vfx },
+                    firePoolPrefab = old.firePoolPrefab,
+                };
+                EditorUtility.SetDirty(dragon);
+            }
+
             var levels = new List<LevelDefinition>();
             void Level(int number, string asset, string name, params (string id, int count)[] composition)
             {
@@ -85,6 +103,7 @@ namespace Razef.Editor
             Level(3, "Level_3", "Tactical Cover", ("vanguard", 1), ("shooter", 3));
             Level(4, "Level_4", "The Ambush", ("vanguard", 2), ("shooter", 1), ("flanker", 2));
             Level(5, "Level_5", "The Final Swarm", ("vanguard_elite", 2), ("shooter", 2), ("flanker", 1));
+            Level(6, "Level_6", "The Dragon's Lair", ("dragon", 1)); // not in the GDD (design doc §18)
 
             var config = BuilderUtil.LoadOrCreate<Razef.Core.GameConfig>(ConfigPath, overwrite, out _);
             if (config != null)

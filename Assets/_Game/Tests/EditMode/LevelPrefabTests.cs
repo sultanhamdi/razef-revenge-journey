@@ -32,7 +32,7 @@ namespace Razef.Tests
             return root;
         }
 
-        [TestCase(0)] [TestCase(1)] [TestCase(2)] [TestCase(3)] [TestCase(4)] [TestCase(5)]
+        [TestCase(0)] [TestCase(1)] [TestCase(2)] [TestCase(3)] [TestCase(4)] [TestCase(5)] [TestCase(6)]
         public void Prefab_IsComplete(int n)
         {
             var root = RootOf(n);
@@ -50,7 +50,7 @@ namespace Razef.Tests
 
         /// <summary>Line of sight, projectiles and melee only stop at the Obstacle layer, so the room walls must stay
         /// there even when art replaces their look.</summary>
-        [TestCase(0)] [TestCase(1)] [TestCase(2)] [TestCase(3)] [TestCase(4)] [TestCase(5)]
+        [TestCase(0)] [TestCase(1)] [TestCase(2)] [TestCase(3)] [TestCase(4)] [TestCase(5)] [TestCase(6)]
         public void RoomColliders_StayOnTheirLayers(int n)
         {
             var geometry = RootOf(n).transform.Find("Geometry");
@@ -65,7 +65,7 @@ namespace Razef.Tests
 
         /// <summary>Art lives in Prefabs/Levels/Dressing, which the level builder never writes: the builder nests it and
         /// hides the greybox it replaces, so rebuilding a level keeps the art.</summary>
-        [TestCase(0)] [TestCase(1)] [TestCase(2)] [TestCase(3)] [TestCase(4)] [TestCase(5)]
+        [TestCase(0)] [TestCase(1)] [TestCase(2)] [TestCase(3)] [TestCase(4)] [TestCase(5)] [TestCase(6)]
         public void Dressing_IsNested_AndHidesGreybox(int n)
         {
             var root = RootOf(n);
@@ -79,6 +79,15 @@ namespace Razef.Tests
                 Assert.IsFalse(r.enabled, $"level {n} greybox {r.name} hidden");
         }
 
+        /// <summary>The NavMesh is baked at runtime from physics colliders; in a player build it can't read a mesh that
+        /// isn't Read/Write enabled ("Source mesh … does not allow read access").</summary>
+        [TestCase(0)] [TestCase(1)] [TestCase(2)] [TestCase(3)] [TestCase(4)] [TestCase(5)] [TestCase(6)]
+        public void Dressing_MeshCollidersAreReadable(int n)
+        {
+            foreach (var c in RootOf(n).GetComponentsInChildren<MeshCollider>(true))
+                Assert.IsTrue(c.sharedMesh == null || c.sharedMesh.isReadable, $"level {n}: {c.name} uses unreadable {c.sharedMesh?.name}");
+        }
+
         [Test]
         public void ShooterLevels_HaveEnoughCover()
         {
@@ -90,7 +99,7 @@ namespace Razef.Tests
             }
         }
 
-        [TestCase(1)] [TestCase(2)] [TestCase(3)] [TestCase(4)] [TestCase(5)]
+        [TestCase(1)] [TestCase(2)] [TestCase(3)] [TestCase(4)] [TestCase(5)] [TestCase(6)]
         public void NavMesh_ConnectsPlayerSpawnToEnemySpawnsAndDoor(int n)
         {
             instance = Object.Instantiate(LoadLevel(n).prefab);

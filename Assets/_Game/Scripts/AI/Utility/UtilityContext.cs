@@ -21,5 +21,13 @@ namespace Razef.AI
         public float SelfHpPercent;
         public float AttackRange;
         public PlayerSnapshot Player;
+
+        // Dragon (design doc §18): each strike has its own range and cooldown.
+        public bool ClawReady;
+        public bool BreathReady;
+        public bool GustReady;
+        public float ClawRange;
+        public float BreathRange;
+        public float GustRange;
     }
 }

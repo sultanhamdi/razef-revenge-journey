@@ -30,6 +30,12 @@ namespace Razef.AI
 
         float fleeBlockedUntil = float.NegativeInfinity;
 
+        BossCooldowns bossCooldowns;
+        BossPhase bossPhase;
+
+        /// <summary>Dragon phase 2 (design doc §18): below half HP it strikes faster and its breath leaves fire pools.</summary>
+        public bool Enraged => bossPhase != null && bossPhase.Enraged;
+
         /// <summary>Called by FleeState when every escape direction is off the NavMesh (cornered): Flee scores 0 for a
         /// while so the Shooter falls back to shooting instead of freezing.</summary>
         public void BlockFlee(float seconds) => fleeBlockedUntil = Time.time + seconds;
@@ -68,12 +74,17 @@ namespace Razef.AI
             Health.team = Team.Enemy;
             Health.Initialize(definition.maxHP);
             Perception.Configure(definition.fovAngle, definition.viewDistance);
-            Motor.Configure(definition.moveSpeed);
+            Motor.Configure(definition.moveSpeed, definition.knockbackScale);
             Attack.Configure(player.Health);
 
             scorer = CreateScorer(definition.archetype);
             states = CreateStates(definition.archetype);
             coverFatigue = new CoverFatigueTracker(definition.tuning.coverSafeDuration, definition.tuning.peekDuration);
+            if (definition.archetype == EnemyArchetype.Dragon)
+            {
+                bossCooldowns = new BossCooldowns();
+                bossPhase = new BossPhase(definition.boss.phase2Threshold);
+            }
             squad.Register(this);
             Health.Damaged += OnDamaged;
             Health.Died += OnDied;
@@ -86,6 +97,7 @@ namespace Razef.AI
         {
             EnemyArchetype.Shooter => new ShooterScorer(),
             EnemyArchetype.Flanker => new FlankerScorer(),
+            EnemyArchetype.Dragon => new DragonScorer(),
             _ => new VanguardScorer(),
         };
 
@@ -110,6 +122,12 @@ namespace Razef.AI
                 case EnemyArchetype.Flanker:
                     map[ActionId.FlankPosition] = new FlankState(this);
                     map[ActionId.Backstab] = new BackstabState(this);
+                    break;
+                case EnemyArchetype.Dragon:
+                    map[ActionId.Chase] = new BossChaseState(this);
+                    map[ActionId.DragonClaw] = new BossStrikeState(this, BossMove.Claw);
+                    map[ActionId.FireBreath] = new BossStrikeState(this, BossMove.FireBreath);
+                    map[ActionId.WingGust] = new BossStrikeState(this, BossMove.WingGust);
                     break;
             }
             return map;
@@ -184,6 +202,16 @@ namespace Razef.AI
                 context.HasValidCover = context.IsAware && Squad.HasCover(this, PlayerChest);
                 context.FleeBlocked = Time.time < fleeBlockedUntil;
             }
+            if (Definition.archetype == EnemyArchetype.Dragon)
+            {
+                var boss = Definition.boss;
+                context.ClawReady = bossCooldowns.Ready(BossMove.Claw, Time.time);
+                context.BreathReady = bossCooldowns.Ready(BossMove.FireBreath, Time.time);
+                context.GustReady = bossCooldowns.Ready(BossMove.WingGust, Time.time);
+                context.ClawRange = boss.claw.range;
+                context.BreathRange = boss.breath.range;
+                context.GustRange = boss.gust.range;
+            }
             return context;
         }
 
@@ -200,8 +228,37 @@ namespace Razef.AI
             state.Enter();
         }
 
+        /// <summary>Starts a dragon strike if its cooldown allows; phase 2 shortens windup and cooldown, and the breath
+        /// leaves fire pools along its cone.</summary>
+        public void TryBossMove(BossMove move)
+        {
+            if (bossCooldowns == null || Attack.IsBusy || !bossCooldowns.Ready(move, Time.time)) return;
+            var boss = Definition.boss;
+            var strike = boss.For(move);
+            bool enraged = Enraged;
+            bossCooldowns.Use(move, Time.time, strike.cooldown * (enraged ? boss.phase2CooldownScale : 1f));
+            System.Action<Vector3, Vector3> landed = null;
+            if (enraged && move == BossMove.FireBreath && boss.firePoolPrefab != null)
+                landed = (origin, forward) => SpawnFirePools(origin, forward, strike.range);
+            Attack.StartArea(strike, enraged ? boss.phase2WindupScale : 1f, landed);
+        }
+
+        void SpawnFirePools(Vector3 origin, Vector3 forward, float range)
+        {
+            var boss = Definition.boss;
+            for (int i = 0; i < boss.firePools; i++)
+            {
+                Vector3 at = origin + forward * (range * (i + 1f) / (boss.firePools + 0.5f));
+                at.y = origin.y;
+                var pool = Instantiate(boss.firePoolPrefab, at, Quaternion.identity, transform.parent);
+                pool.GetComponent<FirePool>().Init(Player.Health, gameObject, boss.firePoolRadius, boss.firePoolDps, boss.firePoolSeconds);
+            }
+        }
+
         void OnDamaged(DamageInfo info, float amount)
         {
+            if (bossPhase != null && !Health.IsDead && bossPhase.Update(Health.Percent))
+                Attack.Roar(Definition.boss.roarSeconds, Definition.boss.roarAnimIndex);
             Perception.NotifyDamaged(Time.time);
             if (Player == null) return;
             Memory.Record(Player.transform.position, Time.time);

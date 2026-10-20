@@ -39,7 +39,7 @@ namespace Razef.Tests
         {
             WithEndScreen(end =>
             {
-                end.Show(Won(), () => { }, () => { }, 5);
+                end.Show(Won(), () => { }, () => { }, 6);
                 Assert.IsTrue(end.victory.gameObject.activeSelf, "victory layout");
                 Assert.IsFalse(end.gameOverLayout.activeSelf, "game over layout hidden");
                 Assert.IsTrue(end.vignetteGold.gameObject.activeInHierarchy, "gold vignette");
@@ -59,7 +59,7 @@ namespace Razef.Tests
         {
             WithEndScreen(end =>
             {
-                end.Show(Won(), () => { }, () => { }, 5);
+                end.Show(Won(), () => { }, () => { }, 6);
                 var v = end.victory;
                 Assert.IsFalse(v.Done, "reveal running");
                 Assert.AreEqual(0f, v.plaque.alpha, 1e-4f, "plaque starts hidden");
@@ -69,7 +69,7 @@ namespace Razef.Tests
                     Assert.AreEqual(1f, g.alpha, 1e-4f, g.name);
                 Assert.AreEqual(RunText.Clock(754f), v.timeValue.text);
                 Assert.AreEqual("21", v.killValue.text);
-                Assert.AreEqual("5 / 5", end.victoryLevel.text);
+                Assert.AreEqual("6 / 6", end.victoryLevel.text);
                 Assert.AreEqual(Vector3.one, v.titleRoot.localScale);
             });
         }
@@ -81,7 +81,7 @@ namespace Razef.Tests
             WithEndScreen(end =>
             {
                 int retries = 0;
-                end.Show(Won(), () => retries++, () => { }, 5);
+                end.Show(Won(), () => retries++, () => { }, 6);
                 end.ActiveMenu.Submit();
                 Assert.AreEqual(0, retries, "Enter during the reveal does not press TRY AGAIN");
                 end.victory.Skip();
@@ -98,7 +98,7 @@ namespace Razef.Tests
             WithEndScreen(end =>
             {
                 int retries = 0;
-                end.Show(Won(), () => retries++, () => { }, 5);
+                end.Show(Won(), () => retries++, () => { }, 6);
                 var button = end.victory.retryItem.gameObject;
                 var click = new PointerEventData(null) { button = PointerEventData.InputButton.Left };
                 ExecuteEvents.Execute(button, click, ExecuteEvents.pointerDownHandler);
@@ -117,9 +117,9 @@ namespace Razef.Tests
         {
             WithEndScreen(end =>
             {
-                end.Show(Won(bareHand: true), () => { }, () => { }, 5);
+                end.Show(Won(bareHand: true), () => { }, () => { }, 6);
                 Assert.IsTrue(end.bareHandBanner.activeSelf);
-                end.Show(Won(bareHand: false), () => { }, () => { }, 5);
+                end.Show(Won(bareHand: false), () => { }, () => { }, 6);
                 Assert.IsFalse(end.bareHandBanner.activeSelf);
             });
         }
@@ -130,7 +130,7 @@ namespace Razef.Tests
             WithEndScreen(end =>
             {
                 Loc.Set(Language.En);
-                end.Show(Won(), () => { }, () => { }, 5);
+                end.Show(Won(), () => { }, () => { }, 6);
                 end.victory.Skip();
                 StringAssert.Contains(end.victoryEpitaph.text.Trim('“', '”'), Loc.T("epitaph.victory.0") + "|" + Loc.T("epitaph.victory.1"));
                 Assert.AreEqual("Pedang + Heavy Blade", end.victoryBuild.text);

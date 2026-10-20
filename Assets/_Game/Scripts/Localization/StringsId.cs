@@ -81,6 +81,7 @@ namespace Razef.Localization
             ["choice.hint"] = "[1–4] Pilih · Klik kartu",
             ["choice.threat.label"] = "Ancaman berikutnya",
             ["choice.threat"] = "{0} Melee   {1} Ranged",
+            ["choice.threat.boss"] = "{0} Boss",
             ["card.newweapon"] = "SENJATA BARU",
             ["card.buff"] = "BUFF · {0}",
             ["card.take"] = "Ambil senjata ini",
@@ -139,6 +140,7 @@ namespace Razef.Localization
             ["enemy.vanguard_elite.name"] = "Vanguard Elite",
             ["enemy.flanker.name"] = "Flanker",
             ["enemy.shooter.name"] = "Shooter",
+            ["enemy.dragon.name"] = "Naga",
 
             // buffs (names are English in both languages; texts match the data assets)
             ["buff.agility_draw.name"] = "Agility Draw",
