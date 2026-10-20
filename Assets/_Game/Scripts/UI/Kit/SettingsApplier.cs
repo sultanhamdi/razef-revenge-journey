@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace Razef.UI
 {
-    /// <summary>Turns <see cref="GameSettings"/> into engine state (screen, quality, listener volume).</summary>
+    /// <summary>Turns <see cref="GameSettings"/> into engine state (screen, quality, master/music/effect volume).</summary>
     public static class SettingsApplier
     {
         /// <summary>The player's saved settings; defaults follow the current window and quality level.</summary>
@@ -29,6 +29,8 @@ namespace Razef.UI
             if (s.Quality < QualitySettings.names.Length && s.Quality != QualitySettings.GetQualityLevel())
                 QualitySettings.SetQualityLevel(s.Quality, true);
             AudioListener.volume = s.MasterVolume;
+            Razef.Audio.GameAudio.MusicVolume = s.MusicVolume;
+            Razef.Audio.GameAudio.SfxVolume = s.SfxVolume;
             Razef.Localization.Loc.Set(s.Language);
         }
 

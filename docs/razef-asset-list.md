@@ -2,7 +2,7 @@
 
 Daftar aset art dan audio yang dibutuhkan untuk rilis final. Sumber utamanya [GDD §6](../game_design_document_isaac_s_equation.md). Aset di luar GDD ditandai **[Tambahan]**.
 
-- **Status saat ini:** karakter, senjata, dan sebagian prop masih **greybox**. Lantai dan dinding memakai DungeonModularPack; enam level kini dihias bervariasi dengan Multistory Dungeons 2 dan Blue Olive Studio. Audio belum ada sama sekali. UI sudah final (gaya "Lab Alkemis Malam").
+- **Status saat ini:** karakter, senjata, dan sebagian prop masih **greybox**. Lantai dan dinding memakai DungeonModularPack; enam level kini dihias bervariasi dengan Multistory Dungeons 2 dan Blue Olive Studio. Audio sudah terpasang (§6). UI sudah final (gaya "Lab Alkemis Malam").
 - **Syarat GDD:** rilis final **tidak boleh** memakai primitive Unity (Cube, Capsule).
 - **Gaya:** Stylized 3D / hand-painted, tema **Medieval Fantasy Alchemy Lab** (kayu hangat, emas/kuningan, cahaya lilin, buku sihir). Semua aset harus bergaya serupa.
 
@@ -14,13 +14,16 @@ Centang `[x]` kalau asetnya sudah didapat. Kolom **Sumber** diisi nama pack atau
 
 | | Aset | Model (saran GDD) | Animasi | Sumber |
 |---|---|---|---|---|
-| [ ] | **Player** (Razef, sang alkemis) | Penyihir berjubah / *apprentice* | Idle, Walk/Run, Melee Swing (pedang/palu/tombak), Ranged Shoot/Cast (busur/tongkat), Death. **[Tambahan]** Punch (tangan kosong), Dodge/Dash, Hit | |
-| [ ] | **Vanguard** (melee tank) | Clay Golem, atau ksatria berzirah karat | Heavy Idle, Slow Walk/Lumber, Heavy Smash, Death. **[Tambahan]** Hit | |
-| [ ] | **Vanguard Elite** **[Tambahan]** | Model Vanguard yang diperbesar dengan warna lain (misalnya golem retak bercahaya) | sama dengan Vanguard | |
-| [ ] | **Shooter** (ranged sniper) | Plague Doctor, atau Floating Grimoire | Idle, Quick Run, Take Cover/Crouch, Cast/Shoot, Death. **[Tambahan]** Hit | |
-| [ ] | **Flanker** (lincah) | Homunculus kecil, atau Shadow Imp | Fast Idle, Sprint, Quick Strike, Death. **[Tambahan]** Hit | |
+| [ ] | **Player** (Razef, sang alkemis) | Penyihir berjubah / *apprentice* | Idle, Walk/Run, Melee Swing (pedang/palu/tombak), Ranged Shoot/Cast (busur/tongkat), Death. **[Tambahan]** Punch (tangan kosong), Dodge/Dash, Hit | **Dipilih:** [Battle Wizard Poly Art](https://assetstore.unity.com/packages/3d/characters/humanoids/fantasy/battle-wizard-poly-art-128097) (sudah ada animasi) |
+| [ ] | **Vanguard** (melee tank) | Clay Golem, atau ksatria berzirah karat | Heavy Idle, Slow Walk/Lumber, Heavy Smash, Death. **[Tambahan]** Hit | **Dipilih:** [Giant Monster Model Golem](https://assetstore.unity.com/packages/3d/characters/humanoids/fantasy/giant-monster-model-golem-278960), varian batu berlumut. Animasi terpisah: [Giant Animations Free](https://assetstore.unity.com/packages/3d/animations/giant-animations-free-215962) |
+| [ ] | **Vanguard Elite** **[Tambahan]** | Model Vanguard yang diperbesar dengan warna lain (misalnya golem retak bercahaya) | sama dengan Vanguard | **Dipilih:** golem yang sama, varian merah |
+| [ ] | **Shooter** (ranged sniper) | Plague Doctor, atau Floating Grimoire | Idle, Quick Run, Take Cover/Crouch, Cast/Shoot, Death. **[Tambahan]** Hit | **Dipilih:** [Mini Legion Lich PBR HP Polyart](https://assetstore.unity.com/packages/3d/characters/humanoids/fantasy/mini-legion-lich-pbr-hp-polyart-91497) (sudah ada animasi) |
+| [ ] | **Flanker** (lincah) | Homunculus kecil, atau Shadow Imp | Fast Idle, Sprint, Quick Strike, Death. **[Tambahan]** Hit | **Dipilih:** [Goblins Characters with Animations](https://assetstore.unity.com/packages/3d/characters/goblins-characters-with-animations-129599) |
 
 Catatan:
+- Kolom **Sumber** di atas berisi pilihan tim (2026-10-20). Centang `[x]` setelah model diimpor dan terpasang di prefab musuh/player.
+- Kelima pilihan di atas adalah aset Unity Asset Store. Aman di-commit karena repo private.
+- Gayanya campuran *Poly Art*/*PolyArt* (Battle Wizard, Mini Legion) dan model lain (Giant Golem, Goblins). Cek dulu apakah warna dan tingkat detailnya cocok kalau dilihat bersama dari kamera top-down.
 - Animasi bisa diambil dari **Mixamo** (gratis, disebut di GDD). Syaratnya model berbentuk humanoid supaya bisa di-rig.
 - Floating Grimoire tidak punya tulang. Gerakannya (melayang, miring) cukup dibuat lewat script.
 
@@ -95,10 +98,24 @@ Catatan teknis: ukuran prop penghalang sebaiknya mendekati ukuran kotak greybox 
 
 ## 6. Audio
 
-Slider Volume Utama, Musik, dan Efek di Pengaturan sudah berfungsi, tapi belum ada suaranya.
+Sudah terpasang (lihat [dokumen desain §16](razef-design.md)). File ada di `Assets/_Game/Audio/`. Pembagian suara ke kejadian diatur di `Assets/_Game/Resources/AudioLibrary.asset`.
 
 | | Kategori | Aset | Sumber |
 |---|---|---|---|
+| [x] | Musik **[Tambahan]** | Main menu | Memoraphile, *Spooky Dungeon* (OpenGameArt) |
+| [x] | Musik **[Tambahan]** | Saat combat: dipakai ambience, bukan musik | dungeon_ambient_1 |
+| [x] | Musik **[Tambahan, opsional]** | Victory (lagu main menu). Game Over: musik memudar ke senyap | Memoraphile, *Spooky Dungeon* |
+| [x] | Ambience | Gema ruang bawah tanah | `dungeon_ambient_1.ogg` (kemungkinan *Dungeon Ambience* oleh yd di OpenGameArt; perlu dikonfirmasi) |
+| [x] | SFX gerak | Langkah kaki | Kenney RPG Audio (CC0) |
+| [x] | SFX gerak **[Tambahan]** | Dash | Kenney RPG Audio |
+| [x] | SFX senjata | Satu suara serangan per senjata (6) | Kenney RPG Audio. Tidak ada suara sihir, jadi Tongkat memakai `handleCoins` |
+| [x] | SFX senjata | Suara kena (`chop`) | Kenney RPG Audio |
+| [ ] | SFX game | Kaca ramuan pecah / energi mistis saat MathGate aktif. Sementara memakai buku terbuka (`bookOpen`) | perlu pack sihir |
+| [x] | SFX game **[Tambahan]** | Pintu terbuka dan masuk pintu | Kenney RPG Audio |
+| [x] | SFX game **[Tambahan]** | Musuh mati, player terluka | Kenney RPG Audio |
+| [x] | SFX UI **[Tambahan]** | Pindah menu, pilih menu, geser dan ambil kartu | Kenney RPG Audio |
+
+---|---|---|---|
 | [ ] | Musik **[Tambahan]** | Main menu | |
 | [ ] | Musik **[Tambahan]** | Saat combat | |
 | [ ] | Musik **[Tambahan, opsional]** | Victory dan Game Over | |
@@ -210,3 +227,40 @@ Pack gratis yang persis bernuansa ini **jarang ada**. Sebagian besar pack gratis
 - **Plague Doctor yang sudah di-rig**: semua yang ditemukan berbayar. Alternatifnya Mage dari KayKit Skeletons, atau model dari Quaternius Ultimate Monsters.
 - **Golem dan imp** dengan gaya yang sama: belum terkonfirmasi ada di pack gratis. Isi Quaternius Ultimate Monsters perlu dicek langsung.
 - **Rak buku, lilin, kuali, dan mimbar Altar** dengan lisensi CC0: kemungkinan ada di Quaternius Fantasy Props MegaKit, tapi isinya belum terkonfirmasi. Kalau tidak ada, cari di [OpenGameArt](https://opengameart.org) atau [Sketchfab](https://sketchfab.com) dengan filter "Downloadable" + lisensi CC.
+
+---
+
+## 7. Rencana: Level 6, boss naga **[Tambahan]**
+
+Tim menambah **Level 6** setelah Level 5: satu boss terakhir berbentuk **naga**. Belum diimplementasikan.
+
+### Kandidat aset
+
+| Untuk | Aset | Catatan |
+|---|---|---|
+| Boss (naga) | [Dragon for Boss Monster: HP](https://assetstore.unity.com/packages/3d/characters/creatures/dragon-for-boss-monster-hp-79398) | Versi *HP* (hand-painted), lebih cocok dengan gaya stylized |
+| Boss (naga) | [Dragon for Boss Monster: PBR](https://assetstore.unity.com/packages/3d/characters/creatures/dragon-for-boss-monster-pbr-78923) | Model yang sama, material PBR (lebih realistis). Pilih salah satu |
+| Arena boss | [Inferno World: Free Low Poly 3D Models](https://assetstore.unity.com/packages/3d/environments/fantasy/inferno-world-free-low-poly-3d-models-328402) | Lingkungan api/lava untuk ruangan boss |
+
+### Kandidat cadangan
+
+| Aset | Bisa dipakai untuk |
+|---|---|
+| [Battle Wizard PBR](https://assetstore.unity.com/packages/3d/characters/humanoids/fantasy/battle-wizard-pbr-127652) | Alternatif player (versi PBR dari Battle Wizard Poly Art) |
+| [Mini Legion Rock Golem PBR HP Polyart](https://assetstore.unity.com/packages/3d/characters/humanoids/fantasy/mini-legion-rock-golem-pbr-hp-polyart-94707) | Alternatif Vanguard, satu seri dengan Lich (Shooter), jadi gayanya pasti sama |
+| [Mini Legion Footman PBR HP Polyart](https://assetstore.unity.com/packages/3d/characters/humanoids/fantasy/mini-legion-footman-pbr-hp-polyart-86576) | Musuh tambahan, atau pengawal boss |
+| [Skeleton Necromancer](https://assetstore.unity.com/packages/3d/characters/humanoids/fantasy/skeleton-necromancer-329066) | Alternatif Shooter, atau musuh tambahan |
+
+### Keputusan (2026-10-20)
+
+1. **Posisi:** Level 6 adalah level tambahan setelah Level 5. Level 1–5 tetap persis sesuai GDD, dan Victory pindah ke setelah boss kalah.
+2. **MathGate:** ada MathGate terakhir setelah Level 5. Threat Estimation-nya menampilkan boss (misalnya "1 Boss").
+3. **Serangan naga** [Asumsi, rekomendasi yang disetujui]:
+   - **Napas api:** AoE kerucut di depan naga.
+   - **Cakar:** serangan jarak dekat.
+   - **Hentakan sayap:** mendorong player menjauh (knockback).
+   - **Fase 2** saat HP < 50%: serangan lebih cepat, dan muncul genangan api di lantai.
+4. **AI:** Utility AI + FSM seperti musuh lain. Naga memilih serangan berdasarkan jarak dan stat player saat ini. AI Debug Mode (F1) ikut menampilkan state, target, dan skor utility-nya.
+5. **Angka:** HP, damage, dan kecepatan diisi angka awal yang seimbang dengan build akhir player, ditandai **[Asumsi]**, lalu disesuaikan tim setelah dicoba.
+
+Detail desain dan angkanya akan ditulis di [dokumen desain](razef-design.md) saat boss dirancang.

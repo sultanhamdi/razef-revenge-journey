@@ -1,0 +1,105 @@
+using Razef.Combat;
+using Razef.Core;
+using Razef.Levels;
+using Razef.Player;
+using Razef.Stats;
+using UnityEngine;
+
+namespace Razef.Audio
+{
+    /// <summary>The in-game soundtrack and gameplay sounds (design doc §16): listens to the GameManager, the player
+    /// and the current level, and asks <see cref="GameAudio"/> to play. Added by GameManager.</summary>
+    public class GameSounds : MonoBehaviour
+    {
+        const float Stride = 1.6f;
+
+        GameManager game;
+        PlayerController controller;
+        readonly FootstepCounter steps = new FootstepCounter(Stride);
+        RunPhase phase;
+        int kills;
+        Door door;
+        bool doorWasOpen;
+
+        static AudioLibrary Lib => GameAudio.Library;
+
+        public void Bind(GameManager manager)
+        {
+            game = manager;
+            controller = game.Player.GetComponent<PlayerController>();
+            game.Player.AttackExecuted += OnAttack;
+            game.Player.DamageDealt += OnDamageDealt;
+            game.Player.Health.Damaged += OnPlayerDamaged;
+            if (controller != null) controller.Dodged += OnDodged;
+            game.PhaseChanged += OnPhaseChanged;
+            if (Lib != null) GameAudio.PlayMusic(Lib.ambience, Lib.ambienceVolume);
+        }
+
+        void OnDestroy()
+        {
+            if (game == null) return;
+            if (game.Player != null)
+            {
+                game.Player.AttackExecuted -= OnAttack;
+                game.Player.DamageDealt -= OnDamageDealt;
+                if (game.Player.Health != null) game.Player.Health.Damaged -= OnPlayerDamaged;
+            }
+            if (controller != null) controller.Dodged -= OnDodged;
+            game.PhaseChanged -= OnPhaseChanged;
+        }
+
+        void OnAttack(AttackType _, float __) { if (Lib != null) GameAudio.Play(Lib.AttackFor(game.Build.Weapon)); }
+        void OnDamageDealt(float _) { if (Lib != null) GameAudio.Play(Lib.enemyHit); }
+        void OnPlayerDamaged(DamageInfo _, float dealt) { if (Lib != null && dealt > 0f) GameAudio.Play(Lib.playerHurt); }
+        void OnDodged() { if (Lib != null) GameAudio.Play(Lib.dash); }
+
+        void OnPhaseChanged(RunPhase to)
+        {
+            var from = phase;
+            phase = to;
+            if (Lib == null) return;
+            if (from == RunPhase.Choosing && to != RunPhase.Choosing) GameAudio.Play(Lib.cardPick);
+            switch (to)
+            {
+                case RunPhase.Combat:
+                    GameAudio.Play(Lib.doorPass);
+                    GameAudio.PlayMusic(Lib.ambience, Lib.ambienceVolume);
+                    break;
+                case RunPhase.Choosing:
+                    GameAudio.Play(Lib.grimoireOpen);
+                    break;
+                case RunPhase.Victory:
+                    GameAudio.PlayMusic(Lib.menuMusic, Lib.menuMusicVolume);
+                    break;
+                case RunPhase.GameOver:
+                    GameAudio.StopMusic();
+                    break;
+            }
+        }
+
+        void Update()
+        {
+            if (game == null || Lib == null) return;
+
+            if (game.Kills > kills) GameAudio.Play(Lib.enemyDeath);
+            kills = game.Kills;
+
+            // A new room brings a new door: only an open that happens in this room counts as "unlocked".
+            var current = game.levelManager != null && game.levelManager.Current != null ? game.levelManager.Current.exitDoor : null;
+            if (current != door)
+            {
+                door = current;
+                doorWasOpen = door != null && door.IsOpen;
+            }
+            else if (door != null)
+            {
+                if (door.IsOpen && !doorWasOpen) GameAudio.Play(Lib.doorUnlock);
+                doorWasOpen = door.IsOpen;
+            }
+
+            bool walking = controller != null && Time.timeScale > 0f && !controller.IsDodging && controller.Velocity.sqrMagnitude > 0.01f;
+            if (!walking) steps.Stop();
+            else if (steps.Advance(controller.Velocity.magnitude * Time.deltaTime)) GameAudio.Play(Lib.footstep);
+        }
+    }
+}

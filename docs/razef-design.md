@@ -238,7 +238,7 @@ Gaya **"Lab Alkemis Malam"**: panel kaca gelap berbingkai kuningan dengan stud �
 - **Main Menu** (scene `MainMenu`, build index 0): judul RAZEF'S / REVENGE, sub-judul "◆ JOURNEY ◆" (dua belah ketupat hijau), menu **Mulai · Cara Main · Pengaturan · Kredit · Keluar**. Di kanan ada siluet alkemis bertudung dengan botol ramuan menyala, kabut di bawah, dan partikel cahaya yang naik pelan. Mulai memudar ke hitam (0,25 detik) lalu memuat `Game`. Pojok kiri bawah hanya menampilkan versi game (`v` + Application.version, misalnya `v0.1.0`).
 - **Halaman bersama** (dipakai main menu dan pause):
   - **Cara Main:** tabel kontrol (baris kartu berbunyi "Pilih kartu"), alur game, dan legenda F1 (format `Kuning: FOV …`).
-  - **Pengaturan:** **Bahasa** (Indonesia/English, baris pertama), Layar (Jendela/Layar Penuh), Resolusi, Kualitas Grafis (pemilih ‹ ›), Volume Utama/Musik/Efek (slider 0–100%), AI Debug (F1) saat mulai. Setiap perubahan langsung diterapkan dan disimpan di PlayerPrefs (`razef.*`). Layar penuh dan Resolusi disembunyikan di WebGL. Resolusi tersimpan yang tidak tersedia lagi (misalnya pindah monitor) diganti resolusi saat ini.
+  - **Pengaturan:** **Bahasa** (Indonesia/English, baris pertama), Layar (Jendela/Layar Penuh), Resolusi, Kualitas Grafis (pemilih ‹ ›), Volume Utama/Musik/Efek (slider 0–100%, lihat §16), AI Debug (F1) saat mulai. Setiap perubahan langsung diterapkan dan disimpan di PlayerPrefs (`razef.*`). Layar penuh dan Resolusi disembunyikan di WebGL. Resolusi tersimpan yang tidak tersedia lagi (misalnya pindah monitor) diganti resolusi saat ini.
   - **Kredit:** nama dan NRP anggota tim (Sultan Hamdi Jailani Daulay 5054241013, Ferri Adi Prasetya 5054241019, Wijdan Razefi Al Hawwari 5054241044). Sub-judul: "ETS Gim Cerdas · Razef's Revenge Journey". Baris lisensi font tidak ditampilkan lagi (lisensi OFL tetap ada di `Art/Fonts`).
 - **HUD:** panel kiri atas berisi bar HP (bingkai kuningan, isi merah, teks `HP` dan angka), bar dodge hijau tipis, senjata (belah ketupat berwarna senjata + nama), dan daftar buff. Panel kanan atas berisi `LEVEL n / 5` dan `MUSUH · n` (hanya saat combat).
 - **Panel pilihan** (Safe Room dan MathGate): lihat §5.4.
@@ -344,14 +344,17 @@ Assets/_Game/
   - bahasa: fallback kunci, format angka ID/EN, tabel ID = field asset, kedua tabel punya kunci yang sama, tidak ada em-dash di tabel/prefab/scene, ganti bahasa memperbarui Pengaturan, panel pilihan, HUD, dan pause, serta animasi Victory (urutan, lewati, tombol non-aktif sampai selesai, hitung naik).
   - senjata (dari tim): model, VFX serangan, proyektil, dan VFX kena terpasang di setiap senjata.
   - prefab level: collider ruangan tetap di layer Obstacle, dan dressing tertempel serta greybox tersembunyi di keenam level.
-  - Totalnya **294 tes**, semuanya lulus.
+  - audio: pilihan variasi tidak berulang, hitungan langkah kaki, crossfade, isi AudioLibrary lengkap (termasuk satu suara per senjata), setting import, slider Musik/Efek, dan suara menu.
+  - Totalnya **301 tes**, semuanya lulus.
 - **Main-tes di Editor:** Play Mode lewat Unity MCP. Setiap perilaku AI (patrol, chase/hold, token, search, cover, peek, flee, flank, backstab), seluruh loop sampai Victory/Game Over, Restart, UI, dan F1 sudah dicek, dan screenshot-nya ada di `Temp/Captures/`.
 
 ---
 
 ## 13. Di luar scope prototype
 
-Aset 3D, animasi Mixamo, SFX/ambience/musik (slider Musik dan Efek sudah disimpan, tapi belum ada suara), VFX polish.
+Model karakter dan animasinya (pilihan tim sudah dicatat di [daftar aset](razef-asset-list.md) §1), dan VFX polish. Audio sudah terpasang (§16).
+
+**Rencana [Tambahan]:** **Level 6** ditambahkan setelah Level 5, berisi satu boss naga (diputuskan 2026-10-20). Level 1–5 tetap sesuai GDD, dan Victory pindah ke setelah boss kalah. Ada MathGate terakhir sebelum boss. Naga punya napas api, cakar, hentakan sayap, dan fase 2 di bawah 50% HP, dengan Utility AI + FSM yang tampil di F1. Belum diimplementasikan. Keputusan lengkapnya ada di [daftar aset](razef-asset-list.md) §7.
 
 ---
 
@@ -387,6 +390,45 @@ F1 juga bisa dipakai saat game di-pause (Esc), jadi isi "pikiran" AI bisa dibaca
   - Window → General → Test Runner → EditMode → Run All.
   - Simpan scene dulu: kalau ada scene yang belum disimpan, runner menolak jalan supaya Unity tidak tertahan oleh dialog "Scene(s) Have Been Modified".
 - **Build:** File → Build Profiles. Daftar scene: `MainMenu.unity` (index 0) lalu `Game.unity` (index 1). Hasil build disimpan di `Builds/`, yang sudah diabaikan oleh git.
+
+---
+
+## 16. Audio
+
+File ada di `Assets/_Game/Audio/`: `Music/`, `Ambience/`, dan `SFX/Kenney RPG/` (berikut lisensi CC0-nya).
+
+**Musik** (slider **Musik**). Pergantian lagu memakai crossfade 1,2 detik, dan musik tetap berlanjut saat pindah scene.
+
+| Saat | Lagu |
+|---|---|
+| Main menu | *Spooky Dungeon* (Memoraphile), volume 0,7 |
+| Safe Room dan semua level | `dungeon_ambient_1` (ambience dungeon), volume 0,8. Tidak diulang dari awal saat Ulang Run |
+| Victory | *Spooky Dungeon* |
+| Game Over | musik memudar ke senyap |
+
+**Efek** (slider **Efek**). Semua dari Kenney RPG Audio. Setiap suara punya beberapa variasi yang tidak diputar dua kali berturut-turut, dengan pitch sedikit acak [Asumsi].
+
+| Kejadian | Suara |
+|---|---|
+| Langkah kaki (setiap 1,6 unit berjalan, tidak saat dash) | `footstep00–09` |
+| Dash | `cloth1–4` |
+| Serangan: Tinju, Pedang, Tombak, Palu, Busur, Tongkat | `handleSmallLeather`, `drawKnife`, `knifeSlice`, `metalPot`, `clothBelt`, `handleCoins` |
+| Serangan player mengenai musuh | `chop` |
+| Musuh mati | `bookPlace1–3` |
+| Player terluka | `dropLeather` |
+| Pintu keluar terbuka (setelah memilih di Altar) | `metalLatch` |
+| Masuk pintu ke ruangan berikutnya | `doorOpen_1–2` |
+| Altar Grimoire membuka panel pilihan | `bookOpen` |
+| Geser dan ambil kartu | `bookFlip1–3`, `bookClose` |
+| Pindah dan pilih menu (keyboard maupun mouse) | `metalClick`, `beltHandle1–2` |
+
+**Volume Utama** mengatur semuanya lewat `AudioListener.volume`.
+
+**Catatan teknis:**
+- Pembagian suara disimpan di `Assets/_Game/Resources/AudioLibrary.asset`, dan bisa diganti di Inspector. Menu `Razef/Build/Audio` mengatur setting import dan **hanya mengisi slot yang kosong**, jadi suara yang diganti manual tidak tertimpa.
+- Musik dan ambience di-stream (Vorbis), supaya WAV 6 MB tidak dimuat penuh ke memori. Efek dimuat di awal (mono, Vorbis).
+- Semua suara 2D, karena kamera top-down dan ruangannya kecil.
+- Audio tetap berjalan saat game di-pause.
 
 ---
 
@@ -442,3 +484,7 @@ F1 juga bisa dipakai saat game di-pause (Esc), jadi isi "pikiran" AI bisa dibaca
   - Dekorasi level dipindah ke `Prefabs/Levels/Dressing/`, yang tidak pernah ditulis builder. Jadi `Razef/Build/Levels` tidak lagi menimpa hasil hiasan. Posisi semua objek dekorasi sama persis seperti sebelum dipindah.
   - Dinding ruangan kembali ada sebagai collider tak terlihat di layer Obstacle. Sebelumnya panah dan bola sihir menembus dinding luar, karena dinding dungeon pengganti ada di layer Default.
   - Total tes: 294.
+- **2026-10-18**: audio.
+  - Musik main menu dan Victory (*Spooky Dungeon*), ambience dungeon di dalam game, dan efek dari Kenney RPG Audio untuk senjata, gerak, pintu, Altar, kartu, dan menu (§16).
+  - Slider Musik dan Efek kini benar-benar mengatur volume (sebelumnya hanya Volume Utama yang berfungsi).
+  - Total tes: 301.

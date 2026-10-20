@@ -133,8 +133,10 @@ namespace Razef.UI
         public void MoveHighlight(int dir)
         {
             if (cursor == null) return;
-            if (KeepSelected) { Highlight(Highlighted >= 0 ? Highlighted : cursor.First()); return; }
-            Highlight(cursor.Move(dir));
+            if (KeepSelected) Highlight(Highlighted >= 0 ? Highlighted : cursor.First());
+            else Highlight(cursor.Move(dir));
+            var lib = Razef.Audio.GameAudio.Library;
+            if (lib != null) Razef.Audio.GameAudio.Play(lib.cardMove);
         }
 
         public void SubmitHighlighted()
