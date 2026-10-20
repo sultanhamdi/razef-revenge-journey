@@ -13,6 +13,7 @@ namespace Razef.Editor
     {
         const string WeaponDir = "Assets/_Game/Data/Weapons";
         const string BuffDir = "Assets/_Game/Data/Buffs";
+        const string IconsDir = "Assets/_Game/Textures/Icons";
 
         const string EnemyDir = "Assets/_Game/Data/Enemies";
         const string LevelDir = "Assets/_Game/Data/Levels";
@@ -114,6 +115,8 @@ namespace Razef.Editor
                 b.tradeoffText = tradeoff;
                 b.isUniqueEffect = unique;
                 b.modifiers = mods;
+                var icon = AssetDatabase.LoadAssetAtPath<Sprite>($"{IconsDir}/Buffs/icon_buff_{id}.png");
+                if (icon != null) b.icon = icon;
                 EditorUtility.SetDirty(b);
                 buffs[id] = b;
             }
@@ -199,6 +202,8 @@ namespace Razef.Editor
                 var list = new List<BuffDefinition>();
                 foreach (var b in buffIds ?? new string[0]) list.Add(buffs[b]);
                 w.buffs = list.ToArray();
+                var icon = AssetDatabase.LoadAssetAtPath<Sprite>($"{IconsDir}/Weapons/icon_weapon_{id}.png");
+                if (icon != null) w.icon = icon;
                 EditorUtility.SetDirty(w);
             }
 

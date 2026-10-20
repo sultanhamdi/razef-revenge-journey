@@ -7,6 +7,7 @@ namespace Razef.Stats
     {
         public string id;
         public string displayName;
+        public Sprite icon;
         public Color color = Color.white;
         public AttackType attackType;
 

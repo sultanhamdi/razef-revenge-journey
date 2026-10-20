@@ -14,6 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Razef.Runtime::Razef.Stats.BuffDefinition
   id: lightning_thrust
   displayName: Lightning Thrust
+  icon: {fileID: 21300000, guid: 8f9ca211c338744449cc53394a31dc48, type: 3}
   benefitText: "Jeda serangan \xD70,3"
   tradeoffText: "Damage \xD70,6"
   isUniqueEffect: 0

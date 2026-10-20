@@ -14,6 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Razef.Runtime::Razef.Stats.BuffDefinition
   id: long_reach
   displayName: Long Reach
+  icon: {fileID: 21300000, guid: 7fe465a57485a954f83c157e8e5bedaf, type: 3}
   benefitText: "Range \xD71,75"
   tradeoffText: "Jeda serangan \xD71,3"
   isUniqueEffect: 0

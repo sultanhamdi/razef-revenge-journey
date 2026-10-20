@@ -42,7 +42,7 @@ namespace Razef.Editor
 
                 theme.panel = MakeSprite("panel", 64, 64, (x, y) => Panel(spec, x, y, 64, spec.brass, 0.4f), PanelBorder);
                 theme.panelHighlight = MakeSprite("panel_highlight", 64, 64, (x, y) => Panel(spec, x, y, 64, spec.potion, 0.6f), PanelBorder);
-                theme.diamond = MakeSprite("diamond", 16, 16, Diamond);
+                theme.diamond = MakeSprite("diamond", 128, 128, Diamond);
                 theme.divider = MakeSprite("divider", 256, 4, Divider);
                 theme.highlightLeft = MakeSprite("highlight_left", 256, 8, (x, y) => White(0.16f * (1f - Mathf.Clamp01(U(x, 256) / 0.8f))));
                 theme.highlightCenter = MakeSprite("highlight_center", 256, 8, (x, y) => White(0.16f * (1f - Mathf.Abs(2f * U(x, 256) - 1f))));
@@ -90,8 +90,8 @@ namespace Razef.Editor
 
         static Color Diamond(int x, int y)
         {
-            float l1 = Mathf.Abs(x + 0.5f - 8f) + Mathf.Abs(y + 0.5f - 8f);
-            return White(Mathf.Clamp01((7f - l1) / Mathf.Sqrt(2f) + 0.5f));
+            float l1 = Mathf.Abs(x + 0.5f - 64f) + Mathf.Abs(y + 0.5f - 64f);
+            return White(Mathf.Clamp01((62f - l1) / Mathf.Sqrt(2f) + 0.5f));
         }
 
         static Color Divider(int x, int y)
