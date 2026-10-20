@@ -6834,6 +6834,8 @@ Transform:
   - {fileID: 7121680356510177635}
   - {fileID: 2597009481243815137}
   - {fileID: 6887331395861172758}
+  - {fileID: 6485401087601872367}
+  - {fileID: 6017663149219049499}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &196049726290438856
@@ -7335,6 +7337,10 @@ PrefabInstance:
     - target: {fileID: 1922206658435114659, guid: 4803056ce7a6c874a8d21072ebf38e6d, type: 3}
       propertyPath: m_Name
       value: Grass_001 (3)
+      objectReference: {fileID: 0}
+    - target: {fileID: 3165070340504108046, guid: 4803056ce7a6c874a8d21072ebf38e6d, type: 3}
+      propertyPath: m_Enabled
+      value: 0
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -7921,6 +7927,10 @@ PrefabInstance:
     - target: {fileID: 1922206658435114659, guid: 4803056ce7a6c874a8d21072ebf38e6d, type: 3}
       propertyPath: m_Name
       value: Grass_001 (4)
+      objectReference: {fileID: 0}
+    - target: {fileID: 3165070340504108046, guid: 4803056ce7a6c874a8d21072ebf38e6d, type: 3}
+      propertyPath: m_Enabled
+      value: 0
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -9175,6 +9185,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: Grass_002 (4)
       objectReference: {fileID: 0}
+    - target: {fileID: 8491063054132024317, guid: 14fecc2e00953cf4db4c710dcbd61915, type: 3}
+      propertyPath: m_Enabled
+      value: 0
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -9661,6 +9675,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: Grass_001
       objectReference: {fileID: 0}
+    - target: {fileID: 3165070340504108046, guid: 4803056ce7a6c874a8d21072ebf38e6d, type: 3}
+      propertyPath: m_Enabled
+      value: 0
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -9971,6 +9989,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: Grass_001 (6)
       objectReference: {fileID: 0}
+    - target: {fileID: 3165070340504108046, guid: 4803056ce7a6c874a8d21072ebf38e6d, type: 3}
+      propertyPath: m_Enabled
+      value: 0
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -10189,13 +10211,42 @@ PrefabInstance:
     - {fileID: 2364957186499648179, guid: be30b18102142cd478a9056b86260054, type: 3}
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 294096222662239958, guid: be30b18102142cd478a9056b86260054, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 7904939124702864368}
   m_SourcePrefab: {fileID: 100100000, guid: be30b18102142cd478a9056b86260054, type: 3}
 --- !u!4 &3878631568442351749 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 1107611009643805804, guid: be30b18102142cd478a9056b86260054, type: 3}
   m_PrefabInstance: {fileID: 4218936637511310569}
   m_PrefabAsset: {fileID: 0}
+--- !u!1 &4510489648420567615 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 294096222662239958, guid: be30b18102142cd478a9056b86260054, type: 3}
+  m_PrefabInstance: {fileID: 4218936637511310569}
+  m_PrefabAsset: {fileID: 0}
+--- !u!65 &7904939124702864368
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4510489648420567615}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 4.521804, y: 8.199146, z: 4.521817}
+  m_Center: {x: 0.008789064, y: 4.048806, z: 0.0042772302}
 --- !u!1001 &4230206596838560554
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -10309,6 +10360,10 @@ PrefabInstance:
     - target: {fileID: 1922206658435114659, guid: 4803056ce7a6c874a8d21072ebf38e6d, type: 3}
       propertyPath: m_Name
       value: Grass_001 (5)
+      objectReference: {fileID: 0}
+    - target: {fileID: 3165070340504108046, guid: 4803056ce7a6c874a8d21072ebf38e6d, type: 3}
+      propertyPath: m_Enabled
+      value: 0
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -11571,23 +11626,23 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 7347573753344706863, guid: b22698121f865b045b2c63fc0bee1202, type: 3}
       propertyPath: m_LocalPosition.x
-      value: 2.94
+      value: 2.67
       objectReference: {fileID: 0}
     - target: {fileID: 7347573753344706863, guid: b22698121f865b045b2c63fc0bee1202, type: 3}
       propertyPath: m_LocalPosition.z
-      value: 0.27
+      value: 1.32
       objectReference: {fileID: 0}
     - target: {fileID: 7347573753344706863, guid: b22698121f865b045b2c63fc0bee1202, type: 3}
       propertyPath: m_LocalRotation.w
-      value: 0.7207932
+      value: 0.60529405
       objectReference: {fileID: 0}
     - target: {fileID: 7347573753344706863, guid: b22698121f865b045b2c63fc0bee1202, type: 3}
       propertyPath: m_LocalRotation.y
-      value: 0.6931502
+      value: 0.796002
       objectReference: {fileID: 0}
     - target: {fileID: 7347573753344706863, guid: b22698121f865b045b2c63fc0bee1202, type: 3}
       propertyPath: m_LocalEulerAnglesHint.y
-      value: 87.76
+      value: 105.5
       objectReference: {fileID: 0}
     - target: {fileID: 7414694691714148465, guid: b22698121f865b045b2c63fc0bee1202, type: 3}
       propertyPath: m_LocalScale.z
@@ -11959,6 +12014,130 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 1274419559374178687, guid: b22698121f865b045b2c63fc0bee1202, type: 3}
   m_PrefabInstance: {fileID: 5417881611427917164}
   m_PrefabAsset: {fileID: 0}
+--- !u!1001 &6017663149219479327
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 2586303082631297978}
+    m_Modifications:
+    - target: {fileID: 195364, guid: 57216b0d7e1f41d396ea9e5bb9117953, type: 3}
+      propertyPath: m_Name
+      value: Candles_03 (5)
+      objectReference: {fileID: 0}
+    - target: {fileID: 495364, guid: 57216b0d7e1f41d396ea9e5bb9117953, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: -10.349321
+      objectReference: {fileID: 0}
+    - target: {fileID: 495364, guid: 57216b0d7e1f41d396ea9e5bb9117953, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0.00000023367556
+      objectReference: {fileID: 0}
+    - target: {fileID: 495364, guid: 57216b0d7e1f41d396ea9e5bb9117953, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: -13.983196
+      objectReference: {fileID: 0}
+    - target: {fileID: 495364, guid: 57216b0d7e1f41d396ea9e5bb9117953, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 495364, guid: 57216b0d7e1f41d396ea9e5bb9117953, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: 495364, guid: 57216b0d7e1f41d396ea9e5bb9117953, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: 495364, guid: 57216b0d7e1f41d396ea9e5bb9117953, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: 495364, guid: 57216b0d7e1f41d396ea9e5bb9117953, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 495364, guid: 57216b0d7e1f41d396ea9e5bb9117953, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 495364, guid: 57216b0d7e1f41d396ea9e5bb9117953, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 57216b0d7e1f41d396ea9e5bb9117953, type: 3}
+--- !u!4 &6017663149219049499 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 495364, guid: 57216b0d7e1f41d396ea9e5bb9117953, type: 3}
+  m_PrefabInstance: {fileID: 6017663149219479327}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1001 &6485401087602266165
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 2586303082631297978}
+    m_Modifications:
+    - target: {fileID: 100858, guid: 4ca27bc633e2469a911874c5d25aa6a9, type: 3}
+      propertyPath: m_Name
+      value: Candles_04 (2)
+      objectReference: {fileID: 0}
+    - target: {fileID: 400858, guid: 4ca27bc633e2469a911874c5d25aa6a9, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: -10.311946
+      objectReference: {fileID: 0}
+    - target: {fileID: 400858, guid: 4ca27bc633e2469a911874c5d25aa6a9, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: -0.0000002973232
+      objectReference: {fileID: 0}
+    - target: {fileID: 400858, guid: 4ca27bc633e2469a911874c5d25aa6a9, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: -14.049789
+      objectReference: {fileID: 0}
+    - target: {fileID: 400858, guid: 4ca27bc633e2469a911874c5d25aa6a9, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 400858, guid: 4ca27bc633e2469a911874c5d25aa6a9, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: 400858, guid: 4ca27bc633e2469a911874c5d25aa6a9, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: 400858, guid: 4ca27bc633e2469a911874c5d25aa6a9, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: 400858, guid: 4ca27bc633e2469a911874c5d25aa6a9, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 400858, guid: 4ca27bc633e2469a911874c5d25aa6a9, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 400858, guid: 4ca27bc633e2469a911874c5d25aa6a9, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 4ca27bc633e2469a911874c5d25aa6a9, type: 3}
+--- !u!4 &6485401087601872367 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 400858, guid: 4ca27bc633e2469a911874c5d25aa6a9, type: 3}
+  m_PrefabInstance: {fileID: 6485401087602266165}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1001 &6525477639000795181
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -12089,6 +12268,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: Grass_001 (1)
       objectReference: {fileID: 0}
+    - target: {fileID: 3165070340504108046, guid: 4803056ce7a6c874a8d21072ebf38e6d, type: 3}
+      propertyPath: m_Enabled
+      value: 0
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -12212,6 +12395,10 @@ PrefabInstance:
     - target: {fileID: 1922206658435114659, guid: 4803056ce7a6c874a8d21072ebf38e6d, type: 3}
       propertyPath: m_Name
       value: Grass_001 (2)
+      objectReference: {fileID: 0}
+    - target: {fileID: 3165070340504108046, guid: 4803056ce7a6c874a8d21072ebf38e6d, type: 3}
+      propertyPath: m_Enabled
+      value: 0
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -12942,6 +13129,10 @@ PrefabInstance:
     - target: {fileID: 1922206658435114659, guid: 4803056ce7a6c874a8d21072ebf38e6d, type: 3}
       propertyPath: m_Name
       value: Grass_001 (7)
+      objectReference: {fileID: 0}
+    - target: {fileID: 3165070340504108046, guid: 4803056ce7a6c874a8d21072ebf38e6d, type: 3}
+      propertyPath: m_Enabled
+      value: 0
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
