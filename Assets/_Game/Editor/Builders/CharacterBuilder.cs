@@ -1,0 +1,303 @@
+using System.Linq;
+using Razef.Characters;
+using UnityEditor;
+using UnityEditor.Animations;
+using UnityEngine;
+
+namespace Razef.Editor
+{
+    /// <summary>Character models for the player and enemies (design doc §17): URP copies of the vendor materials, one
+    /// Animator Controller per character, and the model instance PrefabBuilder puts under each prefab. Vendor files are
+    /// read, never changed (except loop flags on clips that must loop).</summary>
+    public static class CharacterBuilder
+    {
+        const string MaterialDir = "Assets/_Game/Art/Materials/Characters";
+        const string ControllerDir = "Assets/_Game/Art/Animators";
+        const string Wizard = "Assets/WizardPolyArt";
+        const string Lich = "Assets/Mini Legion Lich PBR HP Polyart";
+        const string Goblin = "Assets/Goblins -characters with animations/Goblins -characters with animations/models";
+        const string Giant = "Assets/Kevin Iglesias/Characters/Humanoid Giant";
+
+        /// <summary>A clip inside a model file.</summary>
+        struct Clip
+        {
+            public string File, Name;
+            public Clip(string file, string name) { File = file; Name = name; }
+        }
+
+        class Art
+        {
+            public string Model;              // FBX or vendor prefab to instance
+            public string Texture;            // base map for the URP material (null: copy the vendor materials)
+            public Color Tint = Color.white;
+            public float HeightScale = 1f;    // model height relative to the hitbox height
+            public Clip Idle, Walk, Run, Hit, Die;
+            public Clip[] Attacks;
+        }
+
+        static Clip W(string name) => new Clip($"{Wizard}/Animations/{name}.fbx", name);
+        static Clip L(string file, string name) => new Clip($"{Lich}/Animations/Lich/{file}.fbx", name);
+        static Clip G(string name) => new Clip($"{Goblin}/goblin.fbx", name);
+        static Clip K(string file) => new Clip($"{Giant}/Animations/{file}.fbx", "Giant@" + System.IO.Path.GetFileName(file).Replace("Giant@", ""));
+
+        static Art ArtFor(string id)
+        {
+            var golem = new Art
+            {
+                Model = $"{Giant}/Prefabs/URP/URP - Giant01 - Golem.prefab",
+                HeightScale = 1.15f,
+                Idle = K("Giant@Idle01"), Walk = K("Movement/Walk/Giant@Walk01 - Forward"), Run = K("Movement/Run/Giant@Run01 - Forward"),
+                Attacks = new[] { K("Combat/Giant@UnarmedAttack01") }, Hit = K("Combat/Giant@Damage01"),
+                Die = L("Die", "die"), // the giant pack has no death; humanoid clips retarget
+            };
+            switch (id)
+            {
+                case "player":
+                    return new Art
+                    {
+                        Model = $"{Wizard}/Mesh/PolyArtWizardMesh.fbx", Texture = $"{Wizard}/Textures/ForStandardShader/polyArtTex.png",
+                        Idle = W("Idle01"), Walk = W("WalkForward"), Run = W("BattleRunForward"),
+                        Attacks = new[] { W("Attack01"), W("Attack02Start") }, // melee, ranged (CharacterAnimator.MeleeAttack/RangedAttack)
+                        Hit = W("GetHit"), Die = W("Die"),
+                    };
+                case "vanguard":
+                    return golem;
+                case "vanguard_elite":
+                    golem.Tint = new Color(1f, 0.42f, 0.36f);
+                    return golem;
+                case "shooter":
+                    return new Art
+                    {
+                        Model = $"{Lich}/Meshes/FreeLich.fbx", Texture = $"{Lich}/Textures/freeUV.png",
+                        Idle = L("Idle", "idle"), Walk = L("Walk", "walk"), Run = L("Run", "run"),
+                        Attacks = new[] { L("Attack01", "attack01") }, Hit = L("GetHit", "GetHit"), Die = L("Die", "die"),
+                    };
+                case "flanker":
+                    return new Art
+                    {
+                        Model = $"{Goblin}/prefab/goblin.prefab",
+                        Idle = G("idle"), Walk = G("walk"), Run = G("run"),
+                        Attacks = new[] { G("attack_1") }, Hit = G("hit"), Die = G("dead"),
+                    };
+            }
+            throw new System.ArgumentException("No character art for " + id);
+        }
+
+        /// <summary>Instances <paramref name="id"/>'s model as the "Model" child of <paramref name="root"/>, scaled to
+        /// <paramref name="height"/>, and adds a <see cref="CharacterAnimator"/> to the root.</summary>
+        public static CharacterAnimator AddModel(GameObject root, string id, float height, float runSpeed)
+        {
+            var art = ArtFor(id);
+            var source = AssetDatabase.LoadAssetAtPath<GameObject>(art.Model);
+            var model = (GameObject)PrefabUtility.InstantiatePrefab(source);
+            PrefabUtility.UnpackPrefabInstance(model, PrefabUnpackMode.Completely, InteractionMode.AutomatedAction);
+            model.name = "Model";
+            model.transform.SetParent(root.transform, false);
+            model.transform.localPosition = Vector3.zero;
+            model.transform.localRotation = Quaternion.identity;
+            foreach (var c in model.GetComponentsInChildren<Collider>(true)) Object.DestroyImmediate(c);
+            foreach (var rb in model.GetComponentsInChildren<Rigidbody>(true)) Object.DestroyImmediate(rb);
+
+            var animator = model.GetComponent<Animator>();
+            float natural = NaturalHeight(model, animator);
+            model.transform.localScale = Vector3.one * (height * art.HeightScale / natural);
+
+            foreach (var skin in model.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+                skin.sharedMaterials = skin.sharedMaterials.Select(m => Material(id, m, art)).ToArray();
+
+            var attacks = art.Attacks.Select(LoadClip).ToArray();
+            animator.runtimeAnimatorController = Controller(id, art, attacks, runSpeed);
+            animator.applyRootMotion = false;
+            animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+
+            var driver = root.AddComponent<CharacterAnimator>();
+            driver.animator = animator;
+            driver.attackClipLengths = attacks.Select(c => c.length).ToArray();
+            return driver;
+        }
+
+        /// <summary>Standing height in model units: humanoids measure to the top of the head bone, others use bounds.</summary>
+        static float NaturalHeight(GameObject model, Animator animator)
+        {
+            float baseY = model.transform.position.y;
+            if (animator != null && animator.isHuman)
+            {
+                var head = animator.GetBoneTransform(HumanBodyBones.Head);
+                if (head != null) return (head.position.y - baseY) * 1.12f;
+            }
+            var bounds = new Bounds();
+            bool any = false;
+            foreach (var r in model.GetComponentsInChildren<Renderer>())
+            {
+                if (!any) { bounds = r.bounds; any = true; }
+                else bounds.Encapsulate(r.bounds);
+            }
+            return any ? bounds.max.y - baseY : 1f;
+        }
+
+        /// <summary>URP Lit copy of <paramref name="vendor"/> (or of the art's texture), with emission enabled so
+        /// EnemyAttack can light it up during a windup.</summary>
+        const float RestingGlow = 0.005f;
+
+        static Material Material(string id, Material vendor, Art art)
+        {
+            string name = art.Texture != null ? id : $"{id}_{(vendor != null ? vendor.name : "mat")}";
+            string path = $"{MaterialDir}/M_Char_{Sanitize(name)}.mat";
+            BuilderUtil.EnsureFolder(MaterialDir);
+            var shader = Shader.Find("Universal Render Pipeline/Lit");
+            var mat = AssetDatabase.LoadAssetAtPath<Material>(path);
+            bool create = mat == null;
+            if (create) mat = new Material(shader);
+            else mat.shader = shader;
+
+            Texture tex = art.Texture != null ? LoadTexture(art.Texture) : vendor != null ? vendor.mainTexture : null;
+            Color baseColor = art.Texture == null && vendor != null && vendor.HasProperty("_BaseColor") ? vendor.GetColor("_BaseColor") : Color.white;
+            mat.SetTexture("_BaseMap", tex);
+            mat.SetColor("_BaseColor", baseColor * art.Tint);
+            mat.SetFloat("_Smoothness", 0.15f);
+            mat.SetFloat("_Metallic", 0f);
+            // URP turns _EMISSION off for a pure black emission, so the resting glow is just above black (invisible).
+            mat.EnableKeyword("_EMISSION");
+            mat.SetColor("_EmissionColor", new Color(RestingGlow, RestingGlow, RestingGlow));
+            mat.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive;
+
+            if (create) AssetDatabase.CreateAsset(mat, path);
+            else EditorUtility.SetDirty(mat);
+            return mat;
+        }
+
+        static Texture LoadTexture(string path) =>
+            AssetDatabase.LoadAssetAtPath<Texture>(path) ?? throw new System.InvalidOperationException("Texture not found: " + path);
+
+        static string Sanitize(string s) => new string(s.Select(ch => char.IsLetterOrDigit(ch) ? ch : '_').ToArray());
+
+        static AnimationClip LoadClip(Clip c)
+        {
+            var clip = AssetDatabase.LoadAllAssetsAtPath(c.File).OfType<AnimationClip>()
+                .FirstOrDefault(x => x.name == c.Name && !x.name.StartsWith("__preview"));
+            if (clip == null) throw new System.InvalidOperationException($"Clip {c.Name} not found in {c.File}");
+            return clip;
+        }
+
+        /// <summary>Locomotion clips must loop; some vendor clips are imported as one-shots.</summary>
+        static AnimationClip Looping(Clip c)
+        {
+            var clip = LoadClip(c);
+            if (clip.isLooping) return clip;
+            var importer = (ModelImporter)AssetImporter.GetAtPath(c.File);
+            var clips = importer.clipAnimations.Length > 0 ? importer.clipAnimations : importer.defaultClipAnimations;
+            foreach (var ca in clips) if (ca.name == c.Name) ca.loopTime = true;
+            importer.clipAnimations = clips;
+            importer.SaveAndReimport();
+            return LoadClip(c);
+        }
+
+        /// <summary>Locomotion blend (Speed), one Attack state per clip (AttackIndex, sped by AttackSpeed), Hit and Die.
+        /// Rebuilt in place so the controller keeps its GUID.</summary>
+        static AnimatorController Controller(string id, Art art, AnimationClip[] attacks, float runSpeed)
+        {
+            BuilderUtil.EnsureFolder(ControllerDir);
+            string path = $"{ControllerDir}/AC_{Sanitize(id)}.controller";
+            var ctrl = AssetDatabase.LoadAssetAtPath<AnimatorController>(path) ?? AnimatorController.CreateAnimatorControllerAtPath(path);
+            foreach (var sub in AssetDatabase.LoadAllAssetsAtPath(path).Where(o => o is BlendTree || o is AnimatorState || o is AnimatorStateTransition))
+                Object.DestroyImmediate(sub, true);
+            ctrl.parameters = new AnimatorControllerParameter[0];
+            var sm = ctrl.layers[0].stateMachine;
+            sm.states = new ChildAnimatorState[0];
+            sm.anyStateTransitions = new AnimatorStateTransition[0];
+            sm.entryTransitions = new AnimatorTransition[0];
+
+            ctrl.AddParameter("Speed", AnimatorControllerParameterType.Float);
+            ctrl.AddParameter("Attack", AnimatorControllerParameterType.Trigger);
+            ctrl.AddParameter("AttackIndex", AnimatorControllerParameterType.Int);
+            ctrl.AddParameter(new AnimatorControllerParameter { name = "AttackSpeed", type = AnimatorControllerParameterType.Float, defaultFloat = 1f });
+            ctrl.AddParameter("Hit", AnimatorControllerParameterType.Trigger);
+            ctrl.AddParameter("Dead", AnimatorControllerParameterType.Bool);
+
+            var locomotion = sm.AddState("Locomotion", new Vector3(300, 0));
+            var tree = new BlendTree { name = "Locomotion", blendParameter = "Speed", blendType = BlendTreeType.Simple1D, useAutomaticThresholds = false, hideFlags = HideFlags.HideInHierarchy };
+            AssetDatabase.AddObjectToAsset(tree, ctrl);
+            tree.AddChild(Looping(art.Idle), 0f);
+            tree.AddChild(Looping(art.Walk), runSpeed * 0.45f);
+            tree.AddChild(Looping(art.Run), runSpeed);
+            locomotion.motion = tree;
+            sm.defaultState = locomotion;
+
+            for (int i = 0; i < attacks.Length; i++)
+            {
+                var attack = sm.AddState("Attack" + i, new Vector3(600, 80 * i));
+                attack.motion = attacks[i];
+                attack.speedParameterActive = true;
+                attack.speedParameter = "AttackSpeed";
+                var enter = sm.AddAnyStateTransition(attack);
+                enter.AddCondition(AnimatorConditionMode.If, 0, "Attack");
+                enter.AddCondition(AnimatorConditionMode.Equals, i, "AttackIndex");
+                enter.AddCondition(AnimatorConditionMode.IfNot, 0, "Dead");
+                Quick(enter, 0.06f);
+                enter.canTransitionToSelf = true;
+                Back(attack, locomotion);
+            }
+
+            var hit = sm.AddState("Hit", new Vector3(300, 200));
+            hit.motion = LoadClip(art.Hit);
+            var toHit = sm.AddAnyStateTransition(hit);
+            toHit.AddCondition(AnimatorConditionMode.If, 0, "Hit");
+            toHit.AddCondition(AnimatorConditionMode.IfNot, 0, "Dead");
+            Quick(toHit, 0.05f);
+            toHit.canTransitionToSelf = false;
+            Back(hit, locomotion);
+
+            var die = sm.AddState("Die", new Vector3(300, 300));
+            die.motion = LoadClip(art.Die);
+            var toDie = sm.AddAnyStateTransition(die);
+            toDie.AddCondition(AnimatorConditionMode.If, 0, "Dead");
+            Quick(toDie, 0.1f);
+            toDie.canTransitionToSelf = false;
+
+            EditorUtility.SetDirty(ctrl);
+            return ctrl;
+        }
+
+        static void Quick(AnimatorStateTransition t, float duration)
+        {
+            t.hasExitTime = false;
+            t.duration = duration;
+        }
+
+        static void Back(AnimatorState from, AnimatorState to)
+        {
+            var t = from.AddTransition(to);
+            t.hasExitTime = true;
+            t.exitTime = 0.9f;
+            t.duration = 0.12f;
+        }
+
+        /// <summary>Puts a weapon mount on <paramref name="bone"/>, oriented like the character root while the model
+        /// stands in its idle pose, so a weapon's hold offset/rotation (tuned on a root-aligned mount) still fits.</summary>
+        public static Transform BoneMount(GameObject root, CharacterAnimator driver, HumanBodyBones bone, string name, string idleOf)
+        {
+            var animator = driver.animator;
+            var hand = animator.GetBoneTransform(bone);
+            var idle = LoadClip(ArtFor(idleOf).Idle);
+            Quaternion local;
+            AnimationMode.StartAnimationMode();
+            try
+            {
+                AnimationMode.BeginSampling();
+                AnimationMode.SampleAnimationClip(animator.gameObject, idle, 0f);
+                AnimationMode.EndSampling();
+                local = Quaternion.Inverse(hand.rotation) * root.transform.rotation;
+            }
+            finally { AnimationMode.StopAnimationMode(); }
+
+            var mount = new GameObject(name).transform;
+            mount.SetParent(hand, false);
+            mount.localPosition = Vector3.zero;
+            mount.localRotation = local;
+            // Undo the model's scale so weapon sizes stay as tuned on the unscaled root.
+            var s = hand.lossyScale;
+            mount.localScale = new Vector3(1f / s.x, 1f / s.y, 1f / s.z);
+            return mount;
+        }
+    }
+}

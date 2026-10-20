@@ -25,6 +25,7 @@ namespace Razef.Player
         public Vector3 Forward => transform.forward;
         public bool IsDodging => dodgeTimeLeft > 0f;
         public float DodgeCooldownRemaining { get; private set; }
+        public event System.Action Dodged;
         public Camera AimCamera { get; set; }
 
         void Awake()
@@ -88,6 +89,7 @@ namespace Razef.Player
             dodgeTimeLeft = DodgeDuration;
             DodgeCooldownRemaining = DodgeCooldown;
             if (health != null) health.Invulnerable = true;
+            Dodged?.Invoke();
         }
 
         void EndDodge()

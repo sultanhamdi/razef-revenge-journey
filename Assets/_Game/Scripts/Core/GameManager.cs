@@ -55,6 +55,7 @@ namespace Razef.Core
 
             Flow = new GameFlow();
             Flow.PhaseChanged += OnPhaseChanged;
+            gameObject.AddComponent<Razef.Audio.GameSounds>().Bind(this);
 
             if (config.uiPrefab != null)
                 Instantiate(config.uiPrefab).GetComponent<Razef.UI.GameUI>().Bind(this);

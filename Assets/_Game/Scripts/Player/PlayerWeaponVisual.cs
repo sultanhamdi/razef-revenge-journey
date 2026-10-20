@@ -32,6 +32,9 @@ namespace Razef.Player
         [Header("Mounts")]
         [SerializeField] Transform mainHandMount;
         [SerializeField] Transform offHandMount;
+        [Tooltip("Swing and bob the mounts in code. Off when the mounts sit on the hand bones of an animated model, " +
+                 "whose attack animation already moves the weapon.")]
+        public bool proceduralMotion = true;
 
         [Header("Buff VFX")]
         [SerializeField] Material buffParticleMaterial;
@@ -401,10 +404,13 @@ namespace Razef.Player
 
         public void OnAttackExecuted(AttackType attackType, float attackCooldown)
         {
-            currentAttackType = attackType;
-            animDuration = Mathf.Clamp(attackCooldown * 0.5f, 0.1f, 0.3f);
-            animTimer = 0f;
-            isAnimating = true;
+            if (proceduralMotion)
+            {
+                currentAttackType = attackType;
+                animDuration = Mathf.Clamp(attackCooldown * 0.5f, 0.1f, 0.3f);
+                animTimer = 0f;
+                isAnimating = true;
+            }
 
             SpawnAttackVfx(attackType);
         }
@@ -476,6 +482,7 @@ namespace Razef.Player
 
         void Update()
         {
+            if (!proceduralMotion) return;
             if (isAnimating)
             {
                 animTimer += Time.deltaTime;

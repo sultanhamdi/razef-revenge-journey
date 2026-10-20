@@ -51,28 +51,45 @@ namespace Razef.UI
         public void Select(MenuItemView item)
         {
             Ensure();
+            int before = cursor.Index;
             cursor.Set(items.IndexOf(item));
             Refresh();
+            if (cursor.Index != before) PlaySound(l => l.uiMove);
         }
 
         /// <summary>Moves along the list: +1 = next row (down, or right when horizontal).</summary>
         public void Step(int delta)
         {
             Ensure();
+            int before = cursor.Index;
             cursor.Move(delta);
             Refresh();
+            if (cursor.Index != before) PlaySound(l => l.uiMove);
         }
 
         public void Adjust(int dir)
         {
             var item = Selected;
-            if (item != null && item.Available) item.Adjust(dir);
+            if (item == null || !item.Available) return;
+            item.Adjust(dir);
+            PlaySound(l => l.uiMove);
         }
 
         public void Submit()
         {
             var item = Selected;
-            if (item != null && item.Available) item.Activate();
+            if (item == null || !item.Available) return;
+            PlaySubmitSound();
+            item.Activate();
+        }
+
+        /// <summary>Also played by a row clicked with the mouse (that path skips <see cref="Submit"/>).</summary>
+        public static void PlaySubmitSound() => PlaySound(l => l.uiSubmit);
+
+        static void PlaySound(System.Func<Razef.Audio.AudioLibrary, Razef.Audio.SoundSet> pick)
+        {
+            var lib = Razef.Audio.GameAudio.Library;
+            if (lib != null) Razef.Audio.GameAudio.Play(pick(lib));
         }
 
         public void Tick(UiInput input)
