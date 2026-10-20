@@ -18,16 +18,21 @@ namespace Razef.Player
         Health health;
         PlayerController controller;
         PlayerInputReader input;
+        PlayerWeaponVisual visual;
         bool casting;
+
+        public const float HammerSwingDelay = 0.35f;
 
         public PlayerBuild Build { get; private set; }
         public float AttackCooldownRemaining { get; private set; }
+        public Vector3 LastAttackDirection { get; private set; } = Vector3.forward;
         public Health Health => health;
         public PlayerController Controller => controller;
         public PlayerInputReader Input => input;
 
         public event Action<float> DamageDealt;
         public event Action<WeaponDefinition> WeaponEquipped;
+        public event Action<AttackType, float> AttackStarted;
         public event Action<AttackType, float> AttackExecuted;
         public event Action<float> CastStarted;
 
@@ -36,6 +41,12 @@ namespace Razef.Player
             health = GetComponent<Health>();
             controller = GetComponent<PlayerController>();
             input = GetComponent<PlayerInputReader>();
+            visual = GetComponent<PlayerWeaponVisual>();
+        }
+
+        void OnDisable()
+        {
+            casting = false;
         }
 
         public void Initialize(PlayerBuild build)
@@ -43,7 +54,7 @@ namespace Razef.Player
             if (health == null) health = GetComponent<Health>();
             if (controller == null) controller = GetComponent<PlayerController>();
             if (input == null) input = GetComponent<PlayerInputReader>();
-            var visual = GetComponent<PlayerWeaponVisual>();
+            if (visual == null) visual = GetComponent<PlayerWeaponVisual>();
             if (visual != null) visual.Init();
 
             if (Build != null) Build.Changed -= ApplyStats;
@@ -83,35 +94,58 @@ namespace Razef.Player
             if (Build == null || health.IsDead || casting || AttackCooldownRemaining > 0f) return false;
             direction.y = 0f;
             if (direction.sqrMagnitude < 1e-6f) direction = transform.forward;
+            else direction.Normalize();
+            LastAttackDirection = direction;
 
             var stats = Build.Stats;
             AttackCooldownRemaining = stats.AttackCooldown;
+            AttackStarted?.Invoke(stats.AttackType, stats.AttackCooldown);
+
             if (stats.AttackType == AttackType.MagicProjectile && stats.CastDelay > 0f)
             {
                 CastStarted?.Invoke(stats.CastDelay);
-                StartCoroutine(CastThenFire(direction, stats));
+                StartCoroutine(DelayThenFire(direction, stats, stats.CastDelay));
+            }
+            else if (stats.AttackType == AttackType.Radial && HammerSwingDelay > 0f)
+            {
+                StartCoroutine(DelayThenFire(direction, stats, HammerSwingDelay));
             }
             else
+            {
                 Fire(direction, stats);
+            }
             return true;
         }
 
-        IEnumerator CastThenFire(Vector3 direction, ComputedStats stats)
+        IEnumerator DelayThenFire(Vector3 direction, ComputedStats stats, float delay)
         {
             casting = true;
-            yield return new WaitForSeconds(stats.CastDelay);
+            yield return new WaitForSeconds(delay);
             casting = false;
-            if (!health.IsDead) Fire(direction, stats);
+            if (!health.IsDead && (controller == null || !controller.IsDodging))
+            {
+                if (controller != null)
+                {
+                    Vector3 latestDir = controller.AimPoint - transform.position;
+                    latestDir.y = 0f;
+                    if (latestDir.sqrMagnitude >= 1e-6f) direction = latestDir.normalized;
+                }
+                Fire(direction, stats);
+            }
         }
 
         void Fire(Vector3 direction, ComputedStats stats)
         {
+            LastAttackDirection = direction.sqrMagnitude > 1e-4f ? direction.normalized : transform.forward;
             var weapon = Build?.Weapon;
             var proj = (weapon != null && weapon.projectilePrefab != null)
                 ? weapon.projectilePrefab
                 : projectilePrefab;
 
             var hitVfx = weapon != null ? weapon.hitVfxPrefab : null;
+
+            if (visual == null) visual = GetComponent<PlayerWeaponVisual>();
+            Vector3? customSpawn = visual != null ? visual.GetAttackOrigin(direction, stats.AttackType) : null;
 
             WeaponAttackExecutor.Execute(new AttackRequest
             {
@@ -123,8 +157,10 @@ namespace Razef.Player
                 ProjectilePrefab = proj,
                 HitVfxPrefab = hitVfx,
                 OnDamageDealt = OnDamageDealt,
+                SpawnPosition = customSpawn,
             });
-            AttackFlash.Show(flashMaterial, transform.position, direction, stats, weapon != null ? weapon.color : Color.white);
+            Vector3 flashPos = customSpawn ?? transform.position;
+            AttackFlash.Show(flashMaterial, flashPos, direction, stats, weapon != null ? weapon.color : Color.white);
             AttackExecuted?.Invoke(stats.AttackType, stats.AttackCooldown);
         }
 

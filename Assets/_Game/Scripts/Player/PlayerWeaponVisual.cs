@@ -43,6 +43,9 @@ namespace Razef.Player
         static readonly int ColorId = Shader.PropertyToID("_Color");
         static readonly int EmissionColorId = Shader.PropertyToID("_EmissionColor");
 
+        /// <summary>Base orientation offset so the sword slash crescent sweeps across the forward 90 deg attack cone.</summary>
+        public static readonly Quaternion SwordSlashBaseRotation = Quaternion.Euler(0f, 83f, 0f);
+
         public static readonly Dictionary<string, BuffVisualProfile> BuffProfiles = new Dictionary<string, BuffVisualProfile>
         {
             // Pedang (Sword)
@@ -80,10 +83,21 @@ namespace Razef.Player
         Vector3 baseOffPos;
         Quaternion baseOffRot;
 
+        Vector3 baseWeaponPos;
+        Quaternion baseWeaponRot;
+        GameObject activeCastVfx;
+
         bool isAnimating;
         float animTimer;
         float animDuration;
         AttackType currentAttackType;
+
+        bool isWeaponAnimating;
+        float weaponAnimTimer;
+        float weaponAnimDuration;
+        bool isStaffCasting;
+        float staffCastTimer;
+        float staffCastDuration;
 
         public Transform MainHandMount => mainHandMount;
         public Transform OffHandMount => offHandMount;
@@ -135,6 +149,7 @@ namespace Razef.Player
 
         void OnDestroy()
         {
+            ClearCastVfx();
             if (combat != null)
             {
                 combat.WeaponEquipped -= OnWeaponEquipped;
@@ -183,6 +198,9 @@ namespace Razef.Player
         public void OnWeaponEquipped(WeaponDefinition weapon)
         {
             EnsureMounts();
+            ClearCastVfx();
+            isWeaponAnimating = false;
+            isStaffCasting = false;
 
             if (currentMainVisual != null)
             {
@@ -203,6 +221,9 @@ namespace Razef.Player
                 currentMainVisual.transform.localPosition = weapon.holdOffset;
                 currentMainVisual.transform.localEulerAngles = weapon.holdRotation;
                 currentMainVisual.transform.localScale = weapon.holdScale != Vector3.zero ? weapon.holdScale : Vector3.one;
+
+                baseWeaponPos = weapon.holdOffset;
+                baseWeaponRot = Quaternion.Euler(weapon.holdRotation);
 
                 // Strip any colliders so they don't interfere with physics or CharacterController
                 foreach (var col in currentMainVisual.GetComponentsInChildren<Collider>())
@@ -389,21 +410,93 @@ namespace Razef.Player
             }
         }
 
-        static void SafeDestroy(Object obj)
+        static void SafeDestroy(Object obj, float delay = 0f)
         {
             if (obj == null) return;
 #if UNITY_EDITOR
             if (!Application.isPlaying)
-                DestroyImmediate(obj);
+            {
+                if (delay <= 0f)
+                    DestroyImmediate(obj);
+            }
+            else if (delay > 0f)
+                Destroy(obj, delay);
             else
                 Destroy(obj);
 #else
-            Destroy(obj);
+            if (delay > 0f)
+                Destroy(obj, delay);
+            else
+                Destroy(obj);
 #endif
+        }
+
+        public Vector3 GetAttackOrigin(Vector3 aimDirection, AttackType attackType)
+        {
+            if (attackType == AttackType.MagicProjectile)
+            {
+                return GetStaffTipPosition(aimDirection);
+            }
+            if (attackType == AttackType.Projectile)
+            {
+                return mainHandMount != null ? mainHandMount.position + aimDirection * 0.3f : transform.position + Vector3.up * 1.2f + aimDirection * 0.7f;
+            }
+            return transform.position + Vector3.up * 1.2f + aimDirection * 0.7f;
+        }
+
+        /// <summary>
+        /// Calculates the position of the staff's tip (ujung tongkat) based on the player's body and staff shape.
+        /// In top-down combat, adjusts combat height so projectiles reliably hit standard enemy colliders while
+        /// originating from the head of the staff.
+        /// </summary>
+        public Vector3 GetStaffTipPosition(Vector3 aimDirection)
+        {
+            Vector3 playerPos = transform.position;
+            float combatY = playerPos.y + 1.35f;
+
+            // 1. Calculate from staff model shape if instantiated
+            if (currentMainVisual != null)
+            {
+                var mf = currentMainVisual.GetComponentInChildren<MeshFilter>();
+                if (mf != null && mf.sharedMesh != null)
+                {
+                    var bounds = mf.sharedMesh.bounds;
+                    // In mesh local space, the head of the scepter/staff is along local Y (max.y)
+                    Vector3 localTip = new Vector3(bounds.center.x, bounds.max.y, bounds.center.z);
+                    Vector3 worldTip = mf.transform.TransformPoint(localTip);
+
+                    // Clamp Y to combat height (1.2f - 1.6f) so horizontal projectiles intersect enemy capsules
+                    float y = Mathf.Clamp(worldTip.y, combatY - 0.15f, combatY + 0.25f);
+                    return new Vector3(worldTip.x, y, worldTip.z);
+                }
+
+                Vector3 tip = currentMainVisual.transform.position + currentMainVisual.transform.forward * 1.2f + currentMainVisual.transform.up * 0.5f;
+                tip.y = Mathf.Clamp(tip.y, combatY - 0.15f, combatY + 0.25f);
+                return tip;
+            }
+
+            // 2. Analytical calculation from player body dimensions and staff shape
+            // Player body: chest height 1.2m, right hand offset ~0.42m right, 0.35m forward
+            Vector3 handPos = playerPos + transform.right * 0.42f + transform.forward * 0.35f + Vector3.up * 1.15f;
+            Vector3 forward = aimDirection.sqrMagnitude > 1e-4f ? aimDirection.normalized : transform.forward;
+            // Staff shape: ~1.85m length extending outward from hand towards aim direction
+            Vector3 calculatedTip = handPos + (forward * 0.85f + transform.right * 0.15f).normalized * 1.85f;
+            calculatedTip.y = combatY;
+            return calculatedTip;
         }
 
         public void OnAttackExecuted(AttackType attackType, float attackCooldown)
         {
+            isStaffCasting = false;
+            ClearCastVfx();
+
+            if (attackType == AttackType.MagicProjectile && currentMainVisual != null)
+            {
+                isWeaponAnimating = true;
+                weaponAnimTimer = 0f;
+                weaponAnimDuration = Mathf.Clamp(attackCooldown * 0.4f, 0.15f, 0.3f);
+            }
+
             if (proceduralMotion)
             {
                 currentAttackType = attackType;
@@ -420,40 +513,222 @@ namespace Razef.Player
             var weapon = combat?.Build?.Weapon;
             if (weapon == null || currentMainVisual == null) return;
 
-            // Optional cast glint/spark at scepter tip
             if (weapon.attackType == AttackType.MagicProjectile)
             {
-                Vector3 tipPos = currentMainVisual.transform.position + currentMainVisual.transform.up * 0.7f;
-                // If weapon has a charge/cast effect
+                isStaffCasting = true;
+                staffCastTimer = 0f;
+                staffCastDuration = Mathf.Max(duration, 0.1f);
+
+                SpawnCastChargeVfx(duration);
             }
+        }
+
+        void SpawnCastChargeVfx(float duration)
+        {
+            ClearCastVfx();
+            if (currentMainVisual == null) return;
+
+            activeCastVfx = new GameObject("CastChargeVfx");
+            activeCastVfx.transform.SetParent(currentMainVisual.transform, false);
+
+            var mf = currentMainVisual.GetComponentInChildren<MeshFilter>();
+            if (mf != null && mf.sharedMesh != null)
+            {
+                var b = mf.sharedMesh.bounds;
+                activeCastVfx.transform.localPosition = new Vector3(b.center.x, b.max.y, b.center.z);
+            }
+            else
+            {
+                activeCastVfx.transform.localPosition = Vector3.up * 1.2f;
+            }
+
+            var ps = activeCastVfx.AddComponent<ParticleSystem>();
+            var psr = activeCastVfx.GetComponent<ParticleSystemRenderer>();
+            Material pMat = GetParticleMaterial();
+            if (pMat != null) psr.material = pMat;
+
+            Color vfxColor = GetStaffMagicColor();
+
+            var main = ps.main;
+            main.duration = duration;
+            main.loop = false;
+            main.startLifetime = 0.25f;
+            main.startSpeed = -0.4f;
+            main.startSize = 0.18f;
+            main.startColor = vfxColor;
+            main.simulationSpace = ParticleSystemSimulationSpace.Local;
+            main.maxParticles = 30;
+
+            var em = ps.emission;
+            em.rateOverTime = 40f;
+
+            var shape = ps.shape;
+            shape.shapeType = ParticleSystemShapeType.Sphere;
+            shape.radius = 0.25f;
+
+            ps.Play();
+            SafeDestroy(activeCastVfx, duration + 0.1f);
+        }
+
+        void ClearCastVfx()
+        {
+            if (activeCastVfx != null)
+            {
+                SafeDestroy(activeCastVfx);
+                activeCastVfx = null;
+            }
+        }
+
+        void SpawnMagicMuzzleVfx(Vector3 position, Vector3 direction)
+        {
+            var vfxGo = new GameObject("StaffMuzzleBurst");
+            vfxGo.transform.position = position;
+            vfxGo.transform.rotation = Quaternion.LookRotation(direction);
+
+            var ps = vfxGo.AddComponent<ParticleSystem>();
+            var psr = vfxGo.GetComponent<ParticleSystemRenderer>();
+            Material pMat = GetParticleMaterial();
+            if (pMat != null) psr.material = pMat;
+
+            Color vfxColor = GetStaffMagicColor();
+
+            var main = ps.main;
+            main.duration = 0.35f;
+            main.loop = false;
+            main.startLifetime = 0.25f;
+            main.startSpeed = 2.0f;
+            main.startSize = 0.22f;
+            main.startColor = vfxColor;
+            main.simulationSpace = ParticleSystemSimulationSpace.World;
+            main.maxParticles = 25;
+
+            var em = ps.emission;
+            em.SetBursts(new[] { new ParticleSystem.Burst(0f, 15) });
+
+            var shape = ps.shape;
+            shape.shapeType = ParticleSystemShapeType.Cone;
+            shape.angle = 25f;
+            shape.radius = 0.08f;
+
+            var col = ps.colorOverLifetime;
+            col.enabled = true;
+            var grad = new Gradient();
+            grad.SetKeys(
+                new[] { new GradientColorKey(vfxColor, 0f), new GradientColorKey(Color.white, 0.4f), new GradientColorKey(vfxColor, 1f) },
+                new[] { new GradientAlphaKey(1f, 0f), new GradientAlphaKey(0.8f, 0.5f), new GradientAlphaKey(0f, 1f) }
+            );
+            col.color = grad;
+
+            ps.Play();
+            SafeDestroy(vfxGo, 0.8f);
+        }
+
+        Color GetStaffMagicColor()
+        {
+            var buffs = combat?.Build?.Buffs;
+            if (buffs != null && buffs.Count > 0)
+            {
+                var last = buffs[buffs.Count - 1];
+                if (last != null && BuffProfiles.TryGetValue(last.id, out var profile))
+                {
+                    return profile.particleColor;
+                }
+            }
+            return new Color(0.85f, 0.45f, 1.0f);
+        }
+
+        Material GetParticleMaterial()
+        {
+            Material pMat = buffParticleMaterial;
+            if (pMat == null)
+            {
+#if UNITY_EDITOR
+                pMat = UnityEditor.AssetDatabase.LoadAssetAtPath<Material>("Assets/_Game/Art/Materials/VFX/M_VFX_Additive.mat");
+#endif
+                if (pMat == null)
+                {
+                    var s = Shader.Find("Universal Render Pipeline/Particles/Unlit") ?? Shader.Find("Particles/Standard Unlit") ?? Shader.Find("Sprites/Default");
+                    if (s != null) pMat = new Material(s);
+                }
+            }
+            return pMat;
         }
 
         void SpawnAttackVfx(AttackType attackType)
         {
             var weapon = combat?.Build?.Weapon;
-            if (weapon == null || weapon.attackVfxPrefab == null) return;
+            if (weapon == null) return;
 
             Vector3 aimDir = transform.forward;
-            if (combat != null && combat.Controller != null)
+            if (combat != null)
             {
-                aimDir = combat.Controller.AimPoint - transform.position;
+                aimDir = combat.LastAttackDirection;
                 aimDir.y = 0f;
+                if (aimDir.sqrMagnitude < 1e-4f && combat.Controller != null)
+                {
+                    aimDir = combat.Controller.AimPoint - transform.position;
+                    aimDir.y = 0f;
+                }
                 if (aimDir.sqrMagnitude < 1e-4f) aimDir = transform.forward;
                 else aimDir.Normalize();
             }
+
+            if (attackType == AttackType.MagicProjectile)
+            {
+                Vector3 tipPos = GetStaffTipPosition(aimDir);
+                SpawnMagicMuzzleVfx(tipPos, aimDir);
+
+                if (weapon.attackVfxPrefab != null)
+                {
+                    var customVfx = Instantiate(weapon.attackVfxPrefab, tipPos, Quaternion.LookRotation(aimDir) * weapon.attackVfxPrefab.transform.rotation);
+                    SafeDestroy(customVfx, 3f);
+                }
+                return;
+            }
+
+            if (weapon.attackVfxPrefab == null) return;
 
             Vector3 spawnPos = transform.position + Vector3.up * 1.0f + aimDir * 0.8f;
             Quaternion spawnRot = Quaternion.LookRotation(aimDir) * weapon.attackVfxPrefab.transform.rotation;
 
             if (attackType == AttackType.MeleeArc)
             {
-                float forwardOffset = weapon.isUnarmed ? 0.5f : 1.0f;
-                spawnPos = transform.position + Vector3.up * 1.0f + aimDir * forwardOffset;
-                spawnRot = Quaternion.LookRotation(aimDir) * weapon.attackVfxPrefab.transform.rotation;
+                if (weapon.id == "sword")
+                {
+                    bool isDualWield = HasActiveBuff("dual_wield");
+                    Vector3 rightDir = Vector3.Cross(Vector3.up, aimDir).normalized;
+
+                    // Primary slash (right sword)
+                    float forwardOffset = 0.15f;
+                    Vector3 mainPos = transform.position + Vector3.up * 0.85f + aimDir * forwardOffset + (isDualWield ? rightDir * 0.12f : Vector3.zero);
+                    Quaternion mainRot = Quaternion.LookRotation(aimDir) * SwordSlashBaseRotation * (isDualWield ? Quaternion.Euler(-8f, 2f, 5f) : Quaternion.identity);
+
+                    var vfx1 = Instantiate(weapon.attackVfxPrefab, mainPos, mainRot);
+                    ApplySlashBuffTint(vfx1);
+                    SafeDestroy(vfx1, 3f);
+
+                    if (isDualWield)
+                    {
+                        // Off-hand secondary slash (left sword, slightly lower & angled)
+                        Vector3 offPos = transform.position + Vector3.up * 0.70f + aimDir * 0.10f - rightDir * 0.12f;
+                        Quaternion offRot = Quaternion.LookRotation(aimDir) * SwordSlashBaseRotation * Quaternion.Euler(8f, -4f, -5f);
+                        var vfx2 = Instantiate(weapon.attackVfxPrefab, offPos, offRot);
+                        vfx2.transform.localScale = Vector3.one * 0.90f;
+                        ApplySlashBuffTint(vfx2);
+                        SafeDestroy(vfx2, 3f);
+                    }
+                    return;
+                }
+                else
+                {
+                    float forwardOffset = weapon.isUnarmed ? 0.5f : 1.0f;
+                    spawnPos = transform.position + Vector3.up * 1.0f + aimDir * forwardOffset;
+                    spawnRot = Quaternion.LookRotation(aimDir) * weapon.attackVfxPrefab.transform.rotation;
+                }
             }
             else if (attackType == AttackType.Radial)
             {
-                spawnPos = transform.position + aimDir * 0.8f;
+                spawnPos = transform.position;
                 spawnPos.y = transform.position.y + 0.05f;
                 spawnRot = weapon.attackVfxPrefab.transform.rotation;
             }
@@ -464,24 +739,93 @@ namespace Razef.Player
             }
             else if (attackType == AttackType.Pierce)
             {
-                spawnPos = transform.position + Vector3.up * 1.0f + aimDir * 1.8f;
+                spawnPos = transform.position + Vector3.up * 1.0f + aimDir * 0.4f;
                 spawnRot = Quaternion.LookRotation(aimDir) * weapon.attackVfxPrefab.transform.rotation;
             }
 
             var vfx = Instantiate(weapon.attackVfxPrefab, spawnPos, spawnRot);
             if (vfx != null)
             {
-                var pss = vfx.GetComponentsInChildren<ParticleSystem>();
-                for (int i = 0; i < pss.Length; i++)
+                if (attackType == AttackType.Radial)
                 {
-                    if (!pss[i].isPlaying) pss[i].Play(true);
+                    float aoeRadius = combat?.Build?.Stats?.AoERadius ?? weapon.aoeRadius;
+                    if (aoeRadius > 0f)
+                    {
+                        // CFXR2 Ground Hit at scale 1.0 has a ground shockwave radius of 1.75m.
+                        // Base hammer has AoERadius = 3.5m, where localScale 2.0 covers the 3.5m radius.
+                        // Earthquake buff doubles AoERadius to 7.0m, scaling proportionally to 4.0.
+                        float scale = aoeRadius * (2.0f / 3.5f);
+                        vfx.transform.localScale = Vector3.one * scale;
+                    }
                 }
-                Destroy(vfx, 3f);
+                else if (attackType == AttackType.Pierce)
+                {
+                    float range = combat?.Build?.Stats?.Range ?? weapon.range;
+                    if (range > 0f)
+                    {
+                        // Base spear range is 4.5m with base scale (0.5, 0.8, 1.95).
+                        // Scale length (Z) proportionally to Range / 4.5f (e.g. 1.75x with Long Reach buff).
+                        float reachScale = range / 4.5f;
+                        Vector3 currentScale = vfx.transform.localScale;
+                        vfx.transform.localScale = new Vector3(currentScale.x, currentScale.y, currentScale.z * reachScale);
+                    }
+                }
+                ApplySlashBuffTint(vfx);
+                SafeDestroy(vfx, 3f);
+            }
+        }
+
+        void ApplySlashBuffTint(GameObject vfx)
+        {
+            if (vfx == null) return;
+            var buffs = combat?.Build?.Buffs;
+            Color tint = Color.white;
+            if (buffs != null && buffs.Count > 0 && BuffProfiles.TryGetValue(buffs[buffs.Count - 1].id, out var profile))
+            {
+                tint = profile.tintColor;
+            }
+
+            foreach (var ps in vfx.GetComponentsInChildren<ParticleSystem>())
+            {
+                if (tint != Color.white)
+                {
+                    var main = ps.main;
+                    main.startColor = tint;
+                }
+                if (!ps.isPlaying) ps.Play(true);
             }
         }
 
         void Update()
         {
+            // Procedural animation for the staff weapon model
+            if (currentMainVisual != null)
+            {
+                if (isStaffCasting)
+                {
+                    staffCastTimer += Time.deltaTime;
+                    float t = Mathf.Clamp01(staffCastTimer / staffCastDuration);
+                    float castAngle = Mathf.Sin(t * Mathf.PI * 0.5f) * -12f;
+                    currentMainVisual.transform.localRotation = baseWeaponRot * Quaternion.Euler(castAngle, 0f, 0f);
+                    currentMainVisual.transform.localPosition = baseWeaponPos + new Vector3(0f, 0.05f * t, 0f);
+                }
+                else if (isWeaponAnimating)
+                {
+                    weaponAnimTimer += Time.deltaTime;
+                    float t = Mathf.Clamp01(weaponAnimTimer / weaponAnimDuration);
+                    float thrust = Mathf.Sin(t * Mathf.PI);
+                    currentMainVisual.transform.localRotation = baseWeaponRot * Quaternion.Euler(30f * thrust, 0f, 0f);
+                    currentMainVisual.transform.localPosition = baseWeaponPos + new Vector3(0f, 0.08f * thrust, 0.22f * thrust);
+
+                    if (weaponAnimTimer >= weaponAnimDuration)
+                    {
+                        isWeaponAnimating = false;
+                        currentMainVisual.transform.localPosition = baseWeaponPos;
+                        currentMainVisual.transform.localRotation = baseWeaponRot;
+                    }
+                }
+            }
+
             if (!proceduralMotion) return;
             if (isAnimating)
             {
@@ -517,8 +861,18 @@ namespace Razef.Player
                     mainHandMount.localPosition = baseMainPos + new Vector3(-0.1f * peak, 0.05f * peak, 0.25f * peak);
                     if (currentOffVisual != null)
                     {
-                        // Offhand punch / recoil
-                        offHandMount.localPosition = baseOffPos + new Vector3(0.05f * peak, 0f, 0.2f * (1f - progress));
+                        if (HasActiveBuff("dual_wield"))
+                        {
+                            // Dual wield: second sword swings in a mirrored cross-cut!
+                            float offYaw = Mathf.Lerp(-35f, 45f, progress);
+                            offHandMount.localRotation = baseOffRot * Quaternion.Euler(10f * peak, offYaw, 15f * peak);
+                            offHandMount.localPosition = baseOffPos + new Vector3(0.1f * peak, 0.05f * peak, 0.25f * peak);
+                        }
+                        else
+                        {
+                            // Offhand punch / recoil
+                            offHandMount.localPosition = baseOffPos + new Vector3(0.05f * peak, 0f, 0.2f * (1f - progress));
+                        }
                     }
                     break;
 

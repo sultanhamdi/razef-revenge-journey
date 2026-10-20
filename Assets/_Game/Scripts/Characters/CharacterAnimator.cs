@@ -43,7 +43,7 @@ namespace Razef.Characters
                 health.Damaged += OnDamaged;
                 health.Died += OnDied;
             }
-            if (combat != null) combat.AttackExecuted += OnPlayerAttack;
+            if (combat != null) combat.AttackStarted += OnPlayerAttack;
         }
 
         void OnDestroy()
@@ -53,7 +53,7 @@ namespace Razef.Characters
                 health.Damaged -= OnDamaged;
                 health.Died -= OnDied;
             }
-            if (combat != null) combat.AttackExecuted -= OnPlayerAttack;
+            if (combat != null) combat.AttackStarted -= OnPlayerAttack;
         }
 
         void Update()

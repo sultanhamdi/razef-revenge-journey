@@ -329,7 +329,9 @@ namespace Razef.Editor
 
         static void BuildSwordSlashClean()
         {
+            var targetPath = $"{VfxPrefabDir}/VFX_SwordSlash_Clean.prefab";
             var basePrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Free Slash VFX/Prefabs/Slash VFX.prefab");
+            if (basePrefab == null) basePrefab = AssetDatabase.LoadAssetAtPath<GameObject>(targetPath);
             if (basePrefab == null) return;
 
             var inst = Object.Instantiate(basePrefab);
@@ -341,6 +343,9 @@ namespace Razef.Editor
             if (smokeChild != null) Object.DestroyImmediate(smokeChild.gameObject);
             var pointLightChild = inst.transform.Find("Point Light");
             if (pointLightChild != null) Object.DestroyImmediate(pointLightChild.gameObject);
+
+            // Orient the slash forward (+Z) so it sweeps cleanly across the forward 90-degree attack cone
+            inst.transform.localRotation = Quaternion.Euler(0f, 83f, 0f);
 
             foreach (var ps in inst.GetComponentsInChildren<ParticleSystem>(true))
             {
@@ -359,32 +364,215 @@ namespace Razef.Editor
 
         static void BuildSpearThrustClean()
         {
-            var basePrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Free Slash VFX/Prefabs/Slash Fire VFX.prefab");
-            if (basePrefab == null) return;
+            var hitMat = AssetDatabase.LoadAssetAtPath<Material>("Assets/Matthew Guz/Slash Effects FREE/Materials/Basic Slash/Hit.mat");
+            var slashMat = AssetDatabase.LoadAssetAtPath<Material>("Assets/Matthew Guz/Slash Effects FREE/Materials/Basic Slash/Slash.mat");
+            var shockwaveMat = AssetDatabase.LoadAssetAtPath<Material>("Assets/Matthew Guz/Slash Effects FREE/Materials/Explosion Slash/Fire Explosion/Fire Shockwave.mat");
+            if (shockwaveMat == null) shockwaveMat = hitMat;
+            var shinyMat = AssetDatabase.LoadAssetAtPath<Material>("Assets/Matthew Guz/Slash Effects FREE/Materials/Double Slash/Shiny.mat");
+            if (shinyMat == null) shinyMat = hitMat;
+            var sparksMat = AssetDatabase.LoadAssetAtPath<Material>("Assets/Matthew Guz/Slash Effects FREE/Materials/Explosion Slash/Sparks.mat");
+            if (sparksMat == null) sparksMat = hitMat;
 
-            var inst = Object.Instantiate(basePrefab);
-            inst.name = "VFX_SpearThrust_Clean";
+            if (hitMat == null) return;
 
-            var impactChild = inst.transform.Find("Impact");
-            if (impactChild != null) Object.DestroyImmediate(impactChild.gameObject);
-            var smokeChild = inst.transform.Find("Smoke");
-            if (smokeChild != null) Object.DestroyImmediate(smokeChild.gameObject);
-            var pointLightChild = inst.transform.Find("Point Light");
-            if (pointLightChild != null) Object.DestroyImmediate(pointLightChild.gameObject);
+            var root = new GameObject("VFX_SpearThrust_Clean");
 
-            foreach (var ps in inst.GetComponentsInChildren<ParticleSystem>(true))
-            {
-                var main = ps.main;
-                main.playOnAwake = true;
-                main.duration = 0.35f;
-                if (ps.gameObject == inst)
-                {
-                    main.startLifetime = 0.35f;
-                    main.startSize = 3.6f;
-                }
-            }
+            Color spearColor = new Color(1.0f, 0.78f, 0.35f, 1.0f);
+            Color coreColor = new Color(1.0f, 0.95f, 0.75f, 1.0f);
 
-            SavePrefab(inst, $"{VfxPrefabDir}/VFX_SpearThrust_Clean.prefab");
+            // 1. Root Primary Piercing Stream: 3D ribbon laser trail along forward vector
+            var rootPs = root.AddComponent<ParticleSystem>();
+            var rootPsr = root.GetComponent<ParticleSystemRenderer>();
+            rootPsr.sharedMaterial = hitMat;
+            rootPsr.trailMaterial = slashMat != null ? slashMat : hitMat;
+            rootPsr.renderMode = ParticleSystemRenderMode.None; // 3D ribbon trails only
+
+            var main = rootPs.main;
+            main.playOnAwake = true;
+            main.loop = false;
+            main.duration = 0.30f;
+            main.startLifetime = 0.15f;
+            main.startSpeed = 29f; // Reaches 4.1m forward in 0.14s
+            main.startSize = 0.30f;
+            main.startColor = spearColor;
+            main.simulationSpace = ParticleSystemSimulationSpace.World;
+
+            var em = rootPs.emission;
+            em.rateOverTime = 0f;
+            em.SetBursts(new[] { new ParticleSystem.Burst(0f, 4) });
+
+            var shape = rootPs.shape;
+            shape.shapeType = ParticleSystemShapeType.Cone;
+            shape.angle = 0.1f;
+            shape.radius = 0.02f;
+
+            var trails = rootPs.trails;
+            trails.enabled = true;
+            trails.ratio = 1.0f;
+            trails.lifetime = new ParticleSystem.MinMaxCurve(0.18f);
+            trails.minVertexDistance = 0.05f;
+            trails.widthOverTrail = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.EaseInOut(0f, 0.45f, 1f, 0.05f));
+            trails.colorOverLifetime = CreateFadeGradient(spearColor, new Color(spearColor.r, spearColor.g, spearColor.b, 0f));
+
+            // 2. Inner Core Laser: intense white-gold piercing laser along the center
+            var coreGo = new GameObject("Core_Beam");
+            coreGo.transform.SetParent(root.transform, false);
+            var corePs = coreGo.AddComponent<ParticleSystem>();
+            var corePsr = coreGo.GetComponent<ParticleSystemRenderer>();
+            corePsr.sharedMaterial = hitMat;
+            corePsr.trailMaterial = hitMat;
+            corePsr.renderMode = ParticleSystemRenderMode.None;
+
+            var cMain = corePs.main;
+            cMain.playOnAwake = true;
+            cMain.loop = false;
+            cMain.duration = 0.30f;
+            cMain.startLifetime = 0.15f;
+            cMain.startSpeed = 30f;
+            cMain.startSize = 0.20f;
+            cMain.startColor = coreColor;
+            cMain.simulationSpace = ParticleSystemSimulationSpace.World;
+
+            var cEm = corePs.emission;
+            cEm.rateOverTime = 0f;
+            cEm.SetBursts(new[] { new ParticleSystem.Burst(0f, 2) });
+
+            var cShape = corePs.shape;
+            cShape.shapeType = ParticleSystemShapeType.Cone;
+            cShape.angle = 0.05f;
+            cShape.radius = 0.01f;
+
+            var cTrails = corePs.trails;
+            cTrails.enabled = true;
+            cTrails.ratio = 1.0f;
+            cTrails.lifetime = new ParticleSystem.MinMaxCurve(0.18f);
+            cTrails.minVertexDistance = 0.05f;
+            cTrails.widthOverTrail = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.EaseInOut(0f, 0.22f, 1f, 0.02f));
+            cTrails.colorOverLifetime = CreateFadeGradient(coreColor, new Color(coreColor.r, coreColor.g, coreColor.b, 0f));
+
+            // 3. Muzzle Flash: explosive energy pop at spear thrust origin (player position)
+            var muzzleGo = new GameObject("Muzzle_Flash");
+            muzzleGo.transform.SetParent(root.transform, false);
+            var mPs = muzzleGo.AddComponent<ParticleSystem>();
+            var mPsr = muzzleGo.GetComponent<ParticleSystemRenderer>();
+            mPsr.sharedMaterial = hitMat;
+            mPsr.renderMode = ParticleSystemRenderMode.Billboard;
+
+            var mMain = mPs.main;
+            mMain.playOnAwake = true;
+            mMain.loop = false;
+            mMain.duration = 0.25f;
+            mMain.startLifetime = 0.12f;
+            mMain.startSpeed = 4f;
+            mMain.startSize = 0.55f;
+            mMain.startColor = coreColor;
+            mMain.simulationSpace = ParticleSystemSimulationSpace.World;
+
+            var mEm = mPs.emission;
+            mEm.rateOverTime = 0f;
+            mEm.SetBursts(new[] { new ParticleSystem.Burst(0f, 6) });
+
+            var mShape = mPs.shape;
+            mShape.shapeType = ParticleSystemShapeType.Sphere;
+            mShape.radius = 0.1f;
+
+            var mSizeLife = mPs.sizeOverLifetime;
+            mSizeLife.enabled = true;
+            mSizeLife.size = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.EaseInOut(0f, 1f, 1f, 0f));
+
+            // 4. Tip Burst: sparks burst when spear reaches maximum extension (4.1m)
+            var hitChild = new GameObject("Hit");
+            hitChild.transform.SetParent(root.transform, false);
+            hitChild.transform.localPosition = new Vector3(0f, 0f, 4.1f);
+            var tipPs = hitChild.AddComponent<ParticleSystem>();
+            var tipPsr = hitChild.GetComponent<ParticleSystemRenderer>();
+            tipPsr.sharedMaterial = sparksMat;
+            tipPsr.renderMode = ParticleSystemRenderMode.Billboard;
+
+            var tipMain = tipPs.main;
+            tipMain.playOnAwake = true;
+            tipMain.loop = false;
+            tipMain.duration = 0.30f;
+            tipMain.startLifetime = 0.18f;
+            tipMain.startSpeed = 16f;
+            tipMain.startSize = 0.22f;
+            tipMain.startColor = coreColor;
+            tipMain.simulationSpace = ParticleSystemSimulationSpace.World;
+
+            var tipEm = tipPs.emission;
+            tipEm.rateOverTime = 0f;
+            tipEm.SetBursts(new[] { new ParticleSystem.Burst(0.04f, 20) });
+
+            var tipShape = tipPs.shape;
+            tipShape.shapeType = ParticleSystemShapeType.Sphere;
+            tipShape.radius = 0.15f;
+
+            var tipSizeLife = tipPs.sizeOverLifetime;
+            tipSizeLife.enabled = true;
+            tipSizeLife.size = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.EaseInOut(0f, 1f, 1f, 0f));
+
+            // 5. Tip Shockwave: expanding circular energy ring perpendicular to thrust
+            var tipSwGo = new GameObject("Shockwave");
+            tipSwGo.transform.SetParent(root.transform, false);
+            tipSwGo.transform.localPosition = new Vector3(0f, 0f, 4.1f);
+            tipSwGo.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+            var swPs = tipSwGo.AddComponent<ParticleSystem>();
+            var swPsr = tipSwGo.GetComponent<ParticleSystemRenderer>();
+            swPsr.sharedMaterial = shockwaveMat;
+            swPsr.renderMode = ParticleSystemRenderMode.Billboard;
+
+            var swMain = swPs.main;
+            swMain.playOnAwake = true;
+            swMain.loop = false;
+            swMain.duration = 0.30f;
+            swMain.startLifetime = 0.20f;
+            swMain.startSpeed = 0f;
+            swMain.startSize = 0.8f;
+            swMain.startColor = spearColor;
+            swMain.simulationSpace = ParticleSystemSimulationSpace.World;
+
+            var swEm = swPs.emission;
+            swEm.rateOverTime = 0f;
+            swEm.SetBursts(new[] { new ParticleSystem.Burst(0.04f, 1) });
+
+            var swSizeLife = swPs.sizeOverLifetime;
+            swSizeLife.enabled = true;
+            swSizeLife.size = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.EaseInOut(0f, 0.8f, 1f, 2.2f));
+
+            var swColLife = swPs.colorOverLifetime;
+            swColLife.enabled = true;
+            swColLife.color = CreateFadeGradient(spearColor, new Color(spearColor.r, spearColor.g, spearColor.b, 0f));
+
+            // 6. Tip Star: sharp glint at spearhead point
+            var tipStarGo = new GameObject("Tip_Star");
+            tipStarGo.transform.SetParent(root.transform, false);
+            tipStarGo.transform.localPosition = new Vector3(0f, 0f, 4.1f);
+            var starPs = tipStarGo.AddComponent<ParticleSystem>();
+            var starPsr = tipStarGo.GetComponent<ParticleSystemRenderer>();
+            starPsr.sharedMaterial = shinyMat;
+            starPsr.renderMode = ParticleSystemRenderMode.Billboard;
+
+            var starMain = starPs.main;
+            starMain.playOnAwake = true;
+            starMain.loop = false;
+            starMain.duration = 0.30f;
+            starMain.startLifetime = 0.16f;
+            starMain.startSpeed = 0f;
+            starMain.startSize = 1.3f;
+            starMain.startColor = coreColor;
+            starMain.simulationSpace = ParticleSystemSimulationSpace.World;
+
+            var starEm = starPs.emission;
+            starEm.rateOverTime = 0f;
+            starEm.SetBursts(new[] { new ParticleSystem.Burst(0.04f, 1) });
+
+            var starSizeLife = starPs.sizeOverLifetime;
+            starSizeLife.enabled = true;
+            starSizeLife.size = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.EaseInOut(0f, 1.3f, 1f, 0f));
+
+            root.transform.localScale = Vector3.one;
+
+            SavePrefab(root, $"{VfxPrefabDir}/VFX_SpearThrust_Clean.prefab");
         }
         #endregion
 

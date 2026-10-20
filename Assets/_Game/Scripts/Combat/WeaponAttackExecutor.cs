@@ -17,6 +17,7 @@ namespace Razef.Combat
         public Projectile ProjectilePrefab;
         public GameObject HitVfxPrefab;
         public Action<float> OnDamageDealt;
+        public Vector3? SpawnPosition;
     }
 
     /// <summary>Performs one attack of any weapon type (design doc §4).</summary>
@@ -85,7 +86,8 @@ namespace Razef.Combat
             if (r.ProjectilePrefab == null) return;
             var s = r.Stats;
             var p = UnityEngine.Object.Instantiate(r.ProjectilePrefab);
-            p.Launch(r.Origin + Vector3.up * ProjectileHeight + dir * 0.7f, dir, new ProjectileSpec
+            Vector3 spawn = r.SpawnPosition ?? (r.Origin + Vector3.up * ProjectileHeight + dir * 0.7f);
+            p.Launch(spawn, dir, new ProjectileSpec
             {
                 Team = r.Team,
                 Damage = s.Damage,
