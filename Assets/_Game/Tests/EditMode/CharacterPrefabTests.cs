@@ -29,6 +29,40 @@ namespace Razef.Tests
                 Assert.IsFalse(IsBuiltinPrimitive(f.sharedMesh), $"{id}: {f.name} is a {f.sharedMesh.name}");
         }
 
+        static BlendTree LocomotionOf(string id)
+        {
+            var controller = (AnimatorController)PrefabOf(id).GetComponent<CharacterAnimator>().animator.runtimeAnimatorController;
+            var state = controller.layers[0].stateMachine.states.Single(s => s.state.name == "Locomotion").state;
+            return (BlendTree)state.motion;
+        }
+
+        /// <summary>Spec 2026-11-17 §3.4: the player always faces the camera, so it walks backward and sideways too.</summary>
+        [Test]
+        public void Player_LocomotionIs2DWithStrafes()
+        {
+            var controller = (AnimatorController)PrefabOf("player").GetComponent<CharacterAnimator>().animator.runtimeAnimatorController;
+            foreach (var p in new[] { "MoveX", "MoveZ" })
+                Assert.IsTrue(controller.parameters.Any(x => x.name == p && x.type == AnimatorControllerParameterType.Float), $"parameter {p}");
+            var tree = LocomotionOf("player");
+            Assert.AreEqual(BlendTreeType.SimpleDirectional2D, tree.blendType);
+            Assert.AreEqual("MoveX", tree.blendParameter);
+            Assert.AreEqual("MoveZ", tree.blendParameterY);
+            Assert.AreEqual(5, tree.children.Length);
+            var clips = tree.children.Select(c => c.motion != null ? c.motion.name : "").ToArray();
+            foreach (var clip in new[] { "BattleWalkBack", "BattleWalkLeft", "BattleWalkRight" })
+                Assert.IsTrue(clips.Any(c => c.Contains(clip)), $"clip {clip} in [{string.Join(", ", clips)}]");
+        }
+
+        [TestCase("vanguard")] [TestCase("shooter")] [TestCase("flanker")] [TestCase("dragon")]
+        public void Enemies_KeepSpeedBlend(string id)
+        {
+            var tree = LocomotionOf(id);
+            Assert.AreEqual(BlendTreeType.Simple1D, tree.blendType, id);
+            Assert.AreEqual("Speed", tree.blendParameter, id);
+            var controller = (AnimatorController)PrefabOf(id).GetComponent<CharacterAnimator>().animator.runtimeAnimatorController;
+            Assert.IsFalse(controller.parameters.Any(x => x.name == "MoveX"), id);
+        }
+
         [TestCase("player")] [TestCase("vanguard")] [TestCase("vanguard_elite")] [TestCase("shooter")] [TestCase("flanker")] [TestCase("dragon")]
         public void Character_IsAnimatedUrpModel(string id)
         {

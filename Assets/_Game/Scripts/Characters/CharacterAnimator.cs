@@ -12,6 +12,9 @@ namespace Razef.Characters
     public class CharacterAnimator : MonoBehaviour
     {
         public static readonly int SpeedId = Animator.StringToHash("Speed");
+        /// <summary>The player's local velocity for its 2D locomotion (it faces the camera, so it also strafes).</summary>
+        public static readonly int MoveXId = Animator.StringToHash("MoveX");
+        public static readonly int MoveZId = Animator.StringToHash("MoveZ");
         public static readonly int AttackId = Animator.StringToHash("Attack");
         public static readonly int AttackIndexId = Animator.StringToHash("AttackIndex");
         public static readonly int AttackSpeedId = Animator.StringToHash("AttackSpeed");
@@ -62,6 +65,12 @@ namespace Razef.Characters
             Vector3 v = player != null ? player.Velocity : agent != null && agent.enabled ? agent.velocity : Vector3.zero;
             v.y = 0f;
             animator.SetFloat(SpeedId, v.magnitude, 0.08f, Time.deltaTime);
+            if (player != null)
+            {
+                Vector3 local = transform.InverseTransformDirection(v);
+                animator.SetFloat(MoveXId, local.x, 0.08f, Time.deltaTime);
+                animator.SetFloat(MoveZId, local.z, 0.08f, Time.deltaTime);
+            }
         }
 
         /// <summary>Plays attack <paramref name="index"/> sped up or slowed down to last <paramref name="duration"/>.</summary>

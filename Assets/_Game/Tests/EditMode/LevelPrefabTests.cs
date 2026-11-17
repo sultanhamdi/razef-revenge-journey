@@ -65,6 +65,23 @@ namespace Razef.Tests
 
         /// <summary>Art lives in Prefabs/Levels/Dressing, which the level builder never writes: the builder nests it and
         /// hides the greybox it replaces, so rebuilding a level keeps the art.</summary>
+        /// <summary>Review finding I2: the door corridor has no end wall, so with the door open the camera could back out of
+        /// the level through it. An invisible Obstacle box caps the corridor end, past the door's pass zone.</summary>
+        [TestCase(0)] [TestCase(1)] [TestCase(2)] [TestCase(3)] [TestCase(4)] [TestCase(5)] [TestCase(6)]
+        public void Corridor_EndIsCappedForTheCamera(int n)
+        {
+            var door = RootOf(n).exitDoor;
+            var cap = door.transform.Find("CorridorCap");
+            Assert.IsNotNull(cap, $"level {n} CorridorCap");
+            Assert.AreEqual(Layers.Obstacle, cap.gameObject.layer, $"level {n} layer");
+            var box = cap.GetComponent<BoxCollider>();
+            Assert.IsNotNull(box, $"level {n} collider");
+            Assert.IsFalse(box.isTrigger);
+            Assert.IsNull(cap.GetComponent<Renderer>(), $"level {n} cap is invisible");
+            Assert.GreaterOrEqual(cap.localPosition.z - box.size.z * 0.5f, door.passZone.max.z, $"level {n} beyond the pass zone");
+            Assert.GreaterOrEqual(box.size.x, 5f, $"level {n} spans the corridor walls");
+        }
+
         [TestCase(0)] [TestCase(1)] [TestCase(2)] [TestCase(3)] [TestCase(4)] [TestCase(5)] [TestCase(6)]
         public void Dressing_IsNested_AndHidesGreybox(int n)
         {

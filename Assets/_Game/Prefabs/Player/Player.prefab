@@ -342,6 +342,7 @@ MonoBehaviour:
   mainHandMount: {fileID: 7904611252103751746}
   offHandMount: {fileID: 5218721657084829637}
   proceduralMotion: 0
+  buffParticleMaterial: {fileID: 0}
 --- !u!1 &1011013263184468483
 GameObject:
   m_ObjectHideFlags: 0
