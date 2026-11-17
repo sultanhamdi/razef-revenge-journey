@@ -55,8 +55,11 @@ namespace Razef.Editor
             eventSystem.AddComponent<UnityEngine.EventSystems.EventSystem>();
             eventSystem.AddComponent<UnityEngine.InputSystem.UI.InputSystemUIInputModule>();
 
+            var levelContainer = new GameObject("Level").transform;
+            var dungeonGen = levelContainer.gameObject.AddComponent<Razef.PCG.DungeonGenerator>();
             var levelManager = new GameObject("LevelManager").AddComponent<LevelManager>();
-            levelManager.container = new GameObject("Level").transform;
+            levelManager.container = levelContainer;
+            levelManager.dungeonGenerator = dungeonGen;
 
             var manager = new GameObject("GameManager").AddComponent<GameManager>();
             manager.config = AssetDatabase.LoadAssetAtPath<GameConfig>("Assets/_Game/Data/GameConfig.asset");

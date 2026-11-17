@@ -29,4 +29,5 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 36b32cab284dcc348bcf4eec7f09ebb3, type: 2}
   playerPrefab: {fileID: 944404843758210358, guid: a00a06692f40e7c4e8a5e0ed7f176f53, type: 3}
   uiPrefab: {fileID: 4003706504947112687, guid: 578a7d8cf92be6e4985515fb4747fda0, type: 3}
+  dungeonTheme: {fileID: 11400000, guid: d35af657a7a31764ea4921adcf3df79e, type: 2}
   clearHealPercent: 0.3
