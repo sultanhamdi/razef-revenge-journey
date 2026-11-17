@@ -37,6 +37,7 @@ namespace Razef.UI
         {
             input = new UiInput();
             input.Latch();
+            CursorLock.Apply(true); // coming back from a game leaves it locked
             gameSettings = SettingsApplier.LoadSaved();
             SettingsApplier.Apply(gameSettings);
             settings.Bind(gameSettings);

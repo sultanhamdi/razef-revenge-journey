@@ -85,6 +85,18 @@ namespace Razef.Editor
             var go = Rect("HUD", parent, Vector2.zero, Vector2.one);
             var hud = go.AddComponent<HUDView>();
 
+            // Over-the-shoulder aim (spec 2026-11-17 §3.6): a small brass diamond at the exact centre, on a dark diamond so
+            // it reads against the pale stone floor.
+            var crosshair = Diamond(t, go.transform, 20f, new Color(0f, 0f, 0f, 0.55f));
+            crosshair.name = "Crosshair";
+            crosshair.raycastTarget = false;
+            Place(crosshair.gameObject, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(20f, 20f), new Vector2(0.5f, 0.5f));
+            var core = Diamond(t, crosshair.transform, 12f, t.brassHi);
+            core.name = "Core";
+            core.raycastTarget = false;
+            Place(core.gameObject, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(12f, 12f), new Vector2(0.5f, 0.5f));
+            hud.crosshair = crosshair.gameObject;
+
             // Top-left: HP, dodge, weapon, buffs in one glass panel that grows with the buff list.
             var panel = Panel(t, go.transform, "Status", studs: false);
             panel.raycastTarget = false;

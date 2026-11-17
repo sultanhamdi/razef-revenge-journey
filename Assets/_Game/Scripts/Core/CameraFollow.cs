@@ -1,33 +1,132 @@
+using Razef.Player;
 using UnityEngine;
 
 namespace Razef.Core
 {
-    /// <summary>Tilted top-down follow camera (design doc §1).</summary>
+    /// <summary>Over-the-shoulder orbit camera, Skyrim style (spec 2026-11-17 §3.1). <c>Player/Look</c> turns it in
+    /// <see cref="Update"/>, before <see cref="PlayerController"/> reads its yaw; <see cref="LateUpdate"/> places it
+    /// behind the right shoulder and pulls it in front of any wall between it and the player.</summary>
+    [DefaultExecutionOrder(-50)]
     public class CameraFollow : MonoBehaviour
     {
+        public const float MouseDegreesPerPixel = 0.1f;
+        public const float StickYawSpeed = 180f, StickPitchSpeed = 120f;
+
+        /// <summary>Look speed multiplier from Pengaturan (<see cref="CameraMath.SensitivityMultiplier"/>).</summary>
+        public static float Sensitivity = 1f;
+
         public Transform target;
-        public float pitch = 55f;
-        public float distance = 18f;
-        [Tooltip("Multiplier on distance, set per level by GameManager (LevelRoot.cameraZoom).")]
+        [Tooltip("Height of the orbit pivot above the player's feet (about shoulder height).")]
+        public float pivotHeight = 1.6f;
+        [Tooltip("Sideways offset to the right, so the player stands left of the crosshair.")]
+        public float shoulderOffset = 0.6f;
+        [Tooltip("Distance behind the pivot, multiplied by zoom.")]
+        public float armLength = 4.5f;
+        [Tooltip("Multiplier on armLength, set per level by GameManager (LevelRoot.cameraZoom).")]
         public float zoom = 1f;
-        public float smoothTime = 0.15f;
+        public float minPitch = -35f, maxPitch = 60f, startPitch = 15f;
+        [Tooltip("Radius of the sphere cast that keeps the camera in front of walls.")]
+        public float collisionRadius = 0.25f;
+        [Tooltip("Seconds to ease back out after a wall stops blocking (pulling in is instant).")]
+        public float recoverTime = 0.15f;
+        [Tooltip("Smoothing of the pivot following the player.")]
+        public float positionSmoothTime = 0.05f;
+        [Tooltip("The camera never dips below this height above the player's feet (it ignores the floor collider).")]
+        public float minHeight = 0.3f;
+        [Tooltip("Off while a menu is open (GameUI follows ModalStack).")]
+        public bool lookEnabled = true;
 
-        Vector3 velocity;
+        PlayerInputReader input;
+        float yaw, pitch, distance;
+        Vector3 pivot, pivotVelocity;
+        bool placed;
 
-        Vector3 Desired => target.position - Quaternion.Euler(pitch, 0f, 0f) * Vector3.forward * (distance * zoom);
+        public float Yaw => yaw;
+        public float Pitch => pitch;
 
+        /// <summary>Only walls and big obstacles (the Obstacle layer, which also blocks sight and projectiles) push the
+        /// camera in. Small props on Default (grass, barrels, candles) would pin it to the player's head; OcclusionFader
+        /// hides those instead.</summary>
+        public static int CollisionMask => Layers.Mask(Layers.Obstacle);
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetStatics() => Sensitivity = 1f;
+
+        /// <summary>Faces where the player faces, at the start pitch, and jumps straight behind them.</summary>
         public void SnapToTarget()
         {
             if (target == null) return;
-            transform.SetPositionAndRotation(Desired, Quaternion.Euler(pitch, 0f, 0f));
-            velocity = Vector3.zero;
+            yaw = target.eulerAngles.y;
+            pitch = startPitch;
+            pivot = PivotGoal();
+            pivotVelocity = Vector3.zero;
+            Place(0f, true);
+        }
+
+        /// <summary>Sets the view angles directly (scripted Play-mode checks).</summary>
+        public void SetAngles(float newYaw, float newPitch)
+        {
+            yaw = Mathf.Repeat(newYaw, 360f);
+            pitch = CameraMath.ClampPitch(newPitch, minPitch, maxPitch);
+            transform.rotation = Quaternion.Euler(pitch, yaw, 0f);
+        }
+
+        void Update()
+        {
+            if (target == null) return;
+            if (lookEnabled) ReadLook();
+            transform.rotation = Quaternion.Euler(pitch, yaw, 0f);
         }
 
         void LateUpdate()
         {
             if (target == null) return;
-            transform.position = Vector3.SmoothDamp(transform.position, Desired, ref velocity, smoothTime, Mathf.Infinity, Time.unscaledDeltaTime);
-            transform.rotation = Quaternion.Euler(pitch, 0f, 0f);
+            if (!placed)
+            {
+                SnapToTarget();
+                return;
+            }
+            float dt = Time.unscaledDeltaTime;
+            pivot = Vector3.SmoothDamp(pivot, PivotGoal(), ref pivotVelocity, positionSmoothTime, Mathf.Infinity, dt);
+            Place(dt, false);
+        }
+
+        void ReadLook()
+        {
+            if (input == null || input.transform != target) input = target.GetComponent<PlayerInputReader>();
+            if (input == null) return;
+            Vector2 look = input.Look;
+            if (look.sqrMagnitude < 1e-8f) return;
+            Vector2 degrees = input.LookIsPointer
+                ? look * MouseDegreesPerPixel
+                : new Vector2(look.x * StickYawSpeed, look.y * StickPitchSpeed) * Time.unscaledDeltaTime;
+            degrees *= Sensitivity;
+            yaw = Mathf.Repeat(yaw + degrees.x, 360f);
+            pitch = CameraMath.ClampPitch(pitch - degrees.y, minPitch, maxPitch); // mouse up looks up
+        }
+
+        Vector3 PivotGoal() => target.position + Vector3.up * pivotHeight;
+
+        /// <summary>Two casts: out to the shoulder, then back along the view. Pulling in only shortens the second leg,
+        /// so near a wall the player stays left of the crosshair instead of filling the screen.</summary>
+        void Place(float dt, bool snap)
+        {
+            var rotation = Quaternion.Euler(pitch, yaw, 0f);
+            Vector3 right = rotation * Vector3.right;
+            float side = shoulderOffset;
+            if (side > 0f && Physics.SphereCast(pivot, collisionRadius, right, out var sideHit, side, CollisionMask, QueryTriggerInteraction.Ignore))
+                side = Mathf.Max(0f, sideHit.distance - 0.1f);
+            Vector3 shoulder = pivot + right * side;
+
+            Vector3 back = -(rotation * Vector3.forward);
+            float length = armLength * zoom;
+            bool hit = Physics.SphereCast(shoulder, collisionRadius, back, out var info, length, CollisionMask, QueryTriggerInteraction.Ignore);
+            float allowed = CameraMath.AllowedDistance(length, info.distance, hit);
+            distance = snap ? allowed : CameraMath.NextDistance(distance, allowed, dt, recoverTime);
+            Vector3 position = shoulder + back * distance;
+            position.y = Mathf.Max(position.y, target.position.y + minHeight);
+            transform.SetPositionAndRotation(position, rotation);
+            placed = true;
         }
     }
 }

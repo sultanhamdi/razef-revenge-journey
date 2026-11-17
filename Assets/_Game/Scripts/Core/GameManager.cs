@@ -58,6 +58,7 @@ namespace Razef.Core
             if (cameraFollow != null)
             {
                 cameraFollow.target = Player.transform;
+                Player.Controller.AimCamera = cameraFollow.GetComponent<Camera>();
                 var fader = cameraFollow.GetComponent<OcclusionFader>();
                 if (fader == null) fader = cameraFollow.gameObject.AddComponent<OcclusionFader>();
                 fader.target = Player.transform;

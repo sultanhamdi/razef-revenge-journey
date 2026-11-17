@@ -31,6 +31,7 @@ namespace Razef.UI
             AudioListener.volume = s.MasterVolume;
             Razef.Audio.GameAudio.MusicVolume = s.MusicVolume;
             Razef.Audio.GameAudio.SfxVolume = s.SfxVolume;
+            Razef.Core.CameraFollow.Sensitivity = Razef.Core.CameraMath.SensitivityMultiplier(s.LookSensitivity);
             Razef.Localization.Loc.Set(s.Language);
         }
 

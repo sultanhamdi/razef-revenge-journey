@@ -25,6 +25,8 @@ namespace Razef.UI
         public GameObject bossPanel;
         public TMP_Text bossName;
         public RectTransform bossFill;
+        [Tooltip("Centre crosshair (spec 2026-11-17 §3.6); GameUI hides it while a menu is open.")]
+        public GameObject crosshair;
 
         GameManager game;
 

@@ -33,7 +33,7 @@ namespace Razef.Tests
                 var view = root.GetComponent<SettingsView>();
                 Assert.IsNotNull(view, "SettingsView");
                 CollectionAssert.AreEqual(
-                    new[] { "BAHASA", "LAYAR", "RESOLUSI", "KUALITAS GRAFIS", "VOLUME UTAMA", "MUSIK", "EFEK", "AI DEBUG (F1) SAAT MULAI", "KEMBALI" },
+                    new[] { "BAHASA", "LAYAR", "RESOLUSI", "KUALITAS GRAFIS", "VOLUME UTAMA", "MUSIK", "EFEK", "SENSITIVITAS KAMERA", "AI DEBUG (F1) SAAT MULAI", "KEMBALI" },
                     view.menu.items.Select(i => i.label.text).ToArray());
                 Assert.AreSame(view.language, view.menu.items[0]);
                 Assert.AreSame(view.fullscreen, view.menu.items[1]);
@@ -42,8 +42,9 @@ namespace Razef.Tests
                 Assert.AreSame(view.master, view.menu.items[4]);
                 Assert.AreSame(view.music, view.menu.items[5]);
                 Assert.AreSame(view.sfx, view.menu.items[6]);
-                Assert.AreSame(view.debugOnStart, view.menu.items[7]);
-                Assert.AreSame(view.back, view.menu.items[8]);
+                Assert.AreSame(view.lookSensitivity, view.menu.items[7]);
+                Assert.AreSame(view.debugOnStart, view.menu.items[8]);
+                Assert.AreSame(view.back, view.menu.items[9]);
                 Assert.IsNotNull(root.GetComponent<CanvasGroup>(), "page CanvasGroup");
             });
         }

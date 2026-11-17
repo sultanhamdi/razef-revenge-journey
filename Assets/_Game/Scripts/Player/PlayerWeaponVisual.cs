@@ -665,10 +665,7 @@ namespace Razef.Player
                 aimDir = combat.LastAttackDirection;
                 aimDir.y = 0f;
                 if (aimDir.sqrMagnitude < 1e-4f && combat.Controller != null)
-                {
-                    aimDir = combat.Controller.AimPoint - transform.position;
-                    aimDir.y = 0f;
-                }
+                    aimDir = combat.Controller.AimDirection;
                 if (aimDir.sqrMagnitude < 1e-4f) aimDir = transform.forward;
                 else aimDir.Normalize();
             }

@@ -23,6 +23,7 @@ namespace Razef.UI
         public MenuSliderItem master;
         public MenuSliderItem music;
         public MenuSliderItem sfx;
+        public MenuSliderItem lookSensitivity;
         public MenuStepperItem debugOnStart;
 
         GameSettings settings;
@@ -59,6 +60,7 @@ namespace Razef.UI
             master.Value = s.MasterVolume;
             music.Value = s.MusicVolume;
             sfx.Value = s.SfxVolume;
+            lookSensitivity.Value = s.LookSensitivity;
             debugOnStart.SetOptions(OnOffOptions, s.DebugOnStart ? 1 : 0);
             if (menu != null) menu.Refresh();
         }
@@ -97,6 +99,7 @@ namespace Razef.UI
             master.Changed += v => Commit(s => s.MasterVolume = v);
             music.Changed += v => Commit(s => s.MusicVolume = v);
             sfx.Changed += v => Commit(s => s.SfxVolume = v);
+            lookSensitivity.Changed += v => Commit(s => s.LookSensitivity = v);
             debugOnStart.Changed += i => Commit(s => s.DebugOnStart = i == 1);
         }
 

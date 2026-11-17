@@ -23,6 +23,15 @@ namespace Razef.UI
         {
             game = gm;
             Modals.PausedChanged += paused => Time.timeScale = paused ? 0f : 1f;
+            // Over-the-shoulder play: cursor locked, crosshair shown and the camera turning only while no menu is open.
+            CursorLock.Apply(false);
+            if (hud.crosshair != null) hud.crosshair.SetActive(true);
+            Modals.PausedChanged += paused =>
+            {
+                CursorLock.Apply(paused);
+                if (hud.crosshair != null) hud.crosshair.SetActive(!paused);
+                if (gm.cameraFollow != null) gm.cameraFollow.lookEnabled = !paused;
+            };
             hud.Bind(gm);
             interactPrompt.Bind(gm);
             choicePanel.Bind(Modals);

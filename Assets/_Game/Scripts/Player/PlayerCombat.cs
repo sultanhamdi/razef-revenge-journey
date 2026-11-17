@@ -86,7 +86,7 @@ namespace Razef.Player
             if (dt <= 0f) return;
             AttackCooldownRemaining = Mathf.Max(0f, AttackCooldownRemaining - dt);
             if (Build != null && input.AttackHeld && !controller.IsDodging)
-                TryAttack(controller.AimPoint - transform.position);
+                TryAttack(controller.AimDirection);
         }
 
         public bool TryAttack(Vector3 direction)
@@ -124,12 +124,7 @@ namespace Razef.Player
             casting = false;
             if (!health.IsDead && (controller == null || !controller.IsDodging))
             {
-                if (controller != null)
-                {
-                    Vector3 latestDir = controller.AimPoint - transform.position;
-                    latestDir.y = 0f;
-                    if (latestDir.sqrMagnitude >= 1e-6f) direction = latestDir.normalized;
-                }
+                if (controller != null) direction = controller.AimDirection;
                 Fire(direction, stats);
             }
         }

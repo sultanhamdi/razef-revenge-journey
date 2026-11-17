@@ -16,6 +16,22 @@ namespace Razef.Tests
             return ui;
         }
 
+        /// <summary>Spec 2026-11-17 §3.6: a small crosshair at the exact screen centre that never eats clicks.</summary>
+        [Test]
+        public void Hud_HasCentredCrosshair()
+        {
+            var crosshair = LoadGameUI().hud.crosshair;
+            Assert.IsNotNull(crosshair, "hud.crosshair");
+            Assert.AreEqual("Crosshair", crosshair.name);
+            var rect = (UnityEngine.RectTransform)crosshair.transform;
+            Assert.AreEqual(new UnityEngine.Vector2(0.5f, 0.5f), rect.anchorMin);
+            Assert.AreEqual(new UnityEngine.Vector2(0.5f, 0.5f), rect.anchorMax);
+            Assert.AreEqual(UnityEngine.Vector2.zero, rect.anchoredPosition);
+            var image = crosshair.GetComponent<UnityEngine.UI.Image>();
+            Assert.IsNotNull(image, "Image");
+            Assert.IsFalse(image.raycastTarget, "must not block clicks");
+        }
+
         [Test]
         public void GameUIPrefab_HasAllViews()
         {

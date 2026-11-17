@@ -245,7 +245,20 @@ namespace Razef.Editor
             door.panel = panel.transform;
             door.startOpen = startOpen;
             door.passZone = new Bounds(new Vector3(0f, 1f, 1.5f), new Vector3(DoorWidth, 2f, 1.5f));
+            AddCorridorCap(doorRoot);
             return door;
+        }
+
+        /// <summary>The door corridor (3 m long, door-local z 0..3) has no end wall. An invisible Obstacle box closes it
+        /// behind the pass zone, so the over-the-shoulder camera can't back out of the level through an open door.
+        /// Public so the hand-edited level prefabs can get it without a rebuild.</summary>
+        public static void AddCorridorCap(Transform doorRoot)
+        {
+            var old = doorRoot.Find("CorridorCap");
+            if (old != null) Object.DestroyImmediate(old.gameObject);
+            var cap = Child(doorRoot, "CorridorCap", new Vector3(0f, 2f, 3.25f));
+            cap.gameObject.layer = Layers.Obstacle;
+            cap.gameObject.AddComponent<BoxCollider>().size = new Vector3(DoorWidth + 2f, 4f, 0.5f);
         }
 
         static Altar BuildAltar(Transform parent)
