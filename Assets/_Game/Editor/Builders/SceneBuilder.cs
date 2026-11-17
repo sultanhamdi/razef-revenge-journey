@@ -145,6 +145,7 @@ namespace Razef.Editor
             cam.tag = "MainCamera";
             cam.clearFlags = CameraClearFlags.SolidColor;
             cam.backgroundColor = new Color(0.08f, 0.08f, 0.1f);
+            cam.fieldOfView = 60f;
             cam.gameObject.AddComponent<AudioListener>();
             var follow = cam.gameObject.AddComponent<CameraFollow>();
             follow.target = target;

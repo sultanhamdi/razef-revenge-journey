@@ -33,6 +33,8 @@ namespace Razef.Editor
             public Color Tint = Color.white;
             public float HeightScale = 1f;    // model height relative to the hitbox height
             public Clip Idle, Walk, Run, Hit, Die;
+            /// <summary>Set for the player only: it faces the camera, so it also walks back and sideways (2D blend).</summary>
+            public Clip StrafeBack, StrafeLeft, StrafeRight;
             public Clip[] Attacks;
         }
 
@@ -59,6 +61,7 @@ namespace Razef.Editor
                     {
                         Model = $"{Wizard}/Mesh/PolyArtWizardMesh.fbx", Texture = $"{Wizard}/Textures/ForStandardShader/polyArtTex.png",
                         Idle = W("Idle01"), Walk = W("WalkForward"), Run = W("BattleRunForward"),
+                        StrafeBack = W("BattleWalkBack"), StrafeLeft = W("BattleWalkLeft"), StrafeRight = W("BattleWalkRight"),
                         Attacks = new[] { W("Attack01"), W("Attack02Start") }, // melee, ranged (CharacterAnimator.MeleeAttack/RangedAttack)
                         Hit = W("GetHit"), Die = W("Die"),
                     };
@@ -234,6 +237,37 @@ namespace Razef.Editor
             return LoadClip(c);
         }
 
+        static BlendTree SpeedBlend(AnimatorController ctrl, Art art, float runSpeed)
+        {
+            var tree = new BlendTree { name = "Locomotion", blendParameter = "Speed", blendType = BlendTreeType.Simple1D, useAutomaticThresholds = false, hideFlags = HideFlags.HideInHierarchy };
+            AssetDatabase.AddObjectToAsset(tree, ctrl);
+            tree.AddChild(Looping(art.Idle), 0f);
+            tree.AddChild(Looping(art.Walk), runSpeed * 0.45f);
+            tree.AddChild(Looping(art.Run), runSpeed);
+            return tree;
+        }
+
+        /// <summary>The player's camera-facing locomotion (spec 2026-11-17 §3.4): local velocity (MoveX, MoveZ) picks run
+        /// forward, walk back or walk sideways. The battle-walk clips are played faster so the feet keep up with the run speed.</summary>
+        const float StrafeClipSpeed = 1.5f;
+
+        static BlendTree Directional(AnimatorController ctrl, Art art, float runSpeed)
+        {
+            ctrl.AddParameter("MoveX", AnimatorControllerParameterType.Float);
+            ctrl.AddParameter("MoveZ", AnimatorControllerParameterType.Float);
+            var tree = new BlendTree { name = "Locomotion", blendParameter = "MoveX", blendParameterY = "MoveZ", blendType = BlendTreeType.SimpleDirectional2D, hideFlags = HideFlags.HideInHierarchy };
+            AssetDatabase.AddObjectToAsset(tree, ctrl);
+            tree.AddChild(Looping(art.Idle), Vector2.zero);
+            tree.AddChild(Looping(art.Run), new Vector2(0f, runSpeed));
+            tree.AddChild(Looping(art.StrafeBack), new Vector2(0f, -runSpeed));
+            tree.AddChild(Looping(art.StrafeLeft), new Vector2(-runSpeed, 0f));
+            tree.AddChild(Looping(art.StrafeRight), new Vector2(runSpeed, 0f));
+            var children = tree.children;
+            for (int i = 2; i < children.Length; i++) children[i].timeScale = StrafeClipSpeed;
+            tree.children = children;
+            return tree;
+        }
+
         /// <summary>Locomotion blend (Speed), one Attack state per clip (AttackIndex, sped by AttackSpeed), Hit and Die.
         /// Rebuilt in place so the controller keeps its GUID.</summary>
         static AnimatorController Controller(string id, Art art, AnimationClip[] attacks, float runSpeed)
@@ -257,12 +291,7 @@ namespace Razef.Editor
             ctrl.AddParameter("Dead", AnimatorControllerParameterType.Bool);
 
             var locomotion = sm.AddState("Locomotion", new Vector3(300, 0));
-            var tree = new BlendTree { name = "Locomotion", blendParameter = "Speed", blendType = BlendTreeType.Simple1D, useAutomaticThresholds = false, hideFlags = HideFlags.HideInHierarchy };
-            AssetDatabase.AddObjectToAsset(tree, ctrl);
-            tree.AddChild(Looping(art.Idle), 0f);
-            tree.AddChild(Looping(art.Walk), runSpeed * 0.45f);
-            tree.AddChild(Looping(art.Run), runSpeed);
-            locomotion.motion = tree;
+            locomotion.motion = art.StrafeBack.File != null ? Directional(ctrl, art, runSpeed) : SpeedBlend(ctrl, art, runSpeed);
             sm.defaultState = locomotion;
 
             for (int i = 0; i < attacks.Length; i++)

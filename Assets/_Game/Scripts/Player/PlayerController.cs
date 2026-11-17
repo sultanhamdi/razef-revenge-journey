@@ -1,10 +1,12 @@
 using Razef.Combat;
+using Razef.Core;
 using Razef.Stats;
 using UnityEngine;
 
 namespace Razef.Player
 {
-    /// <summary>WASD movement (world-relative, W = +Z), mouse aim and Space dodge with i-frames (design doc §1).</summary>
+    /// <summary>Over-the-shoulder control (spec 2026-11-17 §3.2–3.3): always faces the camera's yaw, WASD moves relative
+    /// to the camera, attacks go toward what the centre crosshair points at, and Space dodges with i-frames.</summary>
     [RequireComponent(typeof(CharacterController))]
     public class PlayerController : MonoBehaviour, IKnockbackReceiver
     {
@@ -13,6 +15,10 @@ namespace Razef.Player
         public const float DodgeCooldown = 1f;
         const float KnockbackDuration = 0.25f;
         const float KnockbackDistancePerForce = 0.25f;
+        /// <summary>How far the crosshair ray looks for something to aim at.</summary>
+        public const float AimRange = 100f;
+        /// <summary>Height on the player where the crosshair ray starts looking (about the camera pivot).</summary>
+        const float AimPlayerHeight = 1.6f;
 
         CharacterController controller;
         PlayerInputReader input;
@@ -25,7 +31,11 @@ namespace Razef.Player
 
         public float MoveSpeed { get; set; } = PlayerBase.MoveSpeed;
         public Vector3 Velocity { get; private set; }
+        /// <summary>What the centre crosshair points at (first collider hit, or the ray's end).</summary>
         public Vector3 AimPoint { get; private set; }
+        /// <summary>Flat attack direction toward <see cref="AimPoint"/>, or the camera's flat forward when it is too
+        /// close (<see cref="CameraMath.AttackDirection"/>).</summary>
+        public Vector3 AimDirection => CameraMath.AttackDirection(transform.position, AimPoint, ViewYaw);
         public Vector3 Forward => transform.forward;
         public bool IsDodging => dodgeTimeLeft > 0f;
         public float DodgeCooldownRemaining { get; private set; }
@@ -61,7 +71,7 @@ namespace Razef.Player
             else
             {
                 Vector2 m = input != null ? input.Move : Vector2.zero;
-                Vector3 direction = Vector3.ClampMagnitude(new Vector3(m.x, 0f, m.y), 1f);
+                Vector3 direction = CameraMath.CameraRelativeMove(m, ViewYaw);
                 Velocity = direction * MoveSpeed;
                 motion = Velocity * dt;
                 if (input != null && input.DodgePressed && DodgeCooldownRemaining <= 0f)
@@ -77,7 +87,7 @@ namespace Razef.Player
 
             motion.y = groundY - transform.position.y;
             controller.Move(motion);
-            FaceAimPoint();
+            FaceView();
         }
 
         /// <summary>Pushed by a strike (the dragon's wing gust): the same force scale as enemy knockback.</summary>
@@ -118,19 +128,26 @@ namespace Razef.Player
             if (health != null) health.Invulnerable = false;
         }
 
+        Camera View => AimCamera != null ? AimCamera : Camera.main;
+
+        /// <summary>The camera's yaw; without a camera, the current facing (so nothing turns).</summary>
+        float ViewYaw => View != null ? View.transform.eulerAngles.y : transform.eulerAngles.y;
+
+        static int AimMask => ~Layers.Mask(Layers.Player, Layers.Projectile, 2);
+
         void UpdateAim()
         {
-            var cam = AimCamera != null ? AimCamera : Camera.main;
-            if (cam == null || input == null) return;
-            if (AimMath.TryGetAimPoint(cam.ScreenPointToRay(input.AimScreen), groundY, out var point))
-                AimPoint = point;
+            var cam = View;
+            if (cam == null) return;
+            var ray = CameraMath.AimRayFrom(cam.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0f)), transform.position + Vector3.up * AimPlayerHeight);
+            AimPoint = Physics.Raycast(ray, out var hit, AimRange, AimMask, QueryTriggerInteraction.Ignore)
+                ? hit.point
+                : ray.origin + ray.direction * AimRange;
         }
 
-        void FaceAimPoint()
+        void FaceView()
         {
-            Vector3 look = AimPoint - transform.position;
-            look.y = 0f;
-            if (look.sqrMagnitude > 0.01f) transform.rotation = Quaternion.LookRotation(look);
+            if (View != null) transform.rotation = Quaternion.Euler(0f, ViewYaw, 0f);
         }
 
         void OnDisable()

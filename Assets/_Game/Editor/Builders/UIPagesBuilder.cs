@@ -173,12 +173,12 @@ namespace Razef.Editor
 
         static GameObject BuildSettings(UiTheme t)
         {
-            var size = new Vector2(1060f, 846f);
+            var size = new Vector2(1060f, 910f);
             var (root, panel) = Shell<SettingsView>(t, "Settings", size, "settings.title", out var view);
             Rule(t, panel, -124f, 520f);
 
             var column = Rect("Rows", panel, Vector2.zero, Vector2.one);
-            Place(column, Top, new Vector2(0f, -156f), new Vector2(size.x - 140f, 8 * RowHeight + 7 * 4f), Top);
+            Place(column, Top, new Vector2(0f, -156f), new Vector2(size.x - 140f, 9 * RowHeight + 8 * 4f), Top);
             Column(column, 4f);
 
             view.language = Stepper(t, column.transform, "settings.language");
@@ -188,15 +188,13 @@ namespace Razef.Editor
             view.master = SliderRow(t, column.transform, "settings.master");
             view.music = SliderRow(t, column.transform, "settings.music");
             view.sfx = SliderRow(t, column.transform, "settings.sfx");
+            view.lookSensitivity = SliderRow(t, column.transform, "settings.look");
             view.debugOnStart = Stepper(t, column.transform, "settings.debug");
-
-            var hint = TextKey(t, panel, "settings.hint", t.italicFont, 22f, t.muted, TextAlignmentOptions.Center);
-            Place(hint.gameObject, Bottom, new Vector2(0f, 104f), new Vector2(size.x - 140f, 30f), Bottom);
 
             view.back = BackButton(t, panel);
             view.menu = MakeList(root, false, new List<MenuItemView>
             {
-                view.language, view.fullscreen, view.resolution, view.quality, view.master, view.music, view.sfx, view.debugOnStart, view.back,
+                view.language, view.fullscreen, view.resolution, view.quality, view.master, view.music, view.sfx, view.lookSensitivity, view.debugOnStart, view.back,
             });
             return root;
         }

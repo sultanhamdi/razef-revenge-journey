@@ -55,14 +55,17 @@ namespace Razef.UI
         public const string KeySfx = "razef.vol.sfx";
         public const string KeyDebugOnStart = "razef.debugOnStart";
         public const string KeyLanguage = "razef.language";
+        public const string KeyLookSensitivity = "razef.lookSensitivity";
 
         public const float DefaultMaster = 0.8f, DefaultMusic = 0.7f, DefaultSfx = 0.8f;
+        /// <summary>Slider position 50 % = 1× look speed (CameraMath.SensitivityMultiplier).</summary>
+        public const float DefaultLookSensitivity = 0.5f;
 
         readonly ISettingsStore store;
         readonly bool defaultFullscreen;
         readonly int defaultWidth, defaultHeight, defaultQuality;
 
-        float master = DefaultMaster, music = DefaultMusic, sfx = DefaultSfx;
+        float master = DefaultMaster, music = DefaultMusic, sfx = DefaultSfx, look = DefaultLookSensitivity;
 
         public bool Fullscreen { get; set; }
         public int Width { get; set; }
@@ -71,6 +74,8 @@ namespace Razef.UI
         public float MasterVolume { get => master; set => master = Mathf.Clamp01(value); }
         public float MusicVolume { get => music; set => music = Mathf.Clamp01(value); }
         public float SfxVolume { get => sfx; set => sfx = Mathf.Clamp01(value); }
+        /// <summary>Camera sensitivity slider, 0..1.</summary>
+        public float LookSensitivity { get => look; set => look = Mathf.Clamp01(value); }
         public bool DebugOnStart { get; set; }
         public Language Language { get; set; } = Language.Id;
 
@@ -99,6 +104,7 @@ namespace Razef.UI
             MasterVolume = store.GetFloat(KeyMaster, DefaultMaster);
             MusicVolume = store.GetFloat(KeyMusic, DefaultMusic);
             SfxVolume = store.GetFloat(KeySfx, DefaultSfx);
+            LookSensitivity = store.GetFloat(KeyLookSensitivity, DefaultLookSensitivity);
             DebugOnStart = store.GetInt(KeyDebugOnStart, 0) != 0;
             int lang = store.GetInt(KeyLanguage, (int)Language.Id);
             Language = System.Enum.IsDefined(typeof(Language), lang) ? (Language)lang : Language.Id;
@@ -113,6 +119,7 @@ namespace Razef.UI
             store.SetFloat(KeyMaster, MasterVolume);
             store.SetFloat(KeyMusic, MusicVolume);
             store.SetFloat(KeySfx, SfxVolume);
+            store.SetFloat(KeyLookSensitivity, LookSensitivity);
             store.SetInt(KeyDebugOnStart, DebugOnStart ? 1 : 0);
             store.SetInt(KeyLanguage, (int)Language);
             store.Save();

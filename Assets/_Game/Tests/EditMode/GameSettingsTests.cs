@@ -22,6 +22,30 @@ namespace Razef.Tests
             Assert.IsFalse(s.DebugOnStart);
         }
 
+        /// <summary>Spec 2026-11-17 §3.6: camera sensitivity slider, default 50 % (= 1×).</summary>
+        [Test]
+        public void LookSensitivity_DefaultsToHalf()
+        {
+            var s = Make(new MemorySettingsStore());
+            s.Load();
+            Assert.AreEqual(0.5f, s.LookSensitivity, 1e-5f);
+        }
+
+        [Test]
+        public void LookSensitivity_RoundTripsAndClamps()
+        {
+            var store = new MemorySettingsStore();
+            var s = Make(store);
+            s.LookSensitivity = 1.7f;
+            Assert.AreEqual(1f, s.LookSensitivity);
+            s.LookSensitivity = 0.3f;
+            s.Save();
+            Assert.IsTrue(store.Has("razef.lookSensitivity"));
+            var loaded = Make(store);
+            loaded.Load();
+            Assert.AreEqual(0.3f, loaded.LookSensitivity, 1e-5f);
+        }
+
         [Test]
         public void Volume_Clamped()
         {

@@ -13,8 +13,8 @@ Dokumen ini mencatat **semua keputusan desain dan detail implementasi** prototyp
 
 | Input | Aksi |
 |---|---|
-| WASD | Bergerak |
-| Mouse | Membidik (player selalu menghadap ke kursor di lantai) |
+| WASD | Bergerak relatif kamera (W = ke arah pandang kamera, A/D = geser ke samping, S = mundur) |
+| Mouse | Memutar kamera dan membidik (serangan mengarah ke crosshair di tengah layar) |
 | Klik kiri | Menyerang |
 | Space | **Dodge/dash** [Asumsi] |
 | E | Interaksi dengan Altar |
@@ -25,7 +25,16 @@ Dokumen ini mencatat **semua keputusan desain dan detail implementasi** prototyp
 
 - **Dodge** [Asumsi]: dash sejauh 4 unit dalam 0,2 detik. Player kebal selama dash (i-frame). Cooldown 1 detik. Jarak dash tidak dipengaruhi Move Speed.
 - **Bahasa:** Indonesia (default) atau English, dipilih di baris pertama **Pengaturan** (main menu maupun pause). Semua teks pemain ikut berganti saat itu juga, termasuk nama senjata, buff, musuh, dan label stat. Pilihan disimpan di PlayerPrefs (`razef.language`).
-- **Kamera**: top-down miring sekitar 55°, mengikuti player dengan smoothing (script sendiri, tanpa Cinemachine).
+- **Kamera (sejak FP/EAS, 2026-11-17): over-the-shoulder gaya Skyrim** ([spec](superpowers/specs/2026-11-17-over-the-shoulder-camera-design.md)). Sebelumnya top-down miring 55°.
+  - Kamera berada di belakang bahu kanan player: pivot 1,6 m di atas kaki, geser 0,6 m ke kanan, 4,5 m ke belakang (dikali `LevelRoot.cameraZoom`, jadi Level 6 1,25×). Pitch −35° sampai 60°, awal 15°, FOV 60° **[Asumsi]**.
+  - Mouse memutar kamera (0,1° per piksel pada sensitivitas 1×), right stick gamepad 180°/detik (yaw) dan 120°/detik (pitch). Sensitivitas diatur di Pengaturan.
+  - **Player selalu menghadap arah kamera.** Gerak WASD relatif ke kamera, dengan animasi lari ke depan, jalan mundur, dan jalan ke samping (blend 2D `MoveX`/`MoveZ`, klip strafe diputar 1,5×).
+  - **Membidik:** ray dari tengah layar (crosshair) mencari collider dalam 100 m. Serangan mengarah datar dari player ke titik itu, jadi tetap tepat walaupun kamera ada di samping bahu. Kalau titiknya lebih dekat dari 1,5 m (misalnya melihat lantai di depan kaki), serangan mengarah ke depan kamera. Proyektil tetap terbang datar setinggi 1,2 m **[Asumsi]**.
+  - **Tabrakan dengan dinding:** kamera bergeser dulu ke samping bahu, lalu mundur. Kalau terhalang (SphereCast radius 0,25 m), kamera langsung maju sampai 0,2 m sebelum dinding (minimal 0,6 m), dan mundur lagi pelan (±0,15 detik). Jadi player tetap di kiri crosshair walaupun membelakangi dinding.
+  - Hanya layer **Obstacle** (dinding dan rintangan besar) yang mendorong kamera. Prop kecil di layer Default (rumput, tong, lilin) akan membuat kamera menempel ke kepala player, jadi diabaikan; `OcclusionFader` menyembunyikannya kalau menghalangi. Kamera tidak pernah turun lebih rendah dari 0,3 m di atas kaki player, supaya tidak masuk ke bawah lantai saat melihat ke atas.
+  - Catatan: titik spawn setiap level hanya 2–3 m dari dinding selatan, jadi di awal level kamera agak dekat ke player. Akan dibenahi saat dungeon FP dirombak.
+  - **Kursor:** terkunci dan tersembunyi saat bermain; bebas saat menu jeda, MathGate, atau layar akhir terbuka (`CursorLock`, mengikuti `ModalStack`). Main menu selalu bebas. Di WebGL, klik pertama hanya mengunci kursor dan tidak ikut menyerang.
+  - Kamera hanya berputar saat tidak ada menu terbuka.
 
 ---
 
@@ -218,6 +227,7 @@ Bentuk rumus di bawah ini tetap. Konstantanya bisa disetel di data musuh.
 
 **Flanker** (Flank Position, Backstab, Patrol, Search)
 - `FlankPosition = 0,6` kalau sadar akan player. Targetnya adalah titik NavMesh di radius 3–4 dari player, di sudut 90–180° dari arah hadap player (samping/belakang). Titik ini dihitung ulang setiap 0,5 detik, jadi Flanker tidak pernah mendekat lurus.
+  - Sejak kamera over-the-shoulder, arah hadap player = arah kamera. Jadi Flanker sekarang mencari posisi **di luar layar**, dan backstab benar-benar datang dari arah yang tidak terlihat pemain. Kode AI tidak diubah.
 - `Backstab = 0,95` kalau jarak ≤ 1,5, berada di samping/belakang player (≥ 90° dari arah hadap), dan cooldown siap. Damage-nya **×1,5** [Asumsi]. Setelah menyerang, Flanker mundur ke sudut flank baru (*hit-and-run*).
 - Begitu sudah berada di belakang player dan serangannya siap, Flanker mendekat sampai jarak 1 unit dari belakang. Tanpa langkah ini ia hanya berdiri di cincin flank (3,5) dan tidak pernah masuk jarak backstab 1,5.
 - Kalau titik flank tidak ada di NavMesh, Flanker mencoba sudut 90°, lalu radius 2,5, lalu titik 2 unit di sisinya. Kalau semua gagal, ia berhenti dan mencoba lagi setiap 0,5 detik, karena posisi player berubah dan biasanya titik baru segera ditemukan.
@@ -238,8 +248,9 @@ Gaya **"Lab Alkemis Malam"**: panel kaca gelap berbingkai kuningan dengan stud �
 - **Main Menu** (scene `MainMenu`, build index 0): judul RAZEF'S / REVENGE, sub-judul "◆ JOURNEY ◆" (dua belah ketupat hijau), menu **Mulai · Cara Main · Pengaturan · Kredit · Keluar**. Di kanan ada siluet alkemis bertudung dengan botol ramuan menyala, kabut di bawah, dan partikel cahaya yang naik pelan. Mulai memudar ke hitam (0,25 detik) lalu memuat `Game`. Pojok kiri bawah hanya menampilkan versi game (`v` + Application.version, misalnya `v0.1.0`).
 - **Halaman bersama** (dipakai main menu dan pause):
   - **Cara Main:** tabel kontrol (baris kartu berbunyi "Pilih kartu"), alur game, dan legenda F1 (format `Kuning: FOV …`).
-  - **Pengaturan:** **Bahasa** (Indonesia/English, baris pertama), Layar (Jendela/Layar Penuh), Resolusi, Kualitas Grafis (pemilih ‹ ›), Volume Utama/Musik/Efek (slider 0–100%, lihat §16), AI Debug (F1) saat mulai. Setiap perubahan langsung diterapkan dan disimpan di PlayerPrefs (`razef.*`). Layar penuh dan Resolusi disembunyikan di WebGL. Resolusi tersimpan yang tidak tersedia lagi (misalnya pindah monitor) diganti resolusi saat ini.
+  - **Pengaturan:** **Bahasa** (Indonesia/English, baris pertama), Layar (Jendela/Layar Penuh), Resolusi, Kualitas Grafis (pemilih ‹ ›), Volume Utama/Musik/Efek (slider 0–100%, lihat §16), **Sensitivitas Kamera** (slider 0–100%, default 50% = 1×; 0% = 0,25×, 100% = 2×; `razef.lookSensitivity`), AI Debug (F1) saat mulai. Setiap perubahan langsung diterapkan dan disimpan di PlayerPrefs (`razef.*`). Layar penuh dan Resolusi disembunyikan di WebGL. Resolusi tersimpan yang tidak tersedia lagi (misalnya pindah monitor) diganti resolusi saat ini.
   - **Kredit:** nama dan NRP anggota tim (Sultan Hamdi Jailani Daulay 5054241013, Ferri Adi Prasetya 5054241019, Wijdan Razefi Al Hawwari 5054241044). Sub-judul: "ETS Gim Cerdas · Razef's Revenge Journey". Baris lisensi font tidak ditampilkan lagi (lisensi OFL tetap ada di `Art/Fonts`).
+- **Crosshair:** belah ketupat emas kecil di atas belah ketupat gelap, tepat di tengah layar. Disembunyikan saat menu terbuka.
 - **HUD:** panel kiri atas berisi bar HP (bingkai kuningan, isi merah, teks `HP` dan angka), bar dodge hijau tipis, senjata (belah ketupat berwarna senjata + nama), dan daftar buff. Panel kanan atas berisi `LEVEL n / 5` dan `MUSUH · n` (hanya saat combat).
 - **Panel pilihan** (Safe Room dan MathGate): lihat §5.4.
 - **Jeda** (Esc): **Lanjutkan · Cara Main · Pengaturan · Ulang Run · Menu Utama · Keluar**, ditambah baris status `Level N / 5 · Senjata + buff… · mm:ss` dan petunjuk "ESC · KEMBALI". Esc di sub-halaman kembali ke halaman utama pause; Esc di halaman utama melanjutkan game. Keluar disembunyikan di WebGL.
@@ -371,7 +382,8 @@ Assets/_Game/
   - boss: skor utility naga (pilihan serangan menurut build player), area serangan kerucut/lingkaran, cooldown per serangan, fase 2 sekali, data naga dan Level 6, Threat "1 Boss", bar boss di HUD, alur 6 level, dan collider dressing yang bisa dibaca NavMesh.
   - art final: tidak ada primitive terlihat di level dan proyektil, Altar berupa mimbar Grimoire, pintu berupa slab batu, tidak ada material Blue Olive asli, ikon senjata di HUD, setiap senjata punya ikon, dan quality Mobile (dipakai WebGL) tanpa shadow lampu utama.
   - ukuran: naga menjaga jarak dan tetap bisa dikena Tinju, musuh biasa tetap memakai toleransi 0,4, dan arena Level 6 (greybox, dressing, pintu, kamera) diperbesar bersama.
-  - Totalnya **378 tes**, semuanya lulus.
+  - kamera over-the-shoulder (FP): gerak relatif kamera, arah serangan dari crosshair (termasuk fallback saat terlalu dekat dan titik tidak valid), batas pitch, jarak kamera saat terhalang dinding, nilai bawaan rig kamera, pemetaan slider sensitivitas, kursor terkunci/bebas mengikuti menu, crosshair di HUD, blend strafe 2D player (musuh tetap 1D), dan baris Sensitivitas Kamera di Pengaturan.
+  - Totalnya **422 tes**, semuanya lulus.
 - **Main-tes di Editor:** Play Mode lewat Unity MCP. Setiap perilaku AI (patrol, chase/hold, token, search, cover, peek, flee, flank, backstab), seluruh loop sampai Victory/Game Over, Restart, UI, dan F1 sudah dicek, dan screenshot-nya ada di `Temp/Captures/`.
 
 ---
@@ -388,7 +400,7 @@ Model karakter dan animasinya (pilihan tim sudah dicatat di [daftar aset](razef-
 
 1. Buka `Assets/_Game/Scenes/MainMenu.unity`, tekan Play, lalu pilih **Mulai** (Enter atau klik). `Game.unity` juga bisa langsung di-Play untuk tes cepat.
 2. Di Safe Room, dekati Altar emas dan tekan **E** untuk memilih senjata awal. Atau langsung masuk pintu utara untuk main **tangan kosong**.
-3. Bunuh semua musuh. Pintu terkunci sampai ruangan bersih. Setelah bersih, HP bertambah 30% dan Altar muncul.
+3. Putar kamera dengan mouse, arahkan crosshair ke musuh, dan klik kiri untuk menyerang. Bunuh semua musuh. Pintu terkunci sampai ruangan bersih. Setelah bersih, HP bertambah 30% dan Altar muncul.
 4. Tekan **E** di Altar, lalu pilih kartu dengan **1–4**, klik, atau ←/→ + Enter. Masuk pintu untuk lanjut ke level berikutnya.
 5. **Esc** membuka Jeda: Lanjutkan, Cara Main, Pengaturan, Ulang Run, Menu Utama, Keluar.
 
@@ -636,3 +648,13 @@ Jadi build melee yang memukul keras akan didorong menjauh, build ranged diserang
   - Menara, sumur, kolom besar, dan batu besar di Level 6 dipindah ke layer Obstacle, jadi bisa dipakai berlindung dari napas api dan menahan proyektil.
   - Catatan: dekorasi baru ada langsung di `Level_X.prefab`, bukan di prefab Dressing. Jangan jalankan `Razef/Build/Levels` sebelum dekorasi itu dipindah ke Dressing, karena builder menimpa file level.
   - Total tes: 386.
+- **2026-11-17**: mulai Final Project (EAS), branch `fp-eas`. Kamera over-the-shoulder gaya Skyrim ([spec](superpowers/specs/2026-11-17-over-the-shoulder-camera-design.md)):
+  - Kamera orbit di belakang bahu kanan yang maju saat terhalang dinding, menggantikan kamera top-down.
+  - Player selalu menghadap arah kamera, bergerak relatif kamera, dan menyerang ke crosshair di tengah layar. Animasi jalan mundur dan ke samping untuk player.
+  - Kursor terkunci saat bermain dan bebas saat menu terbuka. Crosshair di HUD.
+  - Slider Sensitivitas Kamera di Pengaturan. Teks Cara Main diperbarui. Baris keterangan "Musik dan efek belum terdengar" di Pengaturan dihapus (audio sudah ada).
+  - Perbaikan dari review akhir:
+    - Ray crosshair dimulai dari kedalaman player, jadi prop atau musuh di antara kamera dan player tidak membuat serangan terbang ke belakang.
+    - Ujung lorong pintu ditutup collider tak terlihat (layer Obstacle, `CorridorCap`), jadi kamera tidak keluar level saat pintu terbuka.
+    - WebGL: hanya klik yang meminta kunci kursor yang ditahan, jadi serangan tidak terblokir kalau browser lambat mengunci.
+  - Total tes: 422.
