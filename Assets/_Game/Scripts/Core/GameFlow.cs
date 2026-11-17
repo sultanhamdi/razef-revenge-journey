@@ -25,7 +25,7 @@ namespace Razef.Core
         public bool SafeRoomPicked { get; private set; }
 
         public bool IsTerminal => Phase == RunPhase.Victory || Phase == RunPhase.GameOver;
-        public bool DoorShouldBeOpen => Phase == RunPhase.SafeRoom || (Phase == RunPhase.Cleared && ChoiceMade);
+        public bool DoorShouldBeOpen => Phase == RunPhase.SafeRoom || Phase == RunPhase.Cleared || Phase == RunPhase.Choosing;
         public bool AltarAvailable => (Phase == RunPhase.SafeRoom && !SafeRoomPicked) || (Phase == RunPhase.Cleared && !ChoiceMade);
 
         /// <summary>(from, to)</summary>

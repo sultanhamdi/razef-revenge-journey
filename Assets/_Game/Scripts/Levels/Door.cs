@@ -1,9 +1,10 @@
 using System;
 using UnityEngine;
+using UnityEngine.AI;
 
 namespace Razef.Levels
 {
-    /// <summary>Exit door: the panel slides into the floor with Vector3.Lerp; walking through the open doorway into the
+    /// <summary>Room door: the panel slides into the floor with Vector3.Lerp; walking through the open doorway into the
     /// pass zone fires <see cref="PlayerPassed"/> once.</summary>
     public class Door : MonoBehaviour
     {
@@ -19,13 +20,18 @@ namespace Razef.Levels
         float openAmount;
         Transform player;
         bool playerInZone;
+        NavMeshObstacle navObstacle;
 
         public bool IsOpen { get; private set; }
         public event Action PlayerPassed;
 
         void Awake()
         {
-            if (panel != null) closedLocal = panel.localPosition;
+            if (panel != null)
+            {
+                closedLocal = panel.localPosition;
+                navObstacle = panel.GetComponent<NavMeshObstacle>();
+            }
             IsOpen = startOpen;
             openAmount = startOpen ? 1f : 0f;
             ApplyPanel();
@@ -33,9 +39,17 @@ namespace Razef.Levels
 
         public void Bind(Transform playerTransform) => player = playerTransform;
 
-        public void Open() => IsOpen = true;
+        public void Open()
+        {
+            IsOpen = true;
+            if (navObstacle != null) navObstacle.enabled = false;
+        }
 
-        public void Close() => IsOpen = false;
+        public void Close()
+        {
+            IsOpen = false;
+            if (navObstacle != null) navObstacle.enabled = true;
+        }
 
         void Update()
         {
@@ -55,6 +69,7 @@ namespace Razef.Levels
         void ApplyPanel()
         {
             if (panel != null) panel.localPosition = Vector3.Lerp(closedLocal, closedLocal + openOffset, openAmount);
+            if (navObstacle != null) navObstacle.enabled = !IsOpen;
         }
 
         void OnDrawGizmosSelected()

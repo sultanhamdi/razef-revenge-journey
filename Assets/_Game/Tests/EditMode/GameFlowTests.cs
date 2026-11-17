@@ -54,7 +54,7 @@ namespace Razef.Tests
                 AllDeadThisFrame();
                 Assert.AreEqual(RunPhase.Cleared, flow.Phase);
                 Assert.IsTrue(flow.AltarAvailable);
-                Assert.IsFalse(flow.DoorShouldBeOpen);
+                Assert.IsTrue(flow.DoorShouldBeOpen);
                 flow.OnAltarInteracted();
                 Assert.AreEqual(RunPhase.Choosing, flow.Phase);
                 flow.OnChoiceMade();
@@ -100,12 +100,14 @@ namespace Razef.Tests
         }
 
         [Test]
-        public void Door_ClearedBeforeChoice_Ignored()
+        public void Door_ClearedBeforeChoice_Allowed()
         {
             flow.OnDoorPassed();
             AllDeadThisFrame();
-            Assert.IsFalse(flow.OnDoorPassed());
-            Assert.AreEqual(RunPhase.Cleared, flow.Phase);
+            Assert.IsTrue(flow.DoorShouldBeOpen);
+            Assert.IsTrue(flow.OnDoorPassed());
+            Assert.AreEqual(RunPhase.Combat, flow.Phase);
+            Assert.AreEqual(2, flow.LevelIndex);
         }
 
         [Test]

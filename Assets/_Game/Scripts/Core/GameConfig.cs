@@ -1,4 +1,5 @@
 using Razef.Levels;
+using Razef.PCG;
 using Razef.Stats;
 using UnityEngine;
 
@@ -13,6 +14,7 @@ namespace Razef.Core
         public WeaponDefinition[] armedWeapons = new WeaponDefinition[0];
         public GameObject playerPrefab;
         public GameObject uiPrefab;
+        public DungeonTheme dungeonTheme;
         [Tooltip("Fraction of Max HP healed when a level is cleared.")]
         public float clearHealPercent = 0.3f;
     }

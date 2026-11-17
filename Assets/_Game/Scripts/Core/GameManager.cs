@@ -26,6 +26,7 @@ namespace Razef.Core
         readonly System.Random rng = new System.Random();
         List<ChoiceOption> pendingOptions;
         LevelRoot boundLevel;
+        LevelRoot trackedNextRoom;
         EnemySquad boundSquad;
 
         public GameFlow Flow { get; private set; }
@@ -67,6 +68,7 @@ namespace Razef.Core
             Flow = new GameFlow();
             Flow.PhaseChanged += OnPhaseChanged;
             gameObject.AddComponent<Razef.Audio.GameSounds>().Bind(this);
+            gameObject.AddComponent<Razef.DebugTools.DungeonMinimapDebugView>().Bind(this);
 
             if (config.uiPrefab != null)
                 Instantiate(config.uiPrefab).GetComponent<Razef.UI.GameUI>().Bind(this);
@@ -100,13 +102,14 @@ namespace Razef.Core
             switch (to)
             {
                 case RunPhase.SafeRoom:
-                    if (from != RunPhase.Choosing) LoadLevel(0);
+                    if (from != RunPhase.Choosing) StartRunDungeon();
                     break;
                 case RunPhase.Combat:
                     LoadLevel(Flow.LevelIndex);
                     break;
                 case RunPhase.Cleared:
                     if (from == RunPhase.Combat) Player.Health.HealPercentOfMax(config.clearHealPercent);
+                    TrackNextRoomEntry();
                     break;
                 case RunPhase.Choosing:
                     RequestChoice();
@@ -120,29 +123,94 @@ namespace Razef.Core
             PhaseChanged?.Invoke(to);
         }
 
+        void StartRunDungeon()
+        {
+            UnbindLevel();
+            if (config.dungeonTheme != null)
+            {
+                levelManager.BuildConnectedDungeon(config, Player);
+                foreach (var r in levelManager.Rooms)
+                    r.SetDoorsOpen(true); // Doors open for exploration until player steps inside a combat room.
+                BindCurrentRoom(snapCamera: true);
+                TrackNextRoomEntry();
+            }
+            else
+            {
+                LoadLevel(0);
+            }
+        }
+
         void LoadLevel(int index)
         {
             UnbindLevel();
-            levelManager.Load(config.levels[index], Player);
+            if (levelManager.IsConnectedDungeon)
+            {
+                levelManager.ActivateRoom(index, config.levels[index], Player);
+                BindCurrentRoom(snapCamera: false);
+            }
+            else
+            {
+                levelManager.Load(config.levels[index], Player);
+                BindCurrentRoom(snapCamera: true);
+            }
+        }
+
+        void BindCurrentRoom(bool snapCamera)
+        {
             boundLevel = levelManager.Current;
             boundSquad = levelManager.Squad;
-            boundLevel.exitDoor.PlayerPassed += OnDoorPassed;
-            boundLevel.altar.Interacted += OnAltarInteracted;
-            boundSquad.AllDead += OnAllEnemiesDead;
-            boundSquad.EnemyDied += OnEnemyDied;
-            if (cameraFollow != null)
+            if (boundLevel != null)
+            {
+                if (!levelManager.IsConnectedDungeon && boundLevel.exitDoor != null)
+                    boundLevel.exitDoor.PlayerPassed += OnDoorPassed;
+                if (boundLevel.altar != null)
+                    boundLevel.altar.Interacted += OnAltarInteracted;
+            }
+            if (boundSquad != null)
+            {
+                boundSquad.AllDead += OnAllEnemiesDead;
+                boundSquad.EnemyDied += OnEnemyDied;
+            }
+            if (cameraFollow != null && boundLevel != null)
             {
                 cameraFollow.zoom = boundLevel.cameraZoom;
-                cameraFollow.SnapToTarget();
+                if (snapCamera) cameraFollow.SnapToTarget();
             }
+        }
+
+        void TrackNextRoomEntry()
+        {
+            UntrackNextRoom();
+            if (!levelManager.IsConnectedDungeon) return;
+            int nextIndex = Flow.LevelIndex + 1;
+            if (nextIndex >= levelManager.Rooms.Count) return;
+
+            trackedNextRoom = levelManager.Rooms[nextIndex];
+            trackedNextRoom.PlayerEntered += OnNextRoomEntered;
+            trackedNextRoom.TrackPlayerEntry(Player.transform);
+        }
+
+        void UntrackNextRoom()
+        {
+            if (trackedNextRoom == null) return;
+            trackedNextRoom.PlayerEntered -= OnNextRoomEntered;
+            trackedNextRoom.StopTrackingPlayerEntry();
+            trackedNextRoom = null;
+        }
+
+        void OnNextRoomEntered(LevelRoot _)
+        {
+            UntrackNextRoom();
+            Flow.OnDoorPassed();
         }
 
         void UnbindLevel()
         {
+            UntrackNextRoom();
             if (boundLevel != null)
             {
-                boundLevel.exitDoor.PlayerPassed -= OnDoorPassed;
-                boundLevel.altar.Interacted -= OnAltarInteracted;
+                if (boundLevel.exitDoor != null) boundLevel.exitDoor.PlayerPassed -= OnDoorPassed;
+                if (boundLevel.altar != null) boundLevel.altar.Interacted -= OnAltarInteracted;
             }
             if (boundSquad != null)
             {
@@ -156,9 +224,8 @@ namespace Razef.Core
         void RefreshDoorAndAltar()
         {
             if (boundLevel == null) return;
-            if (Flow.DoorShouldBeOpen) boundLevel.exitDoor.Open();
-            else boundLevel.exitDoor.Close();
-            boundLevel.altar.SetAvailable(Flow.AltarAvailable);
+            boundLevel.SetDoorsOpen(Flow.DoorShouldBeOpen);
+            if (boundLevel.altar != null) boundLevel.altar.SetAvailable(Flow.AltarAvailable);
         }
 
         void RequestChoice()
@@ -226,6 +293,14 @@ namespace Razef.Core
 
         public void DebugInteractAltar() => Flow.OnAltarInteracted();
 
-        public void DebugPassDoor() => Flow.OnDoorPassed();
+        public void DebugPassDoor()
+        {
+            if (levelManager.IsConnectedDungeon && Flow.DoorShouldBeOpen && Flow.LevelIndex + 1 < levelManager.Rooms.Count)
+            {
+                var next = levelManager.Rooms[Flow.LevelIndex + 1];
+                Player.Controller.Teleport(next.playerSpawn.position, next.playerSpawn.rotation);
+            }
+            Flow.OnDoorPassed();
+        }
     }
 }
