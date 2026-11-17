@@ -1,0 +1,824 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using UnityEngine;
+
+namespace Razef.PCG
+{
+    [Serializable]
+    public class BSPDungeonSettings
+    {
+        public int mapWidth = 48;
+        public int mapHeight = 48;
+        public float tileSize = 4f;
+        public int minLeafSize = 9;
+        public int maxLeafSize = 13;
+        public int minRoomSize = 5;
+        public int maxRoomSize = 7;
+        public int roomMargin = 2;
+        [Range(0f, 1f)] public float deadEndChance = 1f;
+        public int minDeadEndLength = 2;
+        public int maxDeadEndLength = 4;
+        public int maxGenerationAttempts = 30;
+        public int requiredRooms = 7;
+    }
+
+    /// <summary>
+    /// Pure C# Binary Space Partitioning (BSP) + Constraint-Based dungeon generator.
+    /// Generates 7 sequentially connected rooms (Safe Room, Levels 1–5, Boss Arena),
+    /// L-shaped corridors with short explorative dead-end branches, procedural obstacles,
+    /// CoverPoints, and BFS connectivity validation.
+    /// </summary>
+    public class BSPDungeonLayout
+    {
+        public BSPDungeonSettings Settings { get; }
+        public int Seed { get; private set; }
+        public TileType[,] Grid { get; private set; }
+        public BSPNode RootNode { get; private set; }
+        public List<BSPNode> LeafNodes { get; } = new List<BSPNode>();
+        public List<DungeonRoom> Rooms { get; } = new List<DungeonRoom>();
+        public List<Vector2Int> DeadEndTips { get; } = new List<Vector2Int>();
+        public Vector2Int StartPosition { get; private set; }
+        public Vector2Int GoalPosition { get; private set; }
+
+        System.Random rng;
+
+        public BSPDungeonLayout(BSPDungeonSettings settings = null)
+        {
+            Settings = settings ?? new BSPDungeonSettings();
+        }
+
+        public bool Generate(int seed)
+        {
+            for (int attempt = 0; attempt < Settings.maxGenerationAttempts; attempt++)
+            {
+                int attemptSeed = unchecked(seed + attempt * 7919);
+                if (TryGenerateOnce(attemptSeed))
+                {
+                    Seed = seed;
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        bool TryGenerateOnce(int attemptSeed)
+        {
+            rng = new System.Random(attemptSeed);
+            InitializeGrid();
+            CreateBSP();
+
+            var candidates = CreateCandidateRooms();
+            if (candidates.Count < Settings.requiredRooms)
+                return false;
+
+            if (!SelectAndOrderRooms(candidates))
+                return false;
+
+            // Carve only the 7 ordered rooms into the grid.
+            foreach (var room in Rooms)
+                CarveRoom(room);
+
+            if (!CreateCorridors())
+                return false;
+
+            CreateCorridorDeadEnds();
+            PlaceStartAndGoal();
+            PopulateRoomsAndObstacles();
+
+            return ValidateDungeon();
+        }
+
+        void InitializeGrid()
+        {
+            Grid = new TileType[Settings.mapWidth, Settings.mapHeight];
+            for (int x = 0; x < Settings.mapWidth; x++)
+            {
+                for (int y = 0; y < Settings.mapHeight; y++)
+                    Grid[x, y] = TileType.Wall;
+            }
+        }
+
+        void CreateBSP()
+        {
+            RootNode = new BSPNode(1, 1, Settings.mapWidth - 2, Settings.mapHeight - 2);
+            LeafNodes.Clear();
+            SplitNode(RootNode);
+        }
+
+        void SplitNode(BSPNode node)
+        {
+            if (node.width <= Settings.maxLeafSize && node.height <= Settings.maxLeafSize)
+            {
+                LeafNodes.Add(node);
+                return;
+            }
+
+            bool splitHorizontal;
+            if (node.width > node.height * 1.25f)
+                splitHorizontal = false;
+            else if (node.height > node.width * 1.25f)
+                splitHorizontal = true;
+            else
+                splitHorizontal = rng.NextDouble() > 0.5;
+
+            if (splitHorizontal)
+                SplitHorizontal(node);
+            else
+                SplitVertical(node);
+        }
+
+        void SplitHorizontal(BSPNode node)
+        {
+            if (node.height < Settings.minLeafSize * 2)
+            {
+                LeafNodes.Add(node);
+                return;
+            }
+
+            int split = rng.Next(Settings.minLeafSize, node.height - Settings.minLeafSize + 1);
+            node.left = new BSPNode(node.x, node.y, node.width, split);
+            node.right = new BSPNode(node.x, node.y + split, node.width, node.height - split);
+
+            SplitNode(node.left);
+            SplitNode(node.right);
+        }
+
+        void SplitVertical(BSPNode node)
+        {
+            if (node.width < Settings.minLeafSize * 2)
+            {
+                LeafNodes.Add(node);
+                return;
+            }
+
+            int split = rng.Next(Settings.minLeafSize, node.width - Settings.minLeafSize + 1);
+            node.left = new BSPNode(node.x, node.y, split, node.height);
+            node.right = new BSPNode(node.x + split, node.y, node.width - split, node.height);
+
+            SplitNode(node.left);
+            SplitNode(node.right);
+        }
+
+        List<DungeonRoom> CreateCandidateRooms()
+        {
+            var candidates = new List<DungeonRoom>();
+            foreach (var leaf in LeafNodes)
+            {
+                int maxWidth = Mathf.Min(Settings.maxRoomSize, leaf.width - Settings.roomMargin * 2);
+                int maxHeight = Mathf.Min(Settings.maxRoomSize, leaf.height - Settings.roomMargin * 2);
+                if (maxWidth < Settings.minRoomSize || maxHeight < Settings.minRoomSize)
+                    continue;
+
+                int roomWidth = rng.Next(Settings.minRoomSize, maxWidth + 1);
+                int roomHeight = rng.Next(Settings.minRoomSize, maxHeight + 1);
+
+                int maxXOffset = leaf.width - roomWidth - Settings.roomMargin;
+                int maxYOffset = leaf.height - roomHeight - Settings.roomMargin;
+
+                int roomX = leaf.x + rng.Next(Settings.roomMargin, maxXOffset + 1);
+                int roomY = leaf.y + rng.Next(Settings.roomMargin, maxYOffset + 1);
+
+                var room = new DungeonRoom(roomX, roomY, roomWidth, roomHeight);
+                leaf.room = room;
+                candidates.Add(room);
+            }
+            return candidates;
+        }
+
+        bool SelectAndOrderRooms(List<DungeonRoom> candidates)
+        {
+            Rooms.Clear();
+            var remaining = new List<DungeonRoom>(candidates);
+
+            // Room 0 (Safe Room): closest to bottom-left corner.
+            var start = remaining.OrderBy(r => r.Center.x + r.Center.y).First();
+            start.levelIndex = 0;
+            Rooms.Add(start);
+            remaining.Remove(start);
+
+            // Rooms 1..5: greedy nearest neighbor that has a clean L-corridor without hitting other selected rooms.
+            for (int i = 1; i < Settings.requiredRooms - 1; i++)
+            {
+                var prev = Rooms[i - 1];
+                var next = remaining
+                    .OrderBy(r => Vector2Int.Distance(prev.Center, r.Center))
+                    .FirstOrDefault(r => CanConnectCleanly(prev, r, Rooms));
+
+                if (next == null) return false;
+                next.levelIndex = i;
+                Rooms.Add(next);
+                remaining.Remove(next);
+            }
+
+            // Room 6 (Boss Arena): prefer a spacious room far from Start that connects cleanly from Room 5.
+            var lastPrev = Rooms[Rooms.Count - 1];
+            var boss = remaining
+                .Where(r => CanConnectCleanly(lastPrev, r, Rooms))
+                .OrderByDescending(r => Vector2Int.Distance(start.Center, r.Center) + r.Area * 0.5f)
+                .FirstOrDefault();
+
+            if (boss == null) return false;
+            boss.levelIndex = Settings.requiredRooms - 1;
+            Rooms.Add(boss);
+            return true;
+        }
+
+        bool CanConnectCleanly(DungeonRoom a, DungeonRoom b, List<DungeonRoom> existing)
+        {
+            return TryBuildLCorridorCells(a.Center, b.Center, true, a, b, existing, out _)
+                || TryBuildLCorridorCells(a.Center, b.Center, false, a, b, existing, out _);
+        }
+
+        void CarveRoom(DungeonRoom room)
+        {
+            for (int x = room.x; x < room.x + room.width; x++)
+            {
+                for (int y = room.y; y < room.y + room.height; y++)
+                {
+                    if (IsInsideGrid(x, y))
+                        Grid[x, y] = TileType.Floor;
+                }
+            }
+        }
+
+        bool CreateCorridors()
+        {
+            DeadEndTips.Clear();
+            var corridorPaths = new List<List<Vector2Int>>();
+
+            for (int i = 0; i < Rooms.Count - 1; i++)
+            {
+                var fromRoom = Rooms[i];
+                var toRoom = Rooms[i + 1];
+
+                bool horizontalFirst = rng.NextDouble() > 0.5;
+                List<Vector2Int> cells;
+
+                // Prefer a winding 2-bend Z/S corridor; fall back to L-corridor if needed.
+                if (!TryBuildWindingCorridorCells(fromRoom.Center, toRoom.Center, horizontalFirst, fromRoom, toRoom, Rooms, out cells) &&
+                    !TryBuildWindingCorridorCells(fromRoom.Center, toRoom.Center, !horizontalFirst, fromRoom, toRoom, Rooms, out cells) &&
+                    !TryBuildLCorridorCells(fromRoom.Center, toRoom.Center, horizontalFirst, fromRoom, toRoom, Rooms, out cells) &&
+                    !TryBuildLCorridorCells(fromRoom.Center, toRoom.Center, !horizontalFirst, fromRoom, toRoom, Rooms, out cells))
+                {
+                    return false;
+                }
+
+                // Carve corridor cells outside both rooms and identify exact Doorway cells.
+                DoorwayCell? exitDoor = null;
+                DoorwayCell? entranceDoor = null;
+                var pureCorridor = new List<Vector2Int>();
+
+                for (int c = 0; c < cells.Count; c++)
+                {
+                    Vector2Int cell = cells[c];
+                    if (fromRoom.Contains(cell) || toRoom.Contains(cell))
+                        continue;
+
+                    bool adjacentToFrom = IsAdjacentToRoom(cell, fromRoom);
+                    bool adjacentToTo = IsAdjacentToRoom(cell, toRoom);
+
+                    if (adjacentToFrom && exitDoor == null)
+                    {
+                        Vector2Int dir = c > 0 ? cell - cells[c - 1] : Vector2Int.zero;
+                        Grid[cell.x, cell.y] = TileType.Doorway;
+                        exitDoor = new DoorwayCell { cell = cell, outwardDirection = dir, isEntrance = false };
+                        fromRoom.doorways.Add(exitDoor.Value);
+                    }
+                    else if (adjacentToTo)
+                    {
+                        // Keep updating so the last cell adjacent to toRoom before entering it is the entrance doorway.
+                        Vector2Int dir = c + 1 < cells.Count ? cells[c] - cells[c + 1] : Vector2Int.zero;
+                        if (entranceDoor != null)
+                        {
+                            var prevDoor = entranceDoor.Value.cell;
+                            Grid[prevDoor.x, prevDoor.y] = TileType.Corridor;
+                            pureCorridor.Add(prevDoor);
+                        }
+                        Grid[cell.x, cell.y] = TileType.Doorway;
+                        entranceDoor = new DoorwayCell { cell = cell, outwardDirection = dir, isEntrance = true };
+                    }
+                    else
+                    {
+                        if (Grid[cell.x, cell.y] == TileType.Wall)
+                            Grid[cell.x, cell.y] = TileType.Corridor;
+                        pureCorridor.Add(cell);
+                    }
+                }
+
+                if (exitDoor == null || entranceDoor == null)
+                    return false;
+
+                toRoom.doorways.Add(entranceDoor.Value);
+                corridorPaths.Add(pureCorridor);
+            }
+
+            // Store corridor paths for dead-end branching in a separate pass after all main corridors are carved.
+            mainCorridorPaths = corridorPaths;
+            return true;
+        }
+
+        List<List<Vector2Int>> mainCorridorPaths = new List<List<Vector2Int>>();
+
+        void CreateCorridorDeadEnds()
+        {
+            foreach (var path in mainCorridorPaths)
+            {
+                if (path.Count < 4) continue;
+                if (rng.NextDouble() > Settings.deadEndChance) continue;
+
+                // Pick 1–3 interior corridor cells (at least 2 steps from doorways) for branching dead-ends.
+                int branches = path.Count >= 12 ? 3 : (path.Count >= 7 ? 2 : 1);
+                for (int b = 0; b < branches; b++)
+                {
+                    int idx = rng.Next(2, path.Count - 2);
+                    Vector2Int origin = path[idx];
+                    Vector2Int prev = path[idx - 1];
+                    Vector2Int tangent = origin - prev;
+
+                    // Perpendicular directions to the corridor segment.
+                    Vector2Int perpA = new Vector2Int(-tangent.y, tangent.x);
+                    Vector2Int perpB = -perpA;
+                    Vector2Int dir = rng.NextDouble() > 0.5 ? perpA : perpB;
+
+                    if (!TryCarveDeadEndBranch(origin, dir))
+                        TryCarveDeadEndBranch(origin, -dir);
+                }
+            }
+        }
+
+        bool TryCarveDeadEndBranch(Vector2Int origin, Vector2Int dir)
+        {
+            if (dir == Vector2Int.zero) return false;
+            int targetLength = rng.Next(Settings.minDeadEndLength, Settings.maxDeadEndLength + 1);
+            var carved = new List<Vector2Int>();
+            Vector2Int cur = origin;
+            Vector2Int currentDir = dir;
+
+            for (int step = 1; step <= targetLength; step++)
+            {
+                // Optional 90-degree bend halfway through the dead-end branch for extra winding feel.
+                if (step == 3 && targetLength >= 3 && rng.NextDouble() < 0.5)
+                {
+                    Vector2Int bendA = new Vector2Int(-currentDir.y, currentDir.x);
+                    currentDir = rng.NextDouble() > 0.5 ? bendA : -bendA;
+                }
+
+                Vector2Int next = cur + currentDir;
+                if (!IsInsideGrid(next.x, next.y) || next.x <= 1 || next.x >= Settings.mapWidth - 2 || next.y <= 1 || next.y >= Settings.mapHeight - 2)
+                    break;
+
+                if (Rooms.Any(r => r.Contains(next, 1)))
+                    break;
+
+                if (!HasOnlyBackNeighborWalkable(next, cur))
+                    break;
+
+                carved.Add(next);
+                cur = next;
+            }
+
+            if (carved.Count < Settings.minDeadEndLength)
+                return false;
+
+            foreach (var c in carved)
+                Grid[c.x, c.y] = TileType.Corridor;
+
+            DeadEndTips.Add(carved[carved.Count - 1]);
+            return true;
+        }
+
+        bool HasOnlyBackNeighborWalkable(Vector2Int cell, Vector2Int cameFrom)
+        {
+            for (int dx = -1; dx <= 1; dx++)
+            {
+                for (int dy = -1; dy <= 1; dy++)
+                {
+                    if (dx == 0 && dy == 0) continue;
+                    int nx = cell.x + dx;
+                    int ny = cell.y + dy;
+                    if (!IsInsideGrid(nx, ny)) return false;
+
+                    var neighbor = new Vector2Int(nx, ny);
+                    if (neighbor == cameFrom) continue;
+
+                    // Allow diagonal neighbors of cameFrom only if they are Wall (prevents 2-wide blobs).
+                    if (Grid[nx, ny] != TileType.Wall)
+                        return false;
+                }
+            }
+            return true;
+        }
+
+        bool TryBuildWindingCorridorCells(
+            Vector2Int from,
+            Vector2Int to,
+            bool horizontalFirst,
+            DungeonRoom roomA,
+            DungeonRoom roomB,
+            List<DungeonRoom> allRooms,
+            out List<Vector2Int> cells)
+        {
+            cells = new List<Vector2Int>();
+            int dx = Mathf.Abs(to.x - from.x);
+            int dy = Mathf.Abs(to.y - from.y);
+            if (dx < 5 && dy < 5) return false;
+
+            if (horizontalFirst && dx >= 5)
+            {
+                int midX = (from.x + to.x) / 2 + rng.Next(-1, 2);
+                int jogY = Mathf.Clamp(to.y + rng.Next(-2, 3), 2, Settings.mapHeight - 3);
+                var p1 = new Vector2Int(midX, from.y);
+                var p2 = new Vector2Int(midX, jogY);
+                var p3 = new Vector2Int(to.x, jogY);
+                AppendLine(from, p1, cells);
+                AppendLine(p1, p2, cells);
+                AppendLine(p2, p3, cells);
+                AppendLine(p3, to, cells);
+            }
+            else if (dy >= 5)
+            {
+                int midY = (from.y + to.y) / 2 + rng.Next(-1, 2);
+                int jogX = Mathf.Clamp(to.x + rng.Next(-2, 3), 2, Settings.mapWidth - 3);
+                var p1 = new Vector2Int(from.x, midY);
+                var p2 = new Vector2Int(jogX, midY);
+                var p3 = new Vector2Int(jogX, to.y);
+                AppendLine(from, p1, cells);
+                AppendLine(p1, p2, cells);
+                AppendLine(p2, p3, cells);
+                AppendLine(p3, to, cells);
+            }
+            else
+            {
+                return false;
+            }
+
+            return ValidateCorridorCells(cells, roomA, roomB, allRooms);
+        }
+
+        bool TryBuildLCorridorCells(
+            Vector2Int from,
+            Vector2Int to,
+            bool horizontalFirst,
+            DungeonRoom roomA,
+            DungeonRoom roomB,
+            List<DungeonRoom> allRooms,
+            out List<Vector2Int> cells)
+        {
+            cells = new List<Vector2Int>();
+            Vector2Int corner = horizontalFirst ? new Vector2Int(to.x, from.y) : new Vector2Int(from.x, to.y);
+
+            AppendLine(from, corner, cells);
+            AppendLine(corner, to, cells);
+
+            return ValidateCorridorCells(cells, roomA, roomB, allRooms);
+        }
+
+        bool ValidateCorridorCells(List<Vector2Int> cells, DungeonRoom roomA, DungeonRoom roomB, List<DungeonRoom> allRooms)
+        {
+            foreach (var c in cells)
+            {
+                if (!IsInsideGrid(c.x, c.y)) return false;
+                foreach (var other in allRooms)
+                {
+                    if (other == roomA || other == roomB) continue;
+                    // Keep 1-cell wall margin from any unrelated room.
+                    if (other.Contains(c, 1)) return false;
+                }
+            }
+            return true;
+        }
+
+        static void AppendLine(Vector2Int start, Vector2Int end, List<Vector2Int> list)
+        {
+            Vector2Int cur = start;
+            if (list.Count == 0 || list[list.Count - 1] != cur)
+                list.Add(cur);
+
+            while (cur != end)
+            {
+                if (cur.x != end.x) cur.x += Math.Sign(end.x - cur.x);
+                else if (cur.y != end.y) cur.y += Math.Sign(end.y - cur.y);
+                list.Add(cur);
+            }
+        }
+
+        static bool IsAdjacentToRoom(Vector2Int cell, DungeonRoom room)
+        {
+            if (room.Contains(cell)) return false;
+            bool inX = cell.x >= room.x && cell.x < room.x + room.width;
+            bool inY = cell.y >= room.y && cell.y < room.y + room.height;
+            return (inX && (cell.y == room.y - 1 || cell.y == room.y + room.height))
+                || (inY && (cell.x == room.x - 1 || cell.x == room.x + room.width));
+        }
+
+        void PlaceStartAndGoal()
+        {
+            StartPosition = Rooms[0].Center;
+            GoalPosition = Rooms[Rooms.Count - 1].Center;
+            Grid[StartPosition.x, StartPosition.y] = TileType.Start;
+            Grid[GoalPosition.x, GoalPosition.y] = TileType.Goal;
+        }
+
+        void PopulateRoomsAndObstacles()
+        {
+            foreach (var room in Rooms)
+            {
+                room.altarCell = room.Center;
+                room.playerSpawnCell = FindPlayerSpawnCell(room);
+                room.patrolCells.AddRange(BuildPatrolCells(room));
+
+                if (room.levelIndex == 0)
+                    continue; // Safe Room has no enemies or obstacles.
+
+                if (room.levelIndex == 6)
+                {
+                    PlaceBossObstacles(room);
+                    PlaceEnemySpawns(room, 2);
+                }
+                else
+                {
+                    PlaceCombatRoomObstacles(room);
+                    PlaceEnemySpawns(room, 6);
+                }
+
+                ComputeCoverPositions(room);
+            }
+        }
+
+        Vector2Int FindPlayerSpawnCell(DungeonRoom room)
+        {
+            foreach (var d in room.doorways)
+            {
+                if (!d.isEntrance) continue;
+                Vector2Int inside = d.cell - d.outwardDirection;
+                if (room.Contains(inside) && inside != room.altarCell)
+                    return inside;
+            }
+            return new Vector2Int(room.x + 1, room.y + 1);
+        }
+
+        static IEnumerable<Vector2Int> BuildPatrolCells(DungeonRoom room)
+        {
+            yield return new Vector2Int(room.x + 1, room.y + 1);
+            yield return new Vector2Int(room.x + room.width - 2, room.y + 1);
+            yield return new Vector2Int(room.x + room.width - 2, room.y + room.height - 2);
+            yield return new Vector2Int(room.x + 1, room.y + room.height - 2);
+        }
+
+        void PlaceBossObstacles(DungeonRoom room)
+        {
+            // 4 symmetric stone pillars around the center to block the dragon's fire breath.
+            int dx = Mathf.Max(1, room.width / 4);
+            int dy = Mathf.Max(1, room.height / 4);
+            Vector2Int c = room.Center;
+            var candidates = new[]
+            {
+                new Vector2Int(c.x - dx, c.y - dy),
+                new Vector2Int(c.x + dx, c.y - dy),
+                new Vector2Int(c.x - dx, c.y + dy),
+                new Vector2Int(c.x + dx, c.y + dy),
+            };
+            foreach (var p in candidates)
+            {
+                if (!CanPlaceObstacle(room, p)) continue;
+                Grid[p.x, p.y] = TileType.Obstacle;
+                room.obstacles.Add(new ObstaclePlacement
+                {
+                    cell = p,
+                    size = new Vector2(1.6f, 1.6f),
+                    kind = ObstacleKind.StonePillar
+                });
+            }
+
+            if (room.obstacles.Count == 0)
+                PlaceCombatRoomObstacles(room);
+        }
+
+        void PlaceCombatRoomObstacles(DungeonRoom room)
+        {
+            int desired = room.levelIndex switch
+            {
+                1 => 4,
+                2 => 5,
+                3 => 8, // Tactical cover for Shooters
+                4 => 7,
+                5 => 9,
+                _ => 5
+            };
+
+            var interior = new List<Vector2Int>();
+            for (int x = room.x + 1; x <= room.x + room.width - 2; x++)
+            {
+                for (int y = room.y + 1; y <= room.y + room.height - 2; y++)
+                {
+                    var p = new Vector2Int(x, y);
+                    if (CanPlaceObstacle(room, p)) interior.Add(p);
+                }
+            }
+
+            // Shuffle interior candidates deterministically.
+            for (int i = interior.Count - 1; i > 0; i--)
+            {
+                int j = rng.Next(i + 1);
+                (interior[i], interior[j]) = (interior[j], interior[i]);
+            }
+
+            int placed = 0;
+            foreach (var p in interior)
+            {
+                if (placed >= desired) break;
+                // Allow diagonal neighbors so rooms feel richly populated, while avoiding adjacent 4-neighbor walls blocking paths.
+                if (room.obstacles.Any(o => Mathf.Abs(o.cell.x - p.x) + Mathf.Abs(o.cell.y - p.y) <= 1))
+                    continue;
+
+                ObstacleKind kind = PickObstacleKind(room.levelIndex);
+                Vector2 size = ObstacleWorldSize(kind);
+                Grid[p.x, p.y] = TileType.Obstacle;
+                room.obstacles.Add(new ObstaclePlacement { cell = p, size = size, kind = kind });
+                placed++;
+            }
+        }
+
+        ObstacleKind PickObstacleKind(int levelIndex)
+        {
+            return levelIndex switch
+            {
+                1 => rng.NextDouble() > 0.5 ? ObstacleKind.StonePillar : ObstacleKind.BarrelCluster,
+                2 => ObstacleKind.StonePillar,
+                3 => rng.NextDouble() > 0.35 ? ObstacleKind.PartitionWall : ObstacleKind.Bookshelf,
+                4 => rng.NextDouble() > 0.5 ? ObstacleKind.PartitionWall : ObstacleKind.AlchemyTable,
+                _ => (ObstacleKind)rng.Next(0, 5)
+            };
+        }
+
+        static Vector2 ObstacleWorldSize(ObstacleKind kind) => kind switch
+        {
+            ObstacleKind.PartitionWall => new Vector2(2.8f, 1.2f),
+            ObstacleKind.AlchemyTable => new Vector2(2.0f, 1.4f),
+            ObstacleKind.Bookshelf => new Vector2(2.2f, 1.2f),
+            ObstacleKind.BarrelCluster => new Vector2(1.5f, 1.5f),
+            _ => new Vector2(1.6f, 1.6f)
+        };
+
+        bool CanPlaceObstacle(DungeonRoom room, Vector2Int cell)
+        {
+            if (!room.Contains(cell)) return false;
+            if (cell == room.altarCell || cell == room.playerSpawnCell) return false;
+            // Keep clearance around the Altar (1-cell ring on large rooms, exact cell + cardinals on 6x6 rooms) and every doorway.
+            int altarClear = (room.width >= 7 && room.height >= 7) ? 1 : 0;
+            if (Mathf.Abs(cell.x - room.altarCell.x) <= altarClear && Mathf.Abs(cell.y - room.altarCell.y) <= altarClear)
+                return false;
+            foreach (var d in room.doorways)
+            {
+                if (Vector2Int.Distance(cell, d.cell) <= 1.5f)
+                    return false;
+            }
+            return Grid[cell.x, cell.y] == TileType.Floor;
+        }
+
+        void PlaceEnemySpawns(DungeonRoom room, int desiredCount)
+        {
+            // Prefer cells away from the entrance doorway and not occupied by obstacles or Altar.
+            Vector2Int? entrance = null;
+            foreach (var d in room.doorways)
+                if (d.isEntrance) entrance = d.cell;
+
+            var walkable = new List<Vector2Int>();
+            for (int x = room.x; x < room.x + room.width; x++)
+            {
+                for (int y = room.y; y < room.y + room.height; y++)
+                {
+                    var p = new Vector2Int(x, y);
+                    if (Grid[x, y] != TileType.Floor) continue;
+                    if (p == room.altarCell || p == room.playerSpawnCell) continue;
+                    if (room.doorways.Any(d => Vector2Int.Distance(p, d.cell) <= 1.5f)) continue;
+                    walkable.Add(p);
+                }
+            }
+
+            if (entrance.HasValue)
+                walkable = walkable.OrderByDescending(p => Vector2Int.Distance(p, entrance.Value)).ToList();
+
+            foreach (var p in walkable)
+            {
+                if (room.enemySpawnCells.Count >= desiredCount) break;
+                room.enemySpawnCells.Add(p);
+            }
+
+            if (room.enemySpawnCells.Count == 0)
+                room.enemySpawnCells.Add(room.Center);
+        }
+
+        void ComputeCoverPositions(DungeonRoom room)
+        {
+            const float coverOffset = 1.2f;
+            const float minSide = 1.2f;
+            const float minSpacing = 0.8f;
+            float ts = Settings.tileSize;
+
+            float minX = (room.x + 0.35f) * ts;
+            float maxX = (room.x + room.width - 0.35f) * ts;
+            float minZ = (room.y + 0.35f) * ts;
+            float maxZ = (room.y + room.height - 0.35f) * ts;
+
+            foreach (var obs in room.obstacles)
+            {
+                Vector2 center = new Vector2((obs.cell.x + 0.5f) * ts, (obs.cell.y + 0.5f) * ts);
+                var candidates = new List<Vector2>();
+                if (obs.size.y >= minSide)
+                {
+                    candidates.Add(center + new Vector2(obs.size.x * 0.5f + coverOffset, 0f));
+                    candidates.Add(center - new Vector2(obs.size.x * 0.5f + coverOffset, 0f));
+                }
+                if (obs.size.x >= minSide)
+                {
+                    candidates.Add(center + new Vector2(0f, obs.size.y * 0.5f + coverOffset));
+                    candidates.Add(center - new Vector2(0f, obs.size.y * 0.5f + coverOffset));
+                }
+
+                foreach (var c in candidates)
+                {
+                    if (c.x < minX || c.x > maxX || c.y < minZ || c.y > maxZ) continue;
+                    if (room.coverPositions.Any(q => Vector2.Distance(c, q) < minSpacing)) continue;
+                    room.coverPositions.Add(c);
+                }
+            }
+        }
+
+        public bool ValidateDungeon()
+        {
+            if (Rooms.Count != Settings.requiredRooms) return false;
+            if (!IsInsideGrid(StartPosition.x, StartPosition.y) || !IsInsideGrid(GoalPosition.x, GoalPosition.y)) return false;
+            if (!HasPathToGoal()) return false;
+
+            // Verify every room's center, spawns, and patrol points are reachable from StartPosition.
+            var visited = RunBfs(StartPosition, blockedRoom: null);
+            foreach (var room in Rooms)
+            {
+                if (!visited[room.Center.x, room.Center.y]) return false;
+                if (!visited[room.altarCell.x, room.altarCell.y]) return false;
+                foreach (var s in room.enemySpawnCells)
+                    if (!visited[s.x, s.y]) return false;
+                foreach (var p in room.patrolCells)
+                    if (IsWalkable(p.x, p.y) && !visited[p.x, p.y]) return false;
+            }
+
+            // Ensure sequential progression: blocking any intermediate room 1..5 must cut off GoalPosition.
+            for (int i = 1; i < Rooms.Count - 1; i++)
+            {
+                var blockedVisited = RunBfs(StartPosition, blockedRoom: Rooms[i]);
+                if (blockedVisited[GoalPosition.x, GoalPosition.y])
+                    return false;
+            }
+
+            return true;
+        }
+
+        public bool HasPathToGoal()
+        {
+            var visited = RunBfs(StartPosition, blockedRoom: null);
+            return visited[GoalPosition.x, GoalPosition.y];
+        }
+
+        bool[,] RunBfs(Vector2Int origin, DungeonRoom blockedRoom)
+        {
+            bool[,] visited = new bool[Settings.mapWidth, Settings.mapHeight];
+            if (!IsWalkable(origin.x, origin.y)) return visited;
+
+            var queue = new Queue<Vector2Int>();
+            queue.Enqueue(origin);
+            visited[origin.x, origin.y] = true;
+
+            Vector2Int[] dirs = { Vector2Int.up, Vector2Int.down, Vector2Int.left, Vector2Int.right };
+            while (queue.Count > 0)
+            {
+                var cur = queue.Dequeue();
+                foreach (var d in dirs)
+                {
+                    var next = cur + d;
+                    if (!IsInsideGrid(next.x, next.y) || visited[next.x, next.y]) continue;
+                    if (!IsWalkable(next.x, next.y)) continue;
+                    if (blockedRoom != null && blockedRoom.Contains(next)) continue;
+
+                    visited[next.x, next.y] = true;
+                    queue.Enqueue(next);
+                }
+            }
+            return visited;
+        }
+
+        public bool IsWalkable(int x, int y)
+        {
+            if (!IsInsideGrid(x, y)) return false;
+            var t = Grid[x, y];
+            return t != TileType.Wall && t != TileType.Obstacle;
+        }
+
+        public bool IsInsideGrid(int x, int y) =>
+            x >= 0 && x < Settings.mapWidth && y >= 0 && y < Settings.mapHeight;
+
+        public Vector3 GridToWorldCenter(int x, int y) =>
+            new Vector3((x + 0.5f) * Settings.tileSize, 0f, (y + 0.5f) * Settings.tileSize);
+    }
+}

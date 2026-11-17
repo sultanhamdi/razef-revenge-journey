@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Razef.Core;
 using Razef.Levels;
+using Razef.PCG;
 using Unity.AI.Navigation;
 using UnityEditor;
 using UnityEngine;
@@ -96,6 +97,57 @@ namespace Razef.Editor
 
         [MenuItem("Razef/Build/Levels")]
         static void BuildMenu() => BuildAll(true);
+
+        [MenuItem("Razef/Build/Dungeon Theme")]
+        public static void BuildDungeonTheme()
+        {
+            const string altarPath = PrefabDir + "/Altar.prefab";
+            const string themePath = "Assets/_Game/Data/DungeonTheme.asset";
+            const string configPath = "Assets/_Game/Data/GameConfig.asset";
+
+            var altarRoot = new GameObject("AltarRoot");
+            var altar = BuildAltar(altarRoot.transform);
+            // Save the Altar child as its own prefab, then clean up temporary parent.
+            var altarPrefab = PrefabUtility.SaveAsPrefabAsset(altar.gameObject, altarPath);
+            Object.DestroyImmediate(altarRoot);
+
+            var theme = AssetDatabase.LoadAssetAtPath<DungeonTheme>(themePath);
+            if (theme == null)
+            {
+                theme = ScriptableObject.CreateInstance<DungeonTheme>();
+                AssetDatabase.CreateAsset(theme, themePath);
+            }
+
+            theme.floorTiles = new[]
+            {
+                AssetDatabase.LoadAssetAtPath<GameObject>("Assets/DungeonModularPack/Prefabs/Tile_A.prefab"),
+                AssetDatabase.LoadAssetAtPath<GameObject>("Assets/DungeonModularPack/Prefabs/Tile_B.prefab"),
+            };
+            theme.wallPrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/DungeonModularPack/Prefabs/Wall_A.prefab");
+            theme.archPrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/DungeonModularPack/Prefabs/Arch_A.prefab");
+            theme.cornerPillarPrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/DungeonModularPack/Prefabs/Pillar_A.prefab");
+            theme.torchPrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/DungeonModularPack/Prefabs/Torch_A.prefab");
+            theme.doorSlabPrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/DungeonModularPack/Prefabs/Wall_A.prefab");
+
+            theme.stonePillarPrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/DungeonModularPack/Prefabs/Pillar_B.prefab");
+            theme.partitionWallPrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/DungeonModularPack/Prefabs/Wall_C.prefab");
+            theme.alchemyTablePrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Multistory Dungeons 2/Prefabs/Props/Furniture/Table_Preset_01.prefab");
+            theme.bookshelfPrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Multistory Dungeons 2/Prefabs/Props/Furniture/Cupboard_Preset_01.prefab");
+            theme.barrelClusterPrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Multistory Dungeons 2/Prefabs/Props/Barrels_Preset_01.prefab");
+
+            theme.altarPrefab = altarPrefab;
+            theme.deadEndDecorPrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Multistory Dungeons 2/Prefabs/Props/Candlestick_Floor_01_Lit.prefab");
+            theme.trapVfxPrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Game/Prefabs/VFX/FX_FirePool.prefab");
+            EditorUtility.SetDirty(theme);
+
+            var config = AssetDatabase.LoadAssetAtPath<GameConfig>(configPath);
+            if (config != null)
+            {
+                config.dungeonTheme = theme;
+                EditorUtility.SetDirty(config);
+            }
+            AssetDatabase.SaveAssets();
+        }
 
         public static void BuildAll(bool overwrite)
         {
