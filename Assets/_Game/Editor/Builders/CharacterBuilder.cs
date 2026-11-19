@@ -296,16 +296,19 @@ namespace Razef.Editor
         }
 
         /// <summary>Locomotion blend (Speed), one Attack state per clip (AttackIndex, sped by AttackSpeed), Hit and Die.
-        /// Rebuilt in place so the controller keeps its GUID.</summary>
+        /// The player, which moves while it fights, plays Attack and Hit on an <see cref="UpperBodyLayer"/> so its legs
+        /// keep running. Rebuilt in place so the controller keeps its GUID.</summary>
         static AnimatorController Controller(string id, Art art, AnimationClip[] attacks, float runSpeed, Animator animator, Transform root)
         {
             BuilderUtil.EnsureFolder(ControllerDir);
             string path = $"{ControllerDir}/AC_{Sanitize(id)}.controller";
             var ctrl = AssetDatabase.LoadAssetAtPath<AnimatorController>(path) ?? AnimatorController.CreateAnimatorControllerAtPath(path);
-            foreach (var sub in AssetDatabase.LoadAllAssetsAtPath(path).Where(o => o is BlendTree || o is AnimatorState || o is AnimatorStateTransition))
+            while (ctrl.layers.Length > 1) ctrl.RemoveLayer(ctrl.layers.Length - 1);
+            var sm = ctrl.layers[0].stateMachine;
+            foreach (var sub in AssetDatabase.LoadAllAssetsAtPath(path).Where(o => o is BlendTree || o is AnimatorState || o is AnimatorStateTransition
+                         || o is AvatarMask || (o is AnimatorStateMachine m && m != sm)))
                 Object.DestroyImmediate(sub, true);
             ctrl.parameters = new AnimatorControllerParameter[0];
-            var sm = ctrl.layers[0].stateMachine;
             sm.states = new ChildAnimatorState[0];
             sm.anyStateTransitions = new AnimatorStateTransition[0];
             sm.entryTransitions = new AnimatorTransition[0];
@@ -327,29 +330,47 @@ namespace Razef.Editor
             else locomotion.motion = SpeedBlend(ctrl, art, runSpeed);
             sm.defaultState = locomotion;
 
+            // Where attacks and hits play, and the state they return to.
+            var actions = sm;
+            var rest = locomotion;
+            if (art.Moves != null)
+            {
+                actions = UpperBodyLayer(ctrl);
+                rest = actions.defaultState;
+            }
+
             for (int i = 0; i < attacks.Length; i++)
             {
-                var attack = sm.AddState("Attack" + i, new Vector3(600, 80 * i));
+                var attack = actions.AddState("Attack" + i, new Vector3(600, 80 * i));
                 attack.motion = attacks[i];
                 attack.speedParameterActive = true;
                 attack.speedParameter = "AttackSpeed";
-                var enter = sm.AddAnyStateTransition(attack);
+                var enter = actions.AddAnyStateTransition(attack);
                 enter.AddCondition(AnimatorConditionMode.If, 0, "Attack");
                 enter.AddCondition(AnimatorConditionMode.Equals, i, "AttackIndex");
                 enter.AddCondition(AnimatorConditionMode.IfNot, 0, "Dead");
                 Quick(enter, 0.06f);
                 enter.canTransitionToSelf = true;
-                Back(attack, locomotion);
+                Back(attack, rest);
             }
 
-            var hit = sm.AddState("Hit", new Vector3(300, 200));
+            var hit = actions.AddState("Hit", new Vector3(300, 200));
             hit.motion = LoadClip(art.Hit);
-            var toHit = sm.AddAnyStateTransition(hit);
+            var toHit = actions.AddAnyStateTransition(hit);
             toHit.AddCondition(AnimatorConditionMode.If, 0, "Hit");
             toHit.AddCondition(AnimatorConditionMode.IfNot, 0, "Dead");
             Quick(toHit, 0.05f);
             toHit.canTransitionToSelf = false;
-            Back(hit, locomotion);
+            Back(hit, rest);
+
+            if (actions != sm)
+            {
+                // Dying is full body (base layer): an attack or hit still playing up here lets go at once.
+                var toRest = actions.AddAnyStateTransition(rest);
+                toRest.AddCondition(AnimatorConditionMode.If, 0, "Dead");
+                Quick(toRest, 0.1f);
+                toRest.canTransitionToSelf = false;
+            }
 
             var die = sm.AddState("Die", new Vector3(300, 300));
             die.motion = LoadClip(art.Die);
@@ -360,6 +381,35 @@ namespace Razef.Editor
 
             EditorUtility.SetDirty(ctrl);
             return ctrl;
+        }
+
+        /// <summary>Humanoid parts the player's attacks and hits move: everything above the hips. The legs (and the body
+        /// root that carries them) stay with the run, so it keeps running while it swings or shoots.</summary>
+        public static bool IsUpperBody(AvatarMaskBodyPart part) =>
+            part == AvatarMaskBodyPart.Body || part == AvatarMaskBodyPart.Head ||
+            part == AvatarMaskBodyPart.LeftArm || part == AvatarMaskBodyPart.RightArm ||
+            part == AvatarMaskBodyPart.LeftFingers || part == AvatarMaskBodyPart.RightFingers;
+
+        /// <summary>An override layer masked to <see cref="IsUpperBody"/>, resting in an empty state (which lets the base
+        /// layer show through).</summary>
+        static AnimatorStateMachine UpperBodyLayer(AnimatorController ctrl)
+        {
+            var mask = new AvatarMask { name = "UpperBody" };
+            for (var part = (AvatarMaskBodyPart)0; part < AvatarMaskBodyPart.LastBodyPart; part++)
+                mask.SetHumanoidBodyPartActive(part, IsUpperBody(part));
+            AssetDatabase.AddObjectToAsset(mask, ctrl);
+
+            ctrl.AddLayer("UpperBody");
+            var layers = ctrl.layers;
+            var layer = layers[layers.Length - 1];
+            layer.avatarMask = mask;
+            layer.defaultWeight = 1f;
+            layer.blendingMode = AnimatorLayerBlendingMode.Override;
+            ctrl.layers = layers;
+
+            var machine = layer.stateMachine;
+            machine.defaultState = machine.AddState("Empty", new Vector3(300, 0));
+            return machine;
         }
 
         static void Quick(AnimatorStateTransition t, float duration)

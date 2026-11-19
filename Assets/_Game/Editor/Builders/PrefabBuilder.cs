@@ -186,6 +186,7 @@ namespace Razef.Editor
             combat.flashMaterial = GreyboxMaterials.Get("AttackFlash", Color.white, transparent: true);
 
             var model = CharacterBuilder.AddModel(root, "player", 2f, Razef.Stats.PlayerBase.MoveSpeed);
+            model.animator.gameObject.AddComponent<Razef.Characters.AimLook>();
             new GameObject("Chest").transform.SetParent(root.transform, false);
             root.transform.Find("Chest").localPosition = new Vector3(0f, 1.2f, 0f);
 

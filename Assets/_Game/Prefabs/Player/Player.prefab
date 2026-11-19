@@ -806,6 +806,7 @@ GameObject:
   m_Component:
   - component: {fileID: 3650758557589436895}
   - component: {fileID: 6951464500525530616}
+  - component: {fileID: 7879180396000315821}
   m_Layer: 6
   m_Name: Model
   m_TagString: Untagged
@@ -852,6 +853,24 @@ Animator:
   m_AllowConstantClipSamplingOptimization: 1
   m_KeepAnimatorStateOnDisable: 0
   m_WriteDefaultValuesOnDisable: 0
+--- !u!114 &7879180396000315821
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2783775085229504734}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e8f6b7ed40892ae40a0388df846e1dba, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Razef.Runtime::Razef.Characters.AimLook
+  twistWeight: 1
+  maxTwist: 80
+  leanWeight: 0.35
+  maxLean: 20
+  hipSmoothTime: 0.12
+  blendTime: 0.2
 --- !u!1 &2844842276911769813
 GameObject:
   m_ObjectHideFlags: 0

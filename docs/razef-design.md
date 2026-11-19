@@ -496,6 +496,7 @@ Model dan animasi dibuat oleh `CharacterBuilder` (dipanggil `Razef/Build/Prefabs
 - `Locomotion`: musuh memakai blend idle → jalan → lari berdasarkan kecepatan NavMeshAgent. Player memakai blend 2D 8 arah (di bawah).
 - `Attack`: dipicu saat serangan dimulai. Kecepatannya disesuaikan supaya klip selesai dalam durasi serangan (0,5×–3×). Player punya dua serangan: ayunan untuk melee, *cast* untuk busur dan tongkat.
 - `Hit`: saat terkena damage.
+- Khusus player, `Attack` dan `Hit` diputar di layer kedua `UpperBody` (mask Humanoid: badan, kepala, lengan, jari; kaki tidak). Jadi kaki tetap lari saat player menyerang atau terkena hit sambil bergerak. Layer ini diam di state kosong `Empty`, sehingga layer dasar terlihat. `Die` tetap seluruh badan, dan saat mati layer atas langsung kembali ke `Empty`.
 - `Die`: saat mati.
 
 Golem tidak punya animasi mati, jadi memakai `die` milik Lich (retarget Humanoid).
@@ -506,7 +507,9 @@ Golem tidak punya animasi mati, jadi memakai `die` milik Lich (retarget Humanoid
 - Parameter `MoveRate` = kecepatan sebenarnya ÷ 5, dibatasi 0,5–1,6, mengatur kecepatan putar seluruh state. Jadi kaki tetap pas saat Move berubah karena senjata atau buff (misalnya Palu 4 m/s → 0,8×; Panah + Agility Draw 7,5 m/s → 1,5×). Saat diam, idle diputar 1×.
 - Kecepatan diambil dari gerak CharacterController yang sebenarnya, jadi saat player mendorong dinding animasinya diam (tidak lari di tempat).
 - Hasil ukur di game (8 arah, 5 m/s): kaki yang menapak bergeser 0,06–0,5 m/s, sebelumnya 3,2–5,1 m/s.
-- Catatan gaya: lari samping si raksasa memutar pinggul ±68° dan bahu ±55° ke arah lari (*crossover run*), jadi saat strafe badan terlihat agak menyamping.
+- Lari samping si raksasa memutar pinggul ±68° ke arah lari (*crossover run*). `AimLook` (di model player) memutar balik tulang punggung sebesar putaran pinggul itu setelah Animator berjalan (`LateUpdate`), jadi dada dan busur tetap menghadap crosshair sementara kaki lari ke samping. Yang dibatalkan hanya putaran pinggul, jadi gerakan badan saat mengayun tetap utuh. Badan juga sedikit condong mengikuti pitch kamera (35%, maks 20°). Look-at IK bawaan Humanoid tidak cukup karena batas otot tulang punggung hanya sekitar 40°.
+- Hasil ukur arah bahu terhadap kamera: strafe kanan/kiri 60°/−46° → −10°/17° (rata-rata satu langkah); saat menembak sambil strafe 27–37° → −2° sampai −12°. Saat game di-pause, putarannya tidak menumpuk.
+- Kaki saat menembak sambil strafe: sebelumnya meluncur ±10 m/s (animasi serangan menimpa kaki), sekarang 0,01–0,11 m/s.
 
 **Mati.** AI, collider, dan hitbox musuh langsung hilang seperti sebelumnya, jadi hitungan kill dan pintu tidak berubah. Modelnya dilepas sebagai *corpse* yang memainkan animasi mati selama 1,8 detik, lalu hilang. Waktunya dihitung dengan waktu unscaled, supaya tetap berjalan saat layar Victory atau Game Over mem-pause game [Asumsi].
 
@@ -674,3 +677,4 @@ Jadi build melee yang memukul keras akan didorong menjauh, build ranged diserang
 - **2026-11-19**: kamera digeser ke 0,9 m/1,9 m supaya crosshair tidak tertutup bahu dan busur, dan mode bidik dengan klik kanan (zoom ke bahu, FOV 45°) untuk Panah dan Tongkat. Total tes: 448.
 - **2026-11-19**: busur di tangan dikecilkan (`holdScale` 1,8 → 1,0, panjang 2,8 m → ±1,56 m) supaya tidak lebih tinggi dari karakter. Tes baru menjaga panjangnya 1,3–1,8 m. Total tes: 449.
 - **2026-11-19**: animasi lari player tidak lagi meluncur (*foot sliding*): 8 arah lari (lari samping dari paket Humanoid Giant, mundur = lari depan diputar terbalik), klip diatur dari kecepatan kakinya, dan `MoveRate` mengikuti kecepatan sebenarnya. Total tes: 459.
+- **2026-11-19**: serangan dan hit player diputar di layer `UpperBody` (kaki tetap lari saat menyerang sambil bergerak), dan `AimLook` memutar balik tulang punggung supaya dada dan busur menghadap crosshair saat strafe. Total tes: 464.
