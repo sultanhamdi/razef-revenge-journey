@@ -1,0 +1,38 @@
+using NUnit.Framework;
+using Razef.Combat;
+using UnityEngine;
+
+namespace Razef.Tests
+{
+    /// <summary>The player's arrows and orbs fly along the crosshair in 3D; enemy bolts stay level as before.</summary>
+    public class ProjectileTests
+    {
+        static Vector3 LaunchedForward(Vector3 dir, bool keepPitch)
+        {
+            var go = new GameObject("ProjectileUnderTest");
+            try
+            {
+                var p = go.AddComponent<Projectile>();
+                p.Launch(Vector3.zero, dir, new ProjectileSpec { Team = Team.Player, Speed = 10f, MaxDistance = 10f, KeepPitch = keepPitch });
+                return go.transform.forward;
+            }
+            finally { Object.DestroyImmediate(go); }
+        }
+
+        [Test]
+        public void PlayerShot_KeepsItsPitch()
+        {
+            var f = LaunchedForward(new Vector3(0f, 0.6f, 0.8f), keepPitch: true);
+            Assert.AreEqual(0.6f, f.y, 1e-4f);
+            Assert.AreEqual(0.8f, f.z, 1e-4f);
+        }
+
+        [Test]
+        public void EnemyShot_StaysLevel()
+        {
+            var f = LaunchedForward(new Vector3(0f, 0.6f, 0.8f), keepPitch: false);
+            Assert.AreEqual(0f, f.y, 1e-4f);
+            Assert.AreEqual(1f, f.z, 1e-4f);
+        }
+    }
+}

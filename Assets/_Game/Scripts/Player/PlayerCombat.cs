@@ -142,6 +142,15 @@ namespace Razef.Player
             if (visual == null) visual = GetComponent<PlayerWeaponVisual>();
             Vector3? customSpawn = visual != null ? visual.GetAttackOrigin(direction, stats.AttackType) : null;
 
+            // Ranged shots fly from where they leave the weapon to the crosshair point, in 3D (Skyrim-style aim).
+            Vector3? shotDirection = null;
+            if (controller != null && (stats.AttackType == AttackType.Projectile || stats.AttackType == AttackType.MagicProjectile))
+            {
+                Vector3 spawn = customSpawn ?? transform.position + Vector3.up * WeaponAttackExecutor.ProjectileHeight + direction * 0.7f;
+                shotDirection = Razef.Core.CameraMath.ShotDirection(spawn, controller.AimPoint, controller.AimForward);
+                customSpawn = spawn;
+            }
+
             WeaponAttackExecutor.Execute(new AttackRequest
             {
                 Stats = stats,
@@ -153,6 +162,7 @@ namespace Razef.Player
                 HitVfxPrefab = hitVfx,
                 OnDamageDealt = OnDamageDealt,
                 SpawnPosition = customSpawn,
+                ShotDirection = shotDirection,
             });
             Vector3 flashPos = customSpawn ?? transform.position;
             AttackFlash.Show(flashMaterial, flashPos, direction, stats, weapon != null ? weapon.color : Color.white);

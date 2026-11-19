@@ -36,6 +36,8 @@ namespace Razef.Player
         /// <summary>Flat attack direction toward <see cref="AimPoint"/>, or the camera's flat forward when it is too
         /// close (<see cref="CameraMath.AttackDirection"/>).</summary>
         public Vector3 AimDirection => CameraMath.AttackDirection(transform.position, AimPoint, ViewYaw);
+        /// <summary>The camera's 3D forward (the crosshair ray), or the body's forward without a camera.</summary>
+        public Vector3 AimForward => View != null ? View.transform.forward : transform.forward;
         public Vector3 Forward => transform.forward;
         public bool IsDodging => dodgeTimeLeft > 0f;
         public float DodgeCooldownRemaining { get; private set; }
