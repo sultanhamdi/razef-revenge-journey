@@ -63,6 +63,22 @@ namespace Razef.Tests
             }
         }
 
+        /// <summary>The held bow is a bit shorter than the ~2 m character (at holdScale 1.8 it stood 2.8 m tall), but
+        /// still reads as a bow from behind, not a twig.</summary>
+        [Test]
+        public void Bow_HeldLength_IsShorterThanThePlayer()
+        {
+            var bow = LoadWeapon("bow");
+            float longest = 0f;
+            foreach (var mf in bow.visualPrefab.GetComponentsInChildren<UnityEngine.MeshFilter>(true))
+            {
+                var size = UnityEngine.Vector3.Scale(mf.sharedMesh.bounds.size, mf.transform.lossyScale);
+                longest = UnityEngine.Mathf.Max(longest, size.x, size.y, size.z);
+            }
+            float held = longest * bow.holdScale.y;
+            Assert.That(held, Is.InRange(1.3f, 1.8f), $"held bow length {held:0.00} m");
+        }
+
         [Test]
         public void AllWeaponsAndBuffs_HaveIconsAssigned()
         {

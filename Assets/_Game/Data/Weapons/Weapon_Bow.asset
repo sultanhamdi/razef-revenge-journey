@@ -37,7 +37,7 @@ MonoBehaviour:
   visualPrefab: {fileID: 4228365931688133127, guid: a289b446aad1c354c849ab51a03a78ab, type: 3}
   holdOffset: {x: 0, y: 0, z: 0.15}
   holdRotation: {x: 15, y: -90, z: 0}
-  holdScale: {x: 1.8, y: 1.8, z: 1.8}
+  holdScale: {x: 1, y: 1, z: 1}
   offHandVisualPrefab: {fileID: 0}
   offHandOffset: {x: 0, y: 0, z: 0}
   offHandRotation: {x: 0, y: 0, z: 0}
