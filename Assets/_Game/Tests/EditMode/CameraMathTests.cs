@@ -69,6 +69,15 @@ namespace Razef.Tests
         [Test] public void Shot_NaNAimPoint_UsesCameraForward() =>
             AssertVec(Vector3.forward, CameraMath.ShotDirection(Vector3.zero, new Vector3(float.NaN, 0f, 5f), Vector3.forward));
 
+        /// <summary>Aim mode eases in and out at a constant rate over the blend time.</summary>
+        [Test] public void Blend_MovesTowardTargetAtAConstantRate()
+        {
+            Assert.AreEqual(0.5f, CameraMath.MoveBlend(0f, 1f, 0.06f, 0.12f), 1e-4f);
+            Assert.AreEqual(1f, CameraMath.MoveBlend(0.9f, 1f, 0.06f, 0.12f), 1e-4f, "never overshoots");
+            Assert.AreEqual(0.5f, CameraMath.MoveBlend(1f, 0f, 0.06f, 0.12f), 1e-4f, "and back out");
+            Assert.AreEqual(1f, CameraMath.MoveBlend(0f, 1f, 0.02f, 0f), 1e-4f, "zero time snaps");
+        }
+
         [Test] public void Pitch_IsClamped()
         {
             Assert.AreEqual(60f, CameraMath.ClampPitch(80f, -35f, 60f));
@@ -107,8 +116,14 @@ namespace Razef.Tests
             {
                 var follow = go.AddComponent<CameraFollow>();
                 Assert.AreEqual(4.5f, follow.armLength, "arm length");
-                Assert.AreEqual(0.6f, follow.shoulderOffset, "shoulder offset");
-                Assert.AreEqual(1.6f, follow.pivotHeight, "pivot height");
+                Assert.AreEqual(0.9f, follow.shoulderOffset, "shoulder offset (beside the head, clear of the bow hand)");
+                Assert.AreEqual(1.9f, follow.pivotHeight, "pivot height");
+                Assert.AreEqual(2.2f, follow.aimArmLength, "aim: closer to the shoulder");
+                Assert.AreEqual(1.0f, follow.aimShoulderOffset, "aim shoulder offset");
+                Assert.AreEqual(60f, follow.normalFieldOfView, "normal FOV");
+                Assert.AreEqual(45f, follow.aimFieldOfView, "aim FOV (zoom)");
+                Assert.AreEqual(0.12f, follow.aimBlendTime, "aim blend time");
+                Assert.AreEqual(0.7f, follow.aimSensitivityScale, "aim sensitivity");
                 Assert.AreEqual(15f, follow.startPitch, "start pitch");
                 Assert.AreEqual(-35f, follow.minPitch, "min pitch");
                 Assert.AreEqual(60f, follow.maxPitch, "max pitch");

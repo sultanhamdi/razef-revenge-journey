@@ -16,6 +16,16 @@ namespace Razef.Tests
             Assert.IsTrue(attack.bindings.Any(b => b.path == "<Mouse>/leftButton"), "left click still attacks");
         }
 
+        /// <summary>FP aim mode: hold right click (or the left trigger) to zoom over the shoulder with a ranged weapon.</summary>
+        [Test]
+        public void AimZoom_IsRightClickAndLeftTrigger()
+        {
+            var zoom = InputSystem.actions.FindAction("Player/AimZoom", true);
+            Assert.AreEqual(InputActionType.Button, zoom.type);
+            Assert.IsTrue(zoom.bindings.Any(b => b.path == "<Mouse>/rightButton"), "right click");
+            Assert.IsTrue(zoom.bindings.Any(b => b.path == "<Gamepad>/leftTrigger"), "left trigger");
+        }
+
         [Test]
         public void Submit_IsNotSpace()
         {

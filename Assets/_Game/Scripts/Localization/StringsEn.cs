@@ -47,6 +47,8 @@ namespace Razef.Localization
             ["howto.flow"] = "FLOW",
             ["howto.legend"] = "F1 LEGEND",
             ["howto.input.click"] = "Left click",
+            ["howto.input.rightclick"] = "Right click",
+            ["howto.key.aimzoom"] = "Aim (zoom)",
             ["howto.key.move"] = "Move (camera-relative)",
             ["howto.key.aim"] = "Turn camera & aim",
             ["howto.key.attack"] = "Attack",

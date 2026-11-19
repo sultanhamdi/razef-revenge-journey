@@ -78,7 +78,7 @@ namespace Razef.Tests
                 Assert.AreEqual(1, view.menu.items.Count);
                 Assert.AreSame(view.back, view.menu.items[0]);
                 var texts = Texts(root);
-                foreach (var s in new[] { "CARA MAIN", "WASD", "Mouse", "Klik kiri", "Space", "Esc", "F1", "ALUR", "LEGENDA F1", "KEMBALI" })
+                foreach (var s in new[] { "CARA MAIN", "WASD", "Mouse", "Klik kiri", "Klik kanan", "Space", "Esc", "F1", "ALUR", "LEGENDA F1", "KEMBALI" })
                     AssertContains(texts, s);
             });
         }

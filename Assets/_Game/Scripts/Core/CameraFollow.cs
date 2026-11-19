@@ -17,9 +17,9 @@ namespace Razef.Core
 
         public Transform target;
         [Tooltip("Height of the orbit pivot above the player's feet (about shoulder height).")]
-        public float pivotHeight = 1.6f;
-        [Tooltip("Sideways offset to the right, so the player stands left of the crosshair.")]
-        public float shoulderOffset = 0.6f;
+        public float pivotHeight = 1.9f;
+        [Tooltip("Sideways offset to the right, so the player (and the bow in the right hand) stays left of the crosshair.")]
+        public float shoulderOffset = 0.9f;
         [Tooltip("Distance behind the pivot, multiplied by zoom.")]
         public float armLength = 4.5f;
         [Tooltip("Multiplier on armLength, set per level by GameManager (LevelRoot.cameraZoom).")]
@@ -36,13 +36,30 @@ namespace Razef.Core
         [Tooltip("Off while a menu is open (GameUI follows ModalStack).")]
         public bool lookEnabled = true;
 
+        [Header("Aim mode (hold right click with a ranged weapon)")]
+        public float normalFieldOfView = 60f;
+        [Tooltip("Field of view while aiming: the zoom.")]
+        public float aimFieldOfView = 45f;
+        [Tooltip("Distance behind the shoulder while aiming (multiplied by zoom).")]
+        public float aimArmLength = 2.2f;
+        public float aimShoulderOffset = 1.0f;
+        [Tooltip("Seconds to ease fully into or out of aim mode.")]
+        public float aimBlendTime = 0.12f;
+        [Tooltip("Look speed multiplier while aiming, for finer aim.")]
+        public float aimSensitivityScale = 0.7f;
+
         PlayerInputReader input;
-        float yaw, pitch, distance;
+        Razef.Player.PlayerCombat combat;
+        Camera view;
+        float yaw, pitch, distance, aimBlend;
+        bool debugAim;
         Vector3 pivot, pivotVelocity;
         bool placed;
 
         public float Yaw => yaw;
         public float Pitch => pitch;
+        /// <summary>0 = normal view, 1 = fully zoomed into aim mode.</summary>
+        public float AimBlend => aimBlend;
 
         /// <summary>Only walls and big obstacles (the Obstacle layer, which also blocks sight and projectiles) push the
         /// camera in. Small props on Default (grass, barrels, candles) would pin it to the player's head; OcclusionFader
@@ -58,10 +75,14 @@ namespace Razef.Core
             if (target == null) return;
             yaw = target.eulerAngles.y;
             pitch = startPitch;
+            aimBlend = 0f;
             pivot = PivotGoal();
             pivotVelocity = Vector3.zero;
             Place(0f, true);
         }
+
+        /// <summary>Holds aim mode as if right click were held (scripted Play-mode checks; input can't be faked there).</summary>
+        public void DebugHoldAim(bool hold) => debugAim = hold;
 
         /// <summary>Sets the view angles directly (scripted Play-mode checks).</summary>
         public void SetAngles(float newYaw, float newPitch)
@@ -74,6 +95,9 @@ namespace Razef.Core
         void Update()
         {
             if (target == null) return;
+            if (combat == null || combat.transform != target) combat = target.GetComponent<Razef.Player.PlayerCombat>();
+            bool aiming = lookEnabled && (debugAim || (combat != null && combat.IsAiming));
+            aimBlend = CameraMath.MoveBlend(aimBlend, aiming ? 1f : 0f, Time.unscaledDeltaTime, aimBlendTime);
             if (lookEnabled) ReadLook();
             transform.rotation = Quaternion.Euler(pitch, yaw, 0f);
         }
@@ -100,7 +124,7 @@ namespace Razef.Core
             Vector2 degrees = input.LookIsPointer
                 ? look * MouseDegreesPerPixel
                 : new Vector2(look.x * StickYawSpeed, look.y * StickPitchSpeed) * Time.unscaledDeltaTime;
-            degrees *= Sensitivity;
+            degrees *= Sensitivity * Mathf.Lerp(1f, aimSensitivityScale, aimBlend);
             yaw = Mathf.Repeat(yaw + degrees.x, 360f);
             pitch = CameraMath.ClampPitch(pitch - degrees.y, minPitch, maxPitch); // mouse up looks up
         }
@@ -113,19 +137,21 @@ namespace Razef.Core
         {
             var rotation = Quaternion.Euler(pitch, yaw, 0f);
             Vector3 right = rotation * Vector3.right;
-            float side = shoulderOffset;
+            float side = Mathf.Lerp(shoulderOffset, aimShoulderOffset, aimBlend);
             if (side > 0f && Physics.SphereCast(pivot, collisionRadius, right, out var sideHit, side, CollisionMask, QueryTriggerInteraction.Ignore))
                 side = Mathf.Max(0f, sideHit.distance - 0.1f);
             Vector3 shoulder = pivot + right * side;
 
             Vector3 back = -(rotation * Vector3.forward);
-            float length = armLength * zoom;
+            float length = Mathf.Lerp(armLength, aimArmLength, aimBlend) * zoom;
             bool hit = Physics.SphereCast(shoulder, collisionRadius, back, out var info, length, CollisionMask, QueryTriggerInteraction.Ignore);
             float allowed = CameraMath.AllowedDistance(length, info.distance, hit);
             distance = snap ? allowed : CameraMath.NextDistance(distance, allowed, dt, recoverTime);
             Vector3 position = shoulder + back * distance;
             position.y = Mathf.Max(position.y, target.position.y + minHeight);
             transform.SetPositionAndRotation(position, rotation);
+            if (view == null) view = GetComponent<Camera>();
+            if (view != null) view.fieldOfView = Mathf.Lerp(normalFieldOfView, aimFieldOfView, aimBlend);
             placed = true;
         }
     }

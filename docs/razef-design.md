@@ -15,6 +15,7 @@ Dokumen ini mencatat **semua keputusan desain dan detail implementasi** prototyp
 |---|---|
 | WASD | Bergerak relatif kamera (W = ke arah pandang kamera, A/D = geser ke samping, S = mundur) |
 | Mouse | Memutar kamera dan membidik (serangan mengarah ke crosshair di tengah layar) |
+| Klik kanan (tahan) | Mode bidik: kamera zoom ke bahu (hanya Panah dan Tongkat) |
 | Klik kiri | Menyerang |
 | Space | **Dodge/dash** [Asumsi] |
 | E | Interaksi dengan Altar |
@@ -26,8 +27,10 @@ Dokumen ini mencatat **semua keputusan desain dan detail implementasi** prototyp
 - **Dodge** [Asumsi]: dash sejauh 4 unit dalam 0,2 detik. Player kebal selama dash (i-frame). Cooldown 1 detik. Jarak dash tidak dipengaruhi Move Speed.
 - **Bahasa:** Indonesia (default) atau English, dipilih di baris pertama **Pengaturan** (main menu maupun pause). Semua teks pemain ikut berganti saat itu juga, termasuk nama senjata, buff, musuh, dan label stat. Pilihan disimpan di PlayerPrefs (`razef.language`).
 - **Kamera (sejak FP/EAS, 2026-11-17): over-the-shoulder gaya Skyrim** ([spec](superpowers/specs/2026-11-17-over-the-shoulder-camera-design.md)). Sebelumnya top-down miring 55°.
-  - Kamera berada di belakang bahu kanan player: pivot 1,6 m di atas kaki, geser 0,6 m ke kanan, 4,5 m ke belakang (dikali `LevelRoot.cameraZoom`, jadi Level 6 1,25×). Pitch −35° sampai 60°, awal 15°, FOV 60° **[Asumsi]**.
+  - Kamera berada di belakang bahu kanan player: pivot 1,9 m di atas kaki, geser 0,9 m ke kanan, 4,5 m ke belakang (dikali `LevelRoot.cameraZoom`, jadi Level 6 1,25×). Pitch −35° sampai 60°, awal 15°, FOV 60° **[Asumsi]**.
   - Mouse memutar kamera (0,1° per piksel pada sensitivitas 1×), right stick gamepad 180°/detik (yaw) dan 120°/detik (pitch). Sensitivitas diatur di Pengaturan.
+  - Posisi 0,9 m/1,9 m (sebelumnya 0,6 m/1,6 m) dipilih supaya crosshair berada di samping kepala, tidak tertutup bahu kanan dan busur yang dipegang tangan kanan (2026-11-19).
+  - **Mode bidik (tahan klik kanan, atau LT di gamepad), hanya dengan Panah atau Tongkat:** kamera mendekat ke bahu (jarak 2,2 m, geser 1,0 m) dan zoom (FOV 60° → 45°), peralihan halus 0,12 detik masuk/keluar. Sensitivitas mouse 0,7× selama membidik. Kecepatan gerak tidak berubah. Mode bidik lepas saat menu terbuka atau player mati. Semua angka **[Asumsi]**, bisa disetel dari Inspector (`CameraFollow`).
   - **Player selalu menghadap arah kamera.** Gerak WASD relatif ke kamera, dengan animasi lari ke depan, jalan mundur, dan jalan ke samping (blend 2D `MoveX`/`MoveZ`, klip strafe diputar 1,5×).
   - **Membidik:** ray dari tengah layar (crosshair) mencari collider dalam 100 m. Serangan mengarah datar dari player ke titik itu, jadi tetap tepat walaupun kamera ada di samping bahu. Kalau titiknya lebih dekat dari 1,5 m (misalnya melihat lantai di depan kaki), serangan mengarah ke depan kamera.
   - **Proyektil player (Panah, Tongkat) terbang dalam 3D** dari titik keluarnya (tangan/busur atau ujung tongkat) **lurus ke titik crosshair**, jadi bidikan naik-turun ikut dan proyektil tidak lagi terbang sejajar badan. Kalau titik crosshair lebih dekat dari 1 m atau berada di belakang tangan (melihat lantai di kaki), proyektil terbang searah pandangan kamera. Homing mengejar dada musuh dalam 3D. Belum ada gravitasi (panah tidak melengkung). Proyektil musuh tetap datar.
@@ -660,3 +663,4 @@ Jadi build melee yang memukul keras akan didorong menjauh, build ranged diserang
     - WebGL: hanya klik yang meminta kunci kursor yang ditahan, jadi serangan tidak terblokir kalau browser lambat mengunci.
   - Total tes: 422.
 - **2026-11-19**: mekanik senjata ranged (branch `fp-player-weapons`): panah dan bola sihir terbang ke titik crosshair dalam 3D, bukan sejajar badan. Total tes: 439.
+- **2026-11-19**: kamera digeser ke 0,9 m/1,9 m supaya crosshair tidak tertutup bahu dan busur, dan mode bidik dengan klik kanan (zoom ke bahu, FOV 45°) untuk Panah dan Tongkat. Total tes: 448.

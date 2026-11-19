@@ -29,6 +29,12 @@ namespace Razef.Player
         public Health Health => health;
         public PlayerController Controller => controller;
         public PlayerInputReader Input => input;
+        /// <summary>Aim mode (hold right click with a ranged weapon): the camera zooms over the shoulder.</summary>
+        public bool IsAiming => Build != null && input != null && health != null && CanAim(input.AimZoomHeld, Build.Stats.AttackType, health.IsDead);
+
+        /// <summary>Only ranged weapons (Panah, Tongkat) aim, and never while dead.</summary>
+        public static bool CanAim(bool aimHeld, AttackType type, bool dead) =>
+            aimHeld && !dead && (type == AttackType.Projectile || type == AttackType.MagicProjectile);
 
         public event Action<float> DamageDealt;
         public event Action<WeaponDefinition> WeaponEquipped;

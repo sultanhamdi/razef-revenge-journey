@@ -48,6 +48,8 @@ namespace Razef.Localization
             ["howto.flow"] = "ALUR",
             ["howto.legend"] = "LEGENDA F1",
             ["howto.input.click"] = "Klik kiri",
+            ["howto.input.rightclick"] = "Klik kanan",
+            ["howto.key.aimzoom"] = "Bidik (zoom)",
             ["howto.key.move"] = "Bergerak (relatif kamera)",
             ["howto.key.aim"] = "Putar kamera & bidik",
             ["howto.key.attack"] = "Menyerang",

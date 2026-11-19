@@ -46,6 +46,11 @@ namespace Razef.Core
 
         public static float ClampPitch(float pitch, float min, float max) => Mathf.Clamp(pitch, min, max);
 
+        /// <summary>Aim-mode blend: moves <paramref name="current"/> toward <paramref name="target"/> (0 or 1) at a constant
+        /// rate, all the way in <paramref name="time"/> seconds; zero time snaps.</summary>
+        public static float MoveBlend(float current, float target, float dt, float time) =>
+            time <= 0f ? target : Mathf.MoveTowards(current, target, dt / time);
+
         /// <summary>How far behind the pivot the camera may sit: <paramref name="desired"/>, or short of a wall hit
         /// at <paramref name="hitDistance"/> by <paramref name="padding"/>, but never closer than <paramref name="min"/>.</summary>
         public static float AllowedDistance(float desired, float hitDistance, bool hit, float padding = 0.2f, float min = 0.6f) =>
