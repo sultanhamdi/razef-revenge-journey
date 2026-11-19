@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Linq;
 using Razef.Characters;
 using UnityEditor;
@@ -33,9 +34,18 @@ namespace Razef.Editor
             public Color Tint = Color.white;
             public float HeightScale = 1f;    // model height relative to the hitbox height
             public Clip Idle, Walk, Run, Hit, Die;
-            /// <summary>Set for the player only: it faces the camera, so it also walks back and sideways (2D blend).</summary>
-            public Clip StrafeBack, StrafeLeft, StrafeRight;
+            /// <summary>Set for the player only: it faces the camera, so it also runs back and sideways (2D blend).</summary>
+            public Move[] Moves;
             public Clip[] Attacks;
+        }
+
+        /// <summary>One run clip of the player's camera-facing locomotion; its direction and timing are measured from its
+        /// feet (<see cref="FootSpeed"/>). <see cref="Reverse"/> plays it backward: a forward run becomes a backpedal.</summary>
+        struct Move
+        {
+            public Clip Clip;
+            public bool Reverse;
+            public Move(Clip clip, bool reverse = false) { Clip = clip; Reverse = reverse; }
         }
 
         static Clip W(string name) => new Clip($"{Wizard}/Animations/{name}.fbx", name);
@@ -43,6 +53,7 @@ namespace Razef.Editor
         static Clip G(string name) => new Clip($"{Goblin}/goblin.fbx", name);
         static Clip D(string file, string name) => new Clip($"{Dragons}/Animations/DragonTerrorBringer/{file}.fbx", name);
         static Clip K(string file) => new Clip($"{Giant}/Animations/{file}.fbx", "Giant@" + System.IO.Path.GetFileName(file).Replace("Giant@", ""));
+        const string GiantRun = "Movement/Run/Giant@Run01 - ";
 
         static Art ArtFor(string id)
         {
@@ -61,7 +72,14 @@ namespace Razef.Editor
                     {
                         Model = $"{Wizard}/Mesh/PolyArtWizardMesh.fbx", Texture = $"{Wizard}/Textures/ForStandardShader/polyArtTex.png",
                         Idle = W("Idle01"), Walk = W("WalkForward"), Run = W("BattleRunForward"),
-                        StrafeBack = W("BattleWalkBack"), StrafeLeft = W("BattleWalkLeft"), StrafeRight = W("BattleWalkRight"),
+                        // The wizard pack only walks sideways and back (0.4–0.75 m/s); the humanoid giant's runs retarget.
+                        Moves = new[]
+                        {
+                            new Move(W("BattleRunForward")), new Move(W("BattleRunForward"), reverse: true),
+                            new Move(K(GiantRun + "Left")), new Move(K(GiantRun + "Right")),
+                            new Move(K(GiantRun + "ForwardLeft")), new Move(K(GiantRun + "ForwardRight")),
+                            new Move(K(GiantRun + "ForwardRight"), reverse: true), new Move(K(GiantRun + "ForwardLeft"), reverse: true),
+                        },
                         Attacks = new[] { W("Attack01"), W("Attack02Start") }, // melee, ranged (CharacterAnimator.MeleeAttack/RangedAttack)
                         Hit = W("GetHit"), Die = W("Die"),
                     };
@@ -122,12 +140,13 @@ namespace Razef.Editor
                 skin.sharedMaterials = skin.sharedMaterials.Select(m => Material(id, m, art)).ToArray();
 
             var attacks = art.Attacks.Select(LoadClip).ToArray();
-            animator.runtimeAnimatorController = Controller(id, art, attacks, runSpeed);
+            animator.runtimeAnimatorController = Controller(id, art, attacks, runSpeed, animator, root.transform);
             animator.applyRootMotion = false;
             animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
 
             var driver = root.AddComponent<CharacterAnimator>();
             driver.animator = animator;
+            driver.runSpeed = runSpeed;
             driver.attackClipLengths = attacks.Select(c => c.length).ToArray();
             return driver;
         }
@@ -247,30 +266,38 @@ namespace Razef.Editor
             return tree;
         }
 
-        /// <summary>The player's camera-facing locomotion (spec 2026-11-17 §3.4): local velocity (MoveX, MoveZ) picks run
-        /// forward, walk back or walk sideways. The battle-walk clips are played faster so the feet keep up with the run speed.</summary>
-        const float StrafeClipSpeed = 1.5f;
-
-        static BlendTree Directional(AnimatorController ctrl, Art art, float runSpeed)
+        /// <summary>The player's camera-facing locomotion (spec 2026-11-17 §3.4): the local move direction (MoveX, MoveZ,
+        /// length 0..1) picks one of eight runs, each placed at the direction its feet carry the body and timed so they
+        /// carry it at <paramref name="runSpeed"/>; <c>MoveRate</c> (= actual speed / runSpeed) scales the whole state, so
+        /// the feet match any speed (weapon Move modifiers, buffs) instead of sliding.</summary>
+        static BlendTree Directional(AnimatorController ctrl, Art art, float runSpeed, Animator animator, Transform root)
         {
             ctrl.AddParameter("MoveX", AnimatorControllerParameterType.Float);
             ctrl.AddParameter("MoveZ", AnimatorControllerParameterType.Float);
+            ctrl.AddParameter(new AnimatorControllerParameter { name = "MoveRate", type = AnimatorControllerParameterType.Float, defaultFloat = 1f });
             var tree = new BlendTree { name = "Locomotion", blendParameter = "MoveX", blendParameterY = "MoveZ", blendType = BlendTreeType.SimpleDirectional2D, hideFlags = HideFlags.HideInHierarchy };
             AssetDatabase.AddObjectToAsset(tree, ctrl);
             tree.AddChild(Looping(art.Idle), Vector2.zero);
-            tree.AddChild(Looping(art.Run), new Vector2(0f, runSpeed));
-            tree.AddChild(Looping(art.StrafeBack), new Vector2(0f, -runSpeed));
-            tree.AddChild(Looping(art.StrafeLeft), new Vector2(-runSpeed, 0f));
-            tree.AddChild(Looping(art.StrafeRight), new Vector2(runSpeed, 0f));
+            var scales = new List<float> { 1f };
+            foreach (var move in art.Moves)
+            {
+                var clip = Looping(move.Clip);
+                var gait = FootSpeed.Measure(animator, root, clip);
+                var velocity = new Vector2(gait.Velocity.x, gait.Velocity.z);
+                if (velocity.magnitude < 0.1f) throw new System.InvalidOperationException($"{clip.name}: its feet don't move the body");
+                float sign = move.Reverse ? -1f : 1f;
+                tree.AddChild(clip, velocity.normalized * sign);
+                scales.Add(sign * runSpeed / velocity.magnitude);
+            }
             var children = tree.children;
-            for (int i = 2; i < children.Length; i++) children[i].timeScale = StrafeClipSpeed;
+            for (int i = 0; i < children.Length; i++) children[i].timeScale = scales[i];
             tree.children = children;
             return tree;
         }
 
         /// <summary>Locomotion blend (Speed), one Attack state per clip (AttackIndex, sped by AttackSpeed), Hit and Die.
         /// Rebuilt in place so the controller keeps its GUID.</summary>
-        static AnimatorController Controller(string id, Art art, AnimationClip[] attacks, float runSpeed)
+        static AnimatorController Controller(string id, Art art, AnimationClip[] attacks, float runSpeed, Animator animator, Transform root)
         {
             BuilderUtil.EnsureFolder(ControllerDir);
             string path = $"{ControllerDir}/AC_{Sanitize(id)}.controller";
@@ -291,7 +318,13 @@ namespace Razef.Editor
             ctrl.AddParameter("Dead", AnimatorControllerParameterType.Bool);
 
             var locomotion = sm.AddState("Locomotion", new Vector3(300, 0));
-            locomotion.motion = art.StrafeBack.File != null ? Directional(ctrl, art, runSpeed) : SpeedBlend(ctrl, art, runSpeed);
+            if (art.Moves != null)
+            {
+                locomotion.motion = Directional(ctrl, art, runSpeed, animator, root);
+                locomotion.speedParameterActive = true;
+                locomotion.speedParameter = "MoveRate";
+            }
+            else locomotion.motion = SpeedBlend(ctrl, art, runSpeed);
             sm.defaultState = locomotion;
 
             for (int i = 0; i < attacks.Length; i++)

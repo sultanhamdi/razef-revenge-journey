@@ -44,6 +44,11 @@ namespace Razef.Player
         public event System.Action Dodged;
         public Camera AimCamera { get; set; }
 
+        Vector2? debugMove;
+
+        /// <summary>Holds a WASD move input (scripted Play-mode checks; input can't be faked there). Null releases it.</summary>
+        public void DebugHoldMove(Vector2? move) => debugMove = move;
+
         void Awake()
         {
             controller = GetComponent<CharacterController>();
@@ -72,7 +77,7 @@ namespace Razef.Player
             }
             else
             {
-                Vector2 m = input != null ? input.Move : Vector2.zero;
+                Vector2 m = debugMove ?? (input != null ? input.Move : Vector2.zero);
                 Vector3 direction = CameraMath.CameraRelativeMove(m, ViewYaw);
                 Velocity = direction * MoveSpeed;
                 motion = Velocity * dt;

@@ -31,7 +31,7 @@ Dokumen ini mencatat **semua keputusan desain dan detail implementasi** prototyp
   - Mouse memutar kamera (0,1° per piksel pada sensitivitas 1×), right stick gamepad 180°/detik (yaw) dan 120°/detik (pitch). Sensitivitas diatur di Pengaturan.
   - Posisi 0,9 m/1,9 m (sebelumnya 0,6 m/1,6 m) dipilih supaya crosshair berada di samping kepala, tidak tertutup bahu kanan dan busur yang dipegang tangan kanan (2026-11-19).
   - **Mode bidik (tahan klik kanan, atau LT di gamepad), hanya dengan Panah atau Tongkat:** kamera mendekat ke bahu (jarak 2,2 m, geser 1,0 m) dan zoom (FOV 60° → 45°), peralihan halus 0,12 detik masuk/keluar. Sensitivitas mouse 0,7× selama membidik. Kecepatan gerak tidak berubah. Mode bidik lepas saat menu terbuka atau player mati. Semua angka **[Asumsi]**, bisa disetel dari Inspector (`CameraFollow`).
-  - **Player selalu menghadap arah kamera.** Gerak WASD relatif ke kamera, dengan animasi lari ke depan, jalan mundur, dan jalan ke samping (blend 2D `MoveX`/`MoveZ`, klip strafe diputar 1,5×).
+  - **Player selalu menghadap arah kamera.** Gerak WASD relatif ke kamera, dengan animasi lari ke 8 arah (blend 2D `MoveX`/`MoveZ`, lihat §17 "Animasi lari player").
   - **Membidik:** ray dari tengah layar (crosshair) mencari collider dalam 100 m. Serangan mengarah datar dari player ke titik itu, jadi tetap tepat walaupun kamera ada di samping bahu. Kalau titiknya lebih dekat dari 1,5 m (misalnya melihat lantai di depan kaki), serangan mengarah ke depan kamera.
   - **Proyektil player (Panah, Tongkat) terbang dalam 3D** dari titik keluarnya (tangan/busur atau ujung tongkat) **lurus ke titik crosshair**, jadi bidikan naik-turun ikut dan proyektil tidak lagi terbang sejajar badan. Kalau titik crosshair lebih dekat dari 1 m atau berada di belakang tangan (melihat lantai di kaki), proyektil terbang searah pandangan kamera. Homing mengejar dada musuh dalam 3D. Belum ada gravitasi (panah tidak melengkung). Proyektil musuh tetap datar.
   - **Tabrakan dengan dinding:** kamera bergeser dulu ke samping bahu, lalu mundur. Kalau terhalang (SphereCast radius 0,25 m), kamera langsung maju sampai 0,2 m sebelum dinding (minimal 0,6 m), dan mundur lagi pelan (±0,15 detik). Jadi player tetap di kiri crosshair walaupun membelakangi dinding.
@@ -386,7 +386,7 @@ Assets/_Game/
   - boss: skor utility naga (pilihan serangan menurut build player), area serangan kerucut/lingkaran, cooldown per serangan, fase 2 sekali, data naga dan Level 6, Threat "1 Boss", bar boss di HUD, alur 6 level, dan collider dressing yang bisa dibaca NavMesh.
   - art final: tidak ada primitive terlihat di level dan proyektil, Altar berupa mimbar Grimoire, pintu berupa slab batu, tidak ada material Blue Olive asli, ikon senjata di HUD, setiap senjata punya ikon, dan quality Mobile (dipakai WebGL) tanpa shadow lampu utama.
   - ukuran: naga menjaga jarak dan tetap bisa dikena Tinju, musuh biasa tetap memakai toleransi 0,4, dan arena Level 6 (greybox, dressing, pintu, kamera) diperbesar bersama.
-  - kamera over-the-shoulder (FP): gerak relatif kamera, arah serangan dari crosshair (termasuk fallback saat terlalu dekat dan titik tidak valid), batas pitch, jarak kamera saat terhalang dinding, nilai bawaan rig kamera, pemetaan slider sensitivitas, kursor terkunci/bebas mengikuti menu, crosshair di HUD, blend strafe 2D player (musuh tetap 1D), dan baris Sensitivitas Kamera di Pengaturan.
+  - kamera over-the-shoulder (FP): gerak relatif kamera, arah serangan dari crosshair (termasuk fallback saat terlalu dekat dan titik tidak valid), batas pitch, jarak kamera saat terhalang dinding, nilai bawaan rig kamera, pemetaan slider sensitivitas, kursor terkunci/bebas mengikuti menu, crosshair di HUD, blend 2D player 8 arah yang kakinya membawa badan 5 m/s dan `MoveRate` mengikuti kecepatan (musuh tetap 1D), dan baris Sensitivitas Kamera di Pengaturan.
   - Totalnya **422 tes**, semuanya lulus.
 - **Main-tes di Editor:** Play Mode lewat Unity MCP. Setiap perilaku AI (patrol, chase/hold, token, search, cover, peek, flee, flank, backstab), seluruh loop sampai Victory/Game Over, Restart, UI, dan F1 sudah dicek, dan screenshot-nya ada di `Temp/Captures/`.
 
@@ -493,12 +493,20 @@ Model dan animasi dibuat oleh `CharacterBuilder` (dipanggil `Razef/Build/Prefabs
 **Ukuran yang terlihat** (diukur dari samping, pose idle): Goblin ±1,7 m < Player ±2,1 m < Lich ±2,3 m < Golem ±2,5 m < Golem Elite ±2,8 m < Naga ±4,9 m. Pengecekan visualnya: `DevTools.CaptureCharacterLineup()` menaruh semua karakter berjajar dan menyimpan screenshot di `Temp/Captures/`.
 
 **Animasi.** Satu Animator Controller per karakter, di `Art/Animators/`:
-- `Locomotion`: blend idle → jalan → lari berdasarkan kecepatan (dari CharacterController player atau NavMeshAgent musuh).
+- `Locomotion`: musuh memakai blend idle → jalan → lari berdasarkan kecepatan NavMeshAgent. Player memakai blend 2D 8 arah (di bawah).
 - `Attack`: dipicu saat serangan dimulai. Kecepatannya disesuaikan supaya klip selesai dalam durasi serangan (0,5×–3×). Player punya dua serangan: ayunan untuk melee, *cast* untuk busur dan tongkat.
 - `Hit`: saat terkena damage.
 - `Die`: saat mati.
 
 Golem tidak punya animasi mati, jadi memakai `die` milik Lich (retarget Humanoid).
+
+**Animasi lari player (anti *foot sliding*, 2026-11-19).** Player selalu menghadap kamera, jadi ia juga lari mundur dan menyamping. Paket wizard hanya punya *jalan* ke samping/mundur (kaki bergerak 0,4–0,75 m/s), padahal player bergerak 5 m/s, jadi kakinya meluncur seperti di atas es (terukur di game: kaki yang menapak bergeser 4,5 m/s saat ke kiri/kanan dan 3,9 m/s saat mundur). Sekarang:
+- 8 arah: depan = `BattleRunForward` wizard; mundur = klip yang sama diputar terbalik; kiri/kanan dan diagonal depan = lari *Humanoid Giant* (Kevin Iglesias, paket golem) yang di-retarget ke wizard; diagonal belakang = lari diagonal depan yang diputar terbalik.
+- `CharacterBuilder` mengukur kecepatan kaki tiap klip (`FootSpeed`: kaki yang menapak bergeser ke belakang secepat badan maju), lalu menaruh klip pada arah geraknya dan mengatur `timeScale` supaya semua klip membawa badan tepat 5 m/s (Move Speed dasar).
+- Parameter `MoveRate` = kecepatan sebenarnya ÷ 5, dibatasi 0,5–1,6, mengatur kecepatan putar seluruh state. Jadi kaki tetap pas saat Move berubah karena senjata atau buff (misalnya Palu 4 m/s → 0,8×; Panah + Agility Draw 7,5 m/s → 1,5×). Saat diam, idle diputar 1×.
+- Kecepatan diambil dari gerak CharacterController yang sebenarnya, jadi saat player mendorong dinding animasinya diam (tidak lari di tempat).
+- Hasil ukur di game (8 arah, 5 m/s): kaki yang menapak bergeser 0,06–0,5 m/s, sebelumnya 3,2–5,1 m/s.
+- Catatan gaya: lari samping si raksasa memutar pinggul ±68° dan bahu ±55° ke arah lari (*crossover run*), jadi saat strafe badan terlihat agak menyamping.
 
 **Mati.** AI, collider, dan hitbox musuh langsung hilang seperti sebelumnya, jadi hitungan kill dan pintu tidak berubah. Modelnya dilepas sebagai *corpse* yang memainkan animasi mati selama 1,8 detik, lalu hilang. Waktunya dihitung dengan waktu unscaled, supaya tetap berjalan saat layar Victory atau Game Over mem-pause game [Asumsi].
 
@@ -665,3 +673,4 @@ Jadi build melee yang memukul keras akan didorong menjauh, build ranged diserang
 - **2026-11-19**: mekanik senjata ranged (branch `fp-player-weapons`): panah dan bola sihir terbang ke titik crosshair dalam 3D, bukan sejajar badan. Total tes: 439.
 - **2026-11-19**: kamera digeser ke 0,9 m/1,9 m supaya crosshair tidak tertutup bahu dan busur, dan mode bidik dengan klik kanan (zoom ke bahu, FOV 45°) untuk Panah dan Tongkat. Total tes: 448.
 - **2026-11-19**: busur di tangan dikecilkan (`holdScale` 1,8 → 1,0, panjang 2,8 m → ±1,56 m) supaya tidak lebih tinggi dari karakter. Tes baru menjaga panjangnya 1,3–1,8 m. Total tes: 449.
+- **2026-11-19**: animasi lari player tidak lagi meluncur (*foot sliding*): 8 arah lari (lari samping dari paket Humanoid Giant, mundur = lari depan diputar terbalik), klip diatur dari kecepatan kakinya, dan `MoveRate` mengikuti kecepatan sebenarnya. Total tes: 459.

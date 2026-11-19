@@ -15,6 +15,8 @@ namespace Razef.Characters
         /// <summary>The player's local velocity for its 2D locomotion (it faces the camera, so it also strafes).</summary>
         public static readonly int MoveXId = Animator.StringToHash("MoveX");
         public static readonly int MoveZId = Animator.StringToHash("MoveZ");
+        /// <summary>Playback rate of the player's locomotion: actual speed / <see cref="runSpeed"/>.</summary>
+        public static readonly int MoveRateId = Animator.StringToHash("MoveRate");
         public static readonly int AttackId = Animator.StringToHash("Attack");
         public static readonly int AttackIndexId = Animator.StringToHash("AttackIndex");
         public static readonly int AttackSpeedId = Animator.StringToHash("AttackSpeed");
@@ -23,8 +25,14 @@ namespace Razef.Characters
 
         /// <summary>Player attack index 1: shots and spells; 0: everything swung or thrust.</summary>
         public const int MeleeAttack = 0, RangedAttack = 1;
+        /// <summary>Above this speed (m/s) the player's blend is fully in a run; the feet's pace then follows MoveRate.</summary>
+        public const float FullBlendSpeed = 1f;
+        /// <summary>MoveRate limits: spear + Phalanx Stance runs at 0.57, bow + Agility Draw at 1.5; the dodge is capped.</summary>
+        public const float MinMoveRate = 0.5f, MaxMoveRate = 1.6f;
 
         public Animator animator;
+        [Tooltip("Speed (m/s) the run clips are timed to at MoveRate 1: the player's base Move Speed (set by the builder).")]
+        public float runSpeed = 5f;
         [Tooltip("Length of each attack clip in seconds (index = AttackIndex), to fit an attack to its timing.")]
         public float[] attackClipLengths = { 1f };
         [Tooltip("How long a dead enemy's model lingers (unscaled seconds).")]
@@ -33,6 +41,7 @@ namespace Razef.Characters
         Health health;
         NavMeshAgent agent;
         PlayerController player;
+        CharacterController body;
         PlayerCombat combat;
 
         void Awake()
@@ -40,6 +49,7 @@ namespace Razef.Characters
             health = GetComponent<Health>();
             agent = GetComponent<NavMeshAgent>();
             player = GetComponent<PlayerController>();
+            body = GetComponent<CharacterController>();
             combat = GetComponent<PlayerCombat>();
             if (health != null)
             {
@@ -62,15 +72,37 @@ namespace Razef.Characters
         void Update()
         {
             if (animator == null || (health != null && health.IsDead)) return;
-            Vector3 v = player != null ? player.Velocity : agent != null && agent.enabled ? agent.velocity : Vector3.zero;
+            // The player's body velocity is what the CharacterController actually moved (a wall stops the legs too).
+            Vector3 v = player != null ? (body != null ? body.velocity : player.Velocity)
+                : agent != null && agent.enabled ? agent.velocity : Vector3.zero;
             v.y = 0f;
             animator.SetFloat(SpeedId, v.magnitude, 0.08f, Time.deltaTime);
             if (player != null)
             {
-                Vector3 local = transform.InverseTransformDirection(v);
-                animator.SetFloat(MoveXId, local.x, 0.08f, Time.deltaTime);
-                animator.SetFloat(MoveZId, local.z, 0.08f, Time.deltaTime);
+                Vector2 blend = MoveBlend(transform.InverseTransformDirection(v));
+                animator.SetFloat(MoveXId, blend.x, 0.08f, Time.deltaTime);
+                animator.SetFloat(MoveZId, blend.y, 0.08f, Time.deltaTime);
+                animator.SetFloat(MoveRateId, MoveRate(v.magnitude, runSpeed), 0.08f, Time.deltaTime);
             }
+        }
+
+        /// <summary>The player's blend point from its local velocity: the move direction, shortened toward idle below
+        /// <see cref="FullBlendSpeed"/>.</summary>
+        public static Vector2 MoveBlend(Vector3 localVelocity)
+        {
+            var flat = new Vector2(localVelocity.x, localVelocity.z);
+            float speed = flat.magnitude;
+            return speed < 1e-4f ? Vector2.zero : flat / speed * Mathf.Clamp01(speed / FullBlendSpeed);
+        }
+
+        /// <summary>Locomotion playback rate: the run clips' feet carry the body at <paramref name="clipSpeed"/> at rate 1,
+        /// so rate = speed / clipSpeed (within <see cref="MinMoveRate"/>..<see cref="MaxMoveRate"/>). Standing still plays
+        /// the idle at rate 1.</summary>
+        public static float MoveRate(float speed, float clipSpeed)
+        {
+            if (clipSpeed <= 0f) return 1f;
+            float rate = Mathf.Clamp(speed / clipSpeed, MinMoveRate, MaxMoveRate);
+            return Mathf.Lerp(1f, rate, Mathf.Clamp01(speed / FullBlendSpeed));
         }
 
         /// <summary>Plays attack <paramref name="index"/> sped up or slowed down to last <paramref name="duration"/>.</summary>
