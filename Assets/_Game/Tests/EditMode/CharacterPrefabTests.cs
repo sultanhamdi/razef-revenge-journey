@@ -36,22 +36,75 @@ namespace Razef.Tests
             return (BlendTree)state.motion;
         }
 
-        /// <summary>Spec 2026-11-17 §3.4: the player always faces the camera, so it walks backward and sideways too.</summary>
+        /// <summary>Spec 2026-11-17 §3.4: the player always faces the camera, so it runs backward and sideways too: idle plus
+        /// eight runs, one per compass direction, and MoveRate scales the whole state with the actual speed.</summary>
         [Test]
-        public void Player_LocomotionIs2DWithStrafes()
+        public void Player_LocomotionRunsInEightDirections()
         {
             var controller = (AnimatorController)PrefabOf("player").GetComponent<CharacterAnimator>().animator.runtimeAnimatorController;
-            foreach (var p in new[] { "MoveX", "MoveZ" })
+            foreach (var p in new[] { "MoveX", "MoveZ", "MoveRate" })
                 Assert.IsTrue(controller.parameters.Any(x => x.name == p && x.type == AnimatorControllerParameterType.Float), $"parameter {p}");
+            Assert.AreEqual(1f, controller.parameters.Single(x => x.name == "MoveRate").defaultFloat, "MoveRate starts at 1");
+            var state = controller.layers[0].stateMachine.states.Single(s => s.state.name == "Locomotion").state;
+            Assert.IsTrue(state.speedParameterActive, "Locomotion speed follows a parameter");
+            Assert.AreEqual("MoveRate", state.speedParameter);
+
             var tree = LocomotionOf("player");
             Assert.AreEqual(BlendTreeType.SimpleDirectional2D, tree.blendType);
             Assert.AreEqual("MoveX", tree.blendParameter);
             Assert.AreEqual("MoveZ", tree.blendParameterY);
-            Assert.AreEqual(5, tree.children.Length);
+            Assert.AreEqual(9, tree.children.Length, "idle + 8 directions");
+            Assert.AreEqual(Vector2.zero, tree.children[0].position, "idle in the centre");
             var clips = tree.children.Select(c => c.motion != null ? c.motion.name : "").ToArray();
-            foreach (var clip in new[] { "BattleWalkBack", "BattleWalkLeft", "BattleWalkRight" })
-                Assert.IsTrue(clips.Any(c => c.Contains(clip)), $"clip {clip} in [{string.Join(", ", clips)}]");
+            Assert.IsFalse(clips.Any(c => c.Contains("BattleWalk")), $"the 0.4–0.75 m/s battle walks slid at run speed: [{string.Join(", ", clips)}]");
+            for (int i = 0; i < 8; i++)
+            {
+                float compass = i * 45f;
+                var nominal = new Vector2(Mathf.Sin(compass * Mathf.Deg2Rad), Mathf.Cos(compass * Mathf.Deg2Rad));
+                Assert.IsTrue(tree.children.Skip(1).Any(c => Vector2.Angle(c.position, nominal) < 20f),
+                    $"a run toward {compass}° in [{string.Join(", ", tree.children.Skip(1).Select(c => c.position))}]");
+            }
         }
+
+        /// <summary>No foot sliding: each run's planted feet carry the body at the player's base Move Speed (MoveRate 1)
+        /// in the direction it sits at in the blend.</summary>
+        [Test]
+        public void Player_RunClipsCarryTheBodyAtMoveSpeed()
+        {
+            var player = Object.Instantiate(PrefabOf("player"));
+            try
+            {
+                var driver = player.GetComponent<CharacterAnimator>();
+                Assert.AreEqual(Razef.Stats.PlayerBase.MoveSpeed, driver.runSpeed, "clips are timed to the base Move Speed");
+                foreach (var child in LocomotionOf("player").children.Skip(1))
+                {
+                    var gait = FootSpeed.Measure(driver.animator, player.transform, (AnimationClip)child.motion);
+                    var carried = new Vector2(gait.Velocity.x, gait.Velocity.z) * child.timeScale;
+                    Assert.AreEqual(driver.runSpeed, carried.magnitude, 0.1f * driver.runSpeed, $"{child.motion.name} ×{child.timeScale:0.00} speed");
+                    Assert.Less(Vector2.Angle(carried, child.position), 5f, $"{child.motion.name} ×{child.timeScale:0.00} direction");
+                }
+            }
+            finally { Object.DestroyImmediate(player); }
+        }
+
+        [Test]
+        public void MoveBlend_IsTheDirection_ShortenedOnlyBelowFullBlendSpeed()
+        {
+            var side = CharacterAnimator.MoveBlend(new Vector3(-5f, 0.3f, 0f));
+            Assert.AreEqual(-1f, side.x, 1e-4f, "full left at run speed (height ignored)");
+            Assert.AreEqual(0f, side.y, 1e-4f);
+            Assert.AreEqual(0.5f, CharacterAnimator.MoveBlend(new Vector3(0f, 0f, 0.5f)).y, 1e-4f, "half way to the run at 0.5 m/s");
+            Assert.AreEqual(Vector2.zero, CharacterAnimator.MoveBlend(Vector3.zero));
+        }
+
+        [TestCase(5f, 1f)]       // base Move Speed
+        [TestCase(4f, 0.8f)]     // hammer, Move -20%
+        [TestCase(7.475f, 1.495f)] // bow + Agility Draw, the fastest
+        [TestCase(2.85f, 0.57f)] // spear + Phalanx Stance, the slowest
+        [TestCase(20f, 1.6f)]    // dodge: capped
+        [TestCase(0f, 1f)]       // standing: the idle plays at normal speed
+        public void MoveRate_MatchesTheFeetToTheSpeed(float speed, float expected) =>
+            Assert.AreEqual(expected, CharacterAnimator.MoveRate(speed, 5f), 1e-3f);
 
         [TestCase("vanguard")] [TestCase("shooter")] [TestCase("flanker")] [TestCase("dragon")]
         public void Enemies_KeepSpeedBlend(string id)
@@ -61,6 +114,73 @@ namespace Razef.Tests
             Assert.AreEqual("Speed", tree.blendParameter, id);
             var controller = (AnimatorController)PrefabOf(id).GetComponent<CharacterAnimator>().animator.runtimeAnimatorController;
             Assert.IsFalse(controller.parameters.Any(x => x.name == "MoveX"), id);
+            Assert.AreEqual(1, controller.layers.Length, $"{id}: one full-body layer");
+            Assert.IsNull(PrefabOf(id).GetComponentInChildren<AimLook>(), $"{id}: only the player looks along the camera");
+        }
+
+        /// <summary>The player keeps running while it swings, shoots or flinches: Attack and Hit play on an upper-body layer
+        /// whose mask leaves the legs to the run; dying stays full body.</summary>
+        [Test]
+        public void Player_AttacksAndHitsPlayOnTheUpperBody()
+        {
+            var controller = (AnimatorController)PrefabOf("player").GetComponent<CharacterAnimator>().animator.runtimeAnimatorController;
+            Assert.AreEqual(2, controller.layers.Length, "base + upper body");
+            var upper = controller.layers[1];
+            Assert.AreEqual("UpperBody", upper.name);
+            Assert.AreEqual(AnimatorLayerBlendingMode.Override, upper.blendingMode);
+            Assert.AreEqual(1f, upper.defaultWeight);
+            Assert.IsNotNull(upper.avatarMask, "mask");
+            foreach (var part in new[] { AvatarMaskBodyPart.LeftLeg, AvatarMaskBodyPart.RightLeg, AvatarMaskBodyPart.Root, AvatarMaskBodyPart.LeftFootIK, AvatarMaskBodyPart.RightFootIK })
+                Assert.IsFalse(upper.avatarMask.GetHumanoidBodyPartActive(part), $"{part} stays with the run");
+            foreach (var part in new[] { AvatarMaskBodyPart.Body, AvatarMaskBodyPart.Head, AvatarMaskBodyPart.LeftArm, AvatarMaskBodyPart.RightArm })
+                Assert.IsTrue(upper.avatarMask.GetHumanoidBodyPartActive(part), $"{part} attacks");
+
+            string[] Names(AnimatorStateMachine m) => m.states.Select(s => s.state.name).ToArray();
+            var top = Names(upper.stateMachine);
+            Assert.AreEqual("Empty", upper.stateMachine.defaultState.name, "rests empty: the run shows through");
+            Assert.IsNull(upper.stateMachine.defaultState.motion);
+            CollectionAssert.IsSupersetOf(top, new[] { "Attack0", "Attack1", "Hit" });
+            var bottom = Names(controller.layers[0].stateMachine);
+            CollectionAssert.IsSupersetOf(bottom, new[] { "Locomotion", "Die" });
+            Assert.IsFalse(bottom.Any(n => n.StartsWith("Attack") || n == "Hit"), $"base layer: [{string.Join(", ", bottom)}]");
+            Assert.IsTrue(upper.stateMachine.anyStateTransitions.Any(t => t.destinationState.name == "Empty" && t.conditions.Any(c => c.parameter == "Dead")),
+                "dying lets go of an attack in progress");
+        }
+
+        [Test]
+        public void Player_ChestFollowsTheCamera()
+        {
+            var animator = PrefabOf("player").GetComponent<CharacterAnimator>().animator;
+            var look = animator.GetComponent<AimLook>();
+            Assert.IsNotNull(look, "AimLook on the model");
+            Assert.AreEqual(1f, look.twistWeight, "the chest faces the camera");
+        }
+
+        /// <summary>The side run turns the hips ~68° right of the body's forward (+Z); thighs at ±X face straight ahead.</summary>
+        [Test]
+        public void HipYaw_IsMeasuredFromTheThighs()
+        {
+            Assert.AreEqual(0f, AimLook.HipYaw(new Vector3(-0.1f, 1f, 0f), new Vector3(0.1f, 1f, 0f), Vector3.forward), 1e-3f);
+            var turned = Quaternion.Euler(0f, 68f, 0f);
+            Assert.AreEqual(68f, AimLook.HipYaw(turned * new Vector3(-0.1f, 1f, 0f), turned * new Vector3(0.1f, 0.9f, 0f), Vector3.forward), 1e-3f,
+                "+ = right, height ignored");
+        }
+
+        [Test]
+        public void Twist_UndoesTheHipTurn_WithinItsLimit()
+        {
+            Assert.AreEqual(-68f, AimLook.TwistFor(68f, 1f, 80f), 1e-4f);
+            Assert.AreEqual(34f, AimLook.TwistFor(-68f, 0.5f, 80f), 1e-4f);
+            Assert.AreEqual(-80f, AimLook.TwistFor(120f, 1f, 80f), 1e-4f);
+        }
+
+        [Test]
+        public void Lean_FollowsThePitch_WithinItsLimit()
+        {
+            var down30 = Quaternion.Euler(30f, 0f, 0f) * Vector3.forward;
+            Assert.AreEqual(10.5f, AimLook.LeanFor(down30, 0.35f, 20f), 1e-3f, "looking down leans forward");
+            Assert.AreEqual(-10.5f, AimLook.LeanFor(Quaternion.Euler(-30f, 0f, 0f) * Vector3.forward, 0.35f, 20f), 1e-3f, "looking up leans back");
+            Assert.AreEqual(20f, AimLook.LeanFor(Vector3.down, 0.35f, 20f), 1e-3f, "capped");
         }
 
         [TestCase("player")] [TestCase("vanguard")] [TestCase("vanguard_elite")] [TestCase("shooter")] [TestCase("flanker")] [TestCase("dragon")]
@@ -78,7 +198,7 @@ namespace Razef.Tests
             foreach (var p in new[] { "Speed", "Attack", "AttackIndex", "AttackSpeed", "Hit", "Dead" })
                 Assert.IsTrue(controller.parameters.Any(x => x.name == p), $"{id}: parameter {p}");
             Assert.IsTrue(controller.animationClips.All(c => c != null), $"{id}: every state has a clip");
-            Assert.AreEqual(anim.attackClipLengths.Length, controller.layers[0].stateMachine.states.Count(s => s.state.name.StartsWith("Attack")), $"{id}: one length per attack state");
+            Assert.AreEqual(anim.attackClipLengths.Length, controller.layers.Sum(l => l.stateMachine.states.Count(s => s.state.name.StartsWith("Attack"))), $"{id}: one length per attack state");
 
             var skins = anim.animator.GetComponentsInChildren<SkinnedMeshRenderer>();
             Assert.IsNotEmpty(skins, $"{id}: skinned meshes");

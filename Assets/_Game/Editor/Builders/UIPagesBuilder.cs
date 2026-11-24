@@ -105,6 +105,7 @@ namespace Razef.Editor
             ("WASD", null, "howto.key.move"),
             ("Mouse", null, "howto.key.aim"),
             (null, "howto.input.click", "howto.key.attack"),
+            (null, "howto.input.rightclick", "howto.key.aimzoom"),
             ("Space", null, "howto.key.dodge"),
             ("E", null, "howto.key.altar"),
             ("1\u20134", null, "howto.key.pick"),
@@ -134,7 +135,7 @@ namespace Razef.Editor
             }
 
             var split = Img(panel, "Split", t.white, UiTheme.WithAlpha(t.brass, 0.25f));
-            Place(split.gameObject, new Vector2(0.5f, 1f), new Vector2(0f, top - 4f), new Vector2(1f, 440f), Top);
+            Place(split.gameObject, new Vector2(0.5f, 1f), new Vector2(0f, top - 4f), new Vector2(1f, 490f), Top);
 
             SectionHeading(t, panel, "howto.flow", new Vector2(rightX, top), colW);
             for (int i = 0; i < FlowLines; i++)

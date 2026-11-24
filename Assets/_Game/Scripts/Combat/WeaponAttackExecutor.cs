@@ -18,6 +18,9 @@ namespace Razef.Combat
         public GameObject HitVfxPrefab;
         public Action<float> OnDamageDealt;
         public Vector3? SpawnPosition;
+        /// <summary>3D direction for projectiles (the player's crosshair shot); melee shapes keep using the flat
+        /// <see cref="Direction"/>. When set, projectiles keep its pitch.</summary>
+        public Vector3? ShotDirection;
     }
 
     /// <summary>Performs one attack of any weapon type (design doc §4).</summary>
@@ -66,17 +69,18 @@ namespace Razef.Combat
                 }
                 case AttackType.Projectile:
                 {
+                    Vector3 shot = r.ShotDirection ?? dir;
                     int count = Mathf.Max(1, s.ProjectileCount);
                     float spread = count > 1 ? s.SpreadAngle : 0f;
                     for (int i = 0; i < count; i++)
                     {
                         float angle = count > 1 ? -spread * 0.5f + spread * i / (count - 1) : 0f;
-                        Fire(r, Quaternion.Euler(0f, angle, 0f) * dir, 0f);
+                        Fire(r, Quaternion.Euler(0f, angle, 0f) * shot, 0f);
                     }
                     break;
                 }
                 case AttackType.MagicProjectile:
-                    Fire(r, dir, s.AoERadius);
+                    Fire(r, r.ShotDirection ?? dir, s.AoERadius);
                     break;
             }
         }
@@ -98,6 +102,7 @@ namespace Razef.Combat
                 Knockback = s.Knockback,
                 Instigator = r.Instigator,
                 OnDamageDealt = r.OnDamageDealt,
+                KeepPitch = r.ShotDirection.HasValue,
             });
         }
 

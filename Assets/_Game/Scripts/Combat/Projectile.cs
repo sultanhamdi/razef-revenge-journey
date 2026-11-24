@@ -16,6 +16,8 @@ namespace Razef.Combat
         public float Knockback;
         public GameObject Instigator;
         public Action<float> OnDamageDealt;
+        /// <summary>The player's shots fly along the crosshair in 3D; enemy bolts are levelled (false).</summary>
+        public bool KeepPitch;
     }
 
     /// <summary>Kinematic projectile: sphere-casts each frame against obstacles and the opposing team.</summary>
@@ -37,7 +39,7 @@ namespace Razef.Combat
         public void Launch(Vector3 position, Vector3 dir, ProjectileSpec projectileSpec)
         {
             spec = projectileSpec;
-            dir.y = 0f;
+            if (!spec.KeepPitch) dir.y = 0f;
             direction = dir.sqrMagnitude > 1e-6f ? dir.normalized : Vector3.forward;
             transform.SetPositionAndRotation(position, Quaternion.LookRotation(direction));
             targetMask = Layers.Mask(spec.Team == Team.Player ? Layers.Enemy : Layers.Player);
@@ -138,6 +140,9 @@ namespace Razef.Combat
             }
         }
 
+        /// <summary>Where homing steers: the chest for a 3D shot (so it doesn't dive at the feet), the root otherwise.</summary>
+        Vector3 Aim(Health target) => target.transform.position + (spec.KeepPitch ? Vector3.up * WeaponAttackExecutor.ProjectileHeight : Vector3.zero);
+
         void Steer(float dt)
         {
             Health best = null;
@@ -146,14 +151,14 @@ namespace Razef.Combat
             {
                 var health = c.GetComponentInParent<Health>();
                 if (health == null || health.IsDead || health.team == spec.Team) continue;
-                Vector3 to = health.transform.position - transform.position;
-                to.y = 0f;
+                Vector3 to = Aim(health) - transform.position;
+                if (!spec.KeepPitch) to.y = 0f;
                 if (Vector3.Angle(direction, to) > spec.HomingAngle * 0.5f) continue;
                 if (to.magnitude < bestDistance) { best = health; bestDistance = to.magnitude; }
             }
             if (best == null) return;
-            Vector3 target = best.transform.position - transform.position;
-            target.y = 0f;
+            Vector3 target = Aim(best) - transform.position;
+            if (!spec.KeepPitch) target.y = 0f;
             direction = Vector3.RotateTowards(direction, target.normalized, HomingTurnRate * dt, 0f).normalized;
         }
     }

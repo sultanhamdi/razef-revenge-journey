@@ -7,13 +7,15 @@ namespace Razef.Player
     [DefaultExecutionOrder(-100)]
     public class PlayerInputReader : MonoBehaviour
     {
-        InputAction move, look, attack, dodge, interact, toggleDebug, pause;
+        InputAction move, look, aimZoom, attack, dodge, interact, toggleDebug, pause;
 
         public Vector2 Move => move.ReadValue<Vector2>();
         /// <summary>Raw <c>Player/Look</c>: mouse delta in pixels, or the right stick in -1..1.</summary>
         public Vector2 Look => look.ReadValue<Vector2>();
         /// <summary>True when the last Look input came from a mouse/pointer (a per-frame delta, not a rate).</summary>
         public bool LookIsPointer => look.activeControl == null || look.activeControl.device is Pointer;
+        /// <summary><c>Player/AimZoom</c> (right click / left trigger) is held.</summary>
+        public bool AimZoomHeld => aimZoom.IsPressed();
 #if UNITY_WEBGL && !UNITY_EDITOR
         // The click that makes the browser lock the pointer must not also swing the weapon (LockClickGate).
         readonly Razef.UI.LockClickGate lockClick = new Razef.UI.LockClickGate();
@@ -32,6 +34,7 @@ namespace Razef.Player
             var actions = InputSystem.actions;
             move = actions.FindAction("Player/Move", true);
             look = actions.FindAction("Player/Look", true);
+            aimZoom = actions.FindAction("Player/AimZoom", true);
             attack = actions.FindAction("Player/Attack", true);
             dodge = actions.FindAction("Player/Dodge", true);
             interact = actions.FindAction("Player/Interact", true);

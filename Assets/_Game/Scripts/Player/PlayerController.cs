@@ -36,11 +36,18 @@ namespace Razef.Player
         /// <summary>Flat attack direction toward <see cref="AimPoint"/>, or the camera's flat forward when it is too
         /// close (<see cref="CameraMath.AttackDirection"/>).</summary>
         public Vector3 AimDirection => CameraMath.AttackDirection(transform.position, AimPoint, ViewYaw);
+        /// <summary>The camera's 3D forward (the crosshair ray), or the body's forward without a camera.</summary>
+        public Vector3 AimForward => View != null ? View.transform.forward : transform.forward;
         public Vector3 Forward => transform.forward;
         public bool IsDodging => dodgeTimeLeft > 0f;
         public float DodgeCooldownRemaining { get; private set; }
         public event System.Action Dodged;
         public Camera AimCamera { get; set; }
+
+        Vector2? debugMove;
+
+        /// <summary>Holds a WASD move input (scripted Play-mode checks; input can't be faked there). Null releases it.</summary>
+        public void DebugHoldMove(Vector2? move) => debugMove = move;
 
         void Awake()
         {
@@ -70,7 +77,7 @@ namespace Razef.Player
             }
             else
             {
-                Vector2 m = input != null ? input.Move : Vector2.zero;
+                Vector2 m = debugMove ?? (input != null ? input.Move : Vector2.zero);
                 Vector3 direction = CameraMath.CameraRelativeMove(m, ViewYaw);
                 Velocity = direction * MoveSpeed;
                 motion = Velocity * dt;

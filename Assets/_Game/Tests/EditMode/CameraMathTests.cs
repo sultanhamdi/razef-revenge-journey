@@ -49,6 +49,35 @@ namespace Razef.Tests
             AssertVec(new Vector3(0f, 2f, 1f), CameraMath.AimRayFrom(cameraRay, new Vector3(0f, 1.6f, 0f)).origin);
         }
 
+        /// <summary>Ranged shots fly from where they leave the weapon straight to what the crosshair points at, in 3D
+        /// (aiming up or down counts), not parallel to the body.</summary>
+        [Test] public void Shot_GoesFromSpawnToAimPoint() =>
+            AssertVec(new Vector3(0f, 0.6f, 0.8f), CameraMath.ShotDirection(new Vector3(0.3f, 1.4f, 0f), new Vector3(0.3f, 4.4f, 4f), Vector3.forward));
+
+        [Test] public void Shot_ConvergesOnTheCrosshairFromAnOffsetHand()
+        {
+            var d = CameraMath.ShotDirection(new Vector3(0.5f, 1.2f, 0f), new Vector3(0f, 1.2f, 10f), Vector3.forward);
+            Assert.Less(d.x, 0f, "turns in toward the crosshair point");
+        }
+
+        [Test] public void Shot_AimPointBehindTheHand_UsesCameraForward() =>
+            AssertVec(new Vector3(0f, -0.6f, 0.8f), CameraMath.ShotDirection(new Vector3(0f, 1.2f, 0.5f), new Vector3(0f, 0f, 0.2f), new Vector3(0f, -0.6f, 0.8f)));
+
+        [Test] public void Shot_AimPointTooClose_UsesCameraForward() =>
+            AssertVec(Vector3.forward, CameraMath.ShotDirection(new Vector3(0f, 1.2f, 0f), new Vector3(0.1f, 1.2f, 0.3f), Vector3.forward));
+
+        [Test] public void Shot_NaNAimPoint_UsesCameraForward() =>
+            AssertVec(Vector3.forward, CameraMath.ShotDirection(Vector3.zero, new Vector3(float.NaN, 0f, 5f), Vector3.forward));
+
+        /// <summary>Aim mode eases in and out at a constant rate over the blend time.</summary>
+        [Test] public void Blend_MovesTowardTargetAtAConstantRate()
+        {
+            Assert.AreEqual(0.5f, CameraMath.MoveBlend(0f, 1f, 0.06f, 0.12f), 1e-4f);
+            Assert.AreEqual(1f, CameraMath.MoveBlend(0.9f, 1f, 0.06f, 0.12f), 1e-4f, "never overshoots");
+            Assert.AreEqual(0.5f, CameraMath.MoveBlend(1f, 0f, 0.06f, 0.12f), 1e-4f, "and back out");
+            Assert.AreEqual(1f, CameraMath.MoveBlend(0f, 1f, 0.02f, 0f), 1e-4f, "zero time snaps");
+        }
+
         [Test] public void Pitch_IsClamped()
         {
             Assert.AreEqual(60f, CameraMath.ClampPitch(80f, -35f, 60f));
@@ -87,8 +116,14 @@ namespace Razef.Tests
             {
                 var follow = go.AddComponent<CameraFollow>();
                 Assert.AreEqual(4.5f, follow.armLength, "arm length");
-                Assert.AreEqual(0.6f, follow.shoulderOffset, "shoulder offset");
-                Assert.AreEqual(1.6f, follow.pivotHeight, "pivot height");
+                Assert.AreEqual(0.9f, follow.shoulderOffset, "shoulder offset (beside the head, clear of the bow hand)");
+                Assert.AreEqual(1.9f, follow.pivotHeight, "pivot height");
+                Assert.AreEqual(2.2f, follow.aimArmLength, "aim: closer to the shoulder");
+                Assert.AreEqual(1.0f, follow.aimShoulderOffset, "aim shoulder offset");
+                Assert.AreEqual(60f, follow.normalFieldOfView, "normal FOV");
+                Assert.AreEqual(45f, follow.aimFieldOfView, "aim FOV (zoom)");
+                Assert.AreEqual(0.12f, follow.aimBlendTime, "aim blend time");
+                Assert.AreEqual(0.7f, follow.aimSensitivityScale, "aim sensitivity");
                 Assert.AreEqual(15f, follow.startPitch, "start pitch");
                 Assert.AreEqual(-35f, follow.minPitch, "min pitch");
                 Assert.AreEqual(60f, follow.maxPitch, "max pitch");
