@@ -88,6 +88,51 @@ namespace Razef.Tests
             Assert.IsTrue(layout.ValidateDungeon(), "dead-ends must not create bypasses around locked rooms");
         }
 
+        [TestCase(101)]
+        [TestCase(202)]
+        [TestCase(303)]
+        [TestCase(404)]
+        [TestCase(505)]
+        public void Layout_PlacesTelegraphedTrapsAcrossEveryCorridor_AndVariesTrapTypes(int seed)
+        {
+            var layout = new BSPDungeonLayout();
+            Assert.IsTrue(layout.Generate(seed));
+
+            Assert.GreaterOrEqual(layout.TrapPlacements.Count, layout.CorridorPaths.Count);
+            Assert.IsTrue(layout.CorridorPaths.Skip(1).All(path => path.Any(cell =>
+                layout.TrapPlacements.Any(trap => trap.cell == cell))), "all corridors after the safe-room approach have a trap");
+            Assert.IsFalse(layout.CorridorPaths[0].Any(cell =>
+                layout.TrapPlacements.Any(trap => trap.cell == cell)), "the first corridor stays clear");
+            Assert.IsTrue(layout.TrapPlacements.All(trap =>
+                    layout.Grid[trap.cell.x, trap.cell.y] == TileType.Corridor
+                    || layout.Grid[trap.cell.x, trap.cell.y] == TileType.Floor),
+                "traps are placed in corridors or safe arena floor cells");
+            var bossRoom = layout.Rooms.Single(room => room.levelIndex == 6);
+            Assert.IsTrue(layout.TrapPlacements.Any(trap => bossRoom.Contains(trap.cell)),
+                "the large boss arena also receives PCG traps");
+            Assert.IsFalse(layout.TrapPlacements
+                    .Where(trap => bossRoom.Contains(trap.cell))
+                    .Any(trap => trap.cell == bossRoom.altarCell
+                        || trap.cell == bossRoom.playerSpawnCell
+                        || bossRoom.enemySpawnCells.Contains(trap.cell)
+                        || bossRoom.obstacles.Any(obstacle => obstacle.cell == trap.cell)),
+                "arena traps stay off the boss, player, enemy and obstacle anchors");
+            Assert.IsTrue(layout.TrapPlacements.All(trap =>
+                    Mathf.Abs(trap.forward.x) + Mathf.Abs(trap.forward.y) == 1),
+                "each trap has a valid corridor or arena orientation");
+            Assert.AreEqual(layout.TrapPlacements.Count, layout.TrapPlacements.Select(trap => trap.cell).Distinct().Count(),
+                "trap triggers do not overlap the same grid cell");
+            Assert.IsTrue(layout.TrapPlacements.Select(trap => trap.kind).Distinct().Count() >= 3,
+                "the generated dungeon uses several AurynSky trap variants");
+
+            var sameSeed = new BSPDungeonLayout();
+            Assert.IsTrue(sameSeed.Generate(seed));
+            CollectionAssert.AreEqual(
+                layout.TrapPlacements.Select(trap => (trap.cell, trap.kind)).ToArray(),
+                sameSeed.TrapPlacements.Select(trap => (trap.cell, trap.kind)).ToArray(),
+                "trap positions and types are deterministic for the same seed");
+        }
+
         [Test]
         public void Generator_Builds3DDungeon_WithUnifiedNavMeshAndDoors()
         {
@@ -101,6 +146,27 @@ namespace Razef.Tests
 
             Assert.IsTrue(gen.GenerateDungeon(config.dungeonTheme, 12345));
             Assert.AreEqual(7, gen.RoomRoots.Count);
+
+            var traps = gen.GetComponentsInChildren<DungeonTrap>(true);
+            Assert.AreEqual(gen.Layout.TrapPlacements.Count, traps.Length, "every generated corridor trap placement has a runtime trigger");
+            Assert.GreaterOrEqual(traps.Select(trap => trap.Kind).Distinct().Count(), 3, "all trap types are represented");
+            foreach (var trap in traps)
+            {
+                var trigger = trap.GetComponent<BoxCollider>();
+                Assert.IsTrue(trigger.isTrigger, "trap trigger does not block movement");
+                Assert.IsTrue(trap.GetComponent<Rigidbody>().isKinematic, "trap trigger has no physical push");
+                Assert.IsFalse(trap.transform.Find("ActiveVisual").gameObject.activeSelf, "trap art is hidden until triggered");
+                Assert.IsNull(trap.transform.Find("WarningPlate"), "no visible floor marker gives away a trap");
+                Assert.IsTrue(trap.transform.Find("TrapWarning").GetComponent<Light>().intensity == 0f,
+                    "the warning light remains off before a player enters");
+                Assert.IsTrue(trap.transform.Find("ActiveVisual").GetComponentsInChildren<Renderer>(true)
+                    .All(renderer => renderer.sharedMaterials.Length > 0
+                        && renderer.sharedMaterials.All(material => material != null)),
+                    "trap visuals use their authored AurynSky materials");
+                Assert.IsTrue(trap.GetComponentsInChildren<Collider>(true)
+                    .Where(collider => collider != trigger)
+                    .All(collider => !collider.enabled), "trap art colliders are disabled");
+            }
 
             // Verify every room's anchors and NavMesh connectivity from Safe Room to Boss Room.
             var startPos = gen.RoomRoots[0].playerSpawn.position;

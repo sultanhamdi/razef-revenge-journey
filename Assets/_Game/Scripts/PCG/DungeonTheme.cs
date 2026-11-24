@@ -25,6 +25,16 @@ namespace Razef.PCG
         public GameObject altarPrefab;
         public GameObject deadEndDecorPrefab;
         public GameObject trapVfxPrefab;
+        public GameObject[] corridorWallDecorPrefabs = new GameObject[0];
+        public GameObject[] corridorFloorDecorPrefabs = new GameObject[0];
+        public GameObject[] roomEdgeDecorPrefabs = new GameObject[0];
+
+        [Header("Procedural Traps")]
+        public GameObject spikeTrapPrefab;
+        public GameObject swingTrapPrefab;
+        public GameObject spearTrapPrefab;
+        public GameObject bladeTrapPrefab;
+        public GameObject floorTrapDoorPrefab;
     }
 }
 

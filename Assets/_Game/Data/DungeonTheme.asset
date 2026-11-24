@@ -28,3 +28,29 @@ MonoBehaviour:
   altarPrefab: {fileID: 5456616102472573144, guid: 17b7facd553860c47ab6eb38f7fbc256, type: 3}
   deadEndDecorPrefab: {fileID: 113274, guid: aa299f61244143f084a68a37435cb7c4, type: 3}
   trapVfxPrefab: {fileID: 501738789568434331, guid: 9f0ba92196e1d3b4fb8e3a9339f1c155, type: 3}
+  corridorWallDecorPrefabs:
+  - {fileID: 1246408915105148, guid: dd94f08ffd3dcfc4da7631490bc5c18b, type: 3}
+  - {fileID: 1051709096017702, guid: 64825d6cefec54e4cb33751b82e00e74, type: 3}
+  - {fileID: 1674489338907686, guid: ff9a53b324f9aa54a88bbffc8aa95b27, type: 3}
+  corridorFloorDecorPrefabs:
+  - {fileID: 1074854292403814, guid: c768072ffa1531945b297d97ec55f771, type: 3}
+  - {fileID: 1674489338907686, guid: ff9a53b324f9aa54a88bbffc8aa95b27, type: 3}
+  - {fileID: 113274, guid: aa299f61244143f084a68a37435cb7c4, type: 3}
+  - {fileID: 118522, guid: aebf24aa57894961bfe5b60492dd5bdd, type: 3}
+  - {fileID: 2873585021969181011, guid: a8a88672087b8864f9276c4537b48bf9, type: 3}
+  spikeTrapPrefab: {fileID: 1498791207746926, guid: b58fdf950bf832348af4bfaa2fd9f743, type: 3}
+  roomEdgeDecorPrefabs:
+  - {fileID: 171690, guid: b1dddcd355c246b6b4f0139d24727cc3, type: 3}
+  - {fileID: 130168, guid: 1c622154ca804fc7884d0df9b51f903d, type: 3}
+  - {fileID: 138372, guid: 1efd93450a4746d1bf94bff601cf447c, type: 3}
+  - {fileID: 168138, guid: 7ffc0d413ee44a1da7ef41392c80053d, type: 3}
+  - {fileID: 102532, guid: 15fd5903be7b4cd68505a9c33fb0cd77, type: 3}
+  - {fileID: 143216, guid: 8ae5714440a54f42a374a1787987d54f, type: 3}
+  - {fileID: 1204553987453834288, guid: 67d9622741536044c82bf887ef238ab0, type: 3}
+  - {fileID: 6987097985535257434, guid: de679419d4d4947458c372b5b9cdeff6, type: 3}
+  - {fileID: 2873585021969181011, guid: a8a88672087b8864f9276c4537b48bf9, type: 3}
+  - {fileID: 113274, guid: aa299f61244143f084a68a37435cb7c4, type: 3}
+  swingTrapPrefab: {fileID: 1661269787379778, guid: ea052a89f68cccb4bb2bac3cdd6ac57c, type: 3}
+  spearTrapPrefab: {fileID: 1484773449001454, guid: 52885593799113a428a7ed330ad57782, type: 3}
+  bladeTrapPrefab: {fileID: 1863951177994420, guid: 56ba4d3d8b4cefa43b3711410ea1ecd0, type: 3}
+  floorTrapDoorPrefab: {fileID: 1637446126582564, guid: a1644dd8880d0594d970514153034e86, type: 3}

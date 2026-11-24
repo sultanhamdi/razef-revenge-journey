@@ -138,6 +138,38 @@ namespace Razef.Editor
             theme.altarPrefab = altarPrefab;
             theme.deadEndDecorPrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Multistory Dungeons 2/Prefabs/Props/Candlestick_Floor_01_Lit.prefab");
             theme.trapVfxPrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Game/Prefabs/VFX/FX_FirePool.prefab");
+            theme.corridorWallDecorPrefabs = new[]
+            {
+                AssetDatabase.LoadAssetAtPath<GameObject>("Assets/AurynSky/Dungeon Pack/Prefabs/Blue/BannerHangingBlue.prefab"),
+                AssetDatabase.LoadAssetAtPath<GameObject>("Assets/AurynSky/Dungeon Pack/Prefabs/General/ChainD.prefab"),
+                AssetDatabase.LoadAssetAtPath<GameObject>("Assets/AurynSky/Dungeon Pack/Prefabs/General/SkullOpenD.prefab"),
+            };
+            theme.corridorFloorDecorPrefabs = new[]
+            {
+                AssetDatabase.LoadAssetAtPath<GameObject>("Assets/AurynSky/Dungeon Pack/Prefabs/General/BarrelD.prefab"),
+                AssetDatabase.LoadAssetAtPath<GameObject>("Assets/AurynSky/Dungeon Pack/Prefabs/General/SkullOpenD.prefab"),
+                AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Multistory Dungeons 2/Prefabs/Props/Candlestick_Floor_01_Lit.prefab"),
+                AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Multistory Dungeons 2/Prefabs/Props/Candlestick_Floor_02_Lit.prefab"),
+                AssetDatabase.LoadAssetAtPath<GameObject>("Assets/ithappy/Inferno_World_Free/Prefabs/Rocks/StoneSmall_005.prefab"),
+            };
+            theme.roomEdgeDecorPrefabs = new[]
+            {
+                AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Multistory Dungeons 2/Prefabs/Props/Furniture/Shelf_Preset_01.prefab"),
+                AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Multistory Dungeons 2/Prefabs/Props/Furniture/Table_Preset_01.prefab"),
+                AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Multistory Dungeons 2/Prefabs/Props/Furniture/Chair_01.prefab"),
+                AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Multistory Dungeons 2/Prefabs/Props/Furniture/Cupboard_Preset_01.prefab"),
+                AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Multistory Dungeons 2/Prefabs/Props/Barrels_Preset_01.prefab"),
+                AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Multistory Dungeons 2/Prefabs/Props/Treasure_Chest_01.prefab"),
+                AssetDatabase.LoadAssetAtPath<GameObject>("Assets/ithappy/Inferno_World_Free/Prefabs/Props/Vase_001.prefab"),
+                AssetDatabase.LoadAssetAtPath<GameObject>("Assets/ithappy/Inferno_World_Free/Prefabs/Rocks/StoneSmall_002.prefab"),
+                AssetDatabase.LoadAssetAtPath<GameObject>("Assets/ithappy/Inferno_World_Free/Prefabs/Rocks/StoneSmall_005.prefab"),
+                AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Multistory Dungeons 2/Prefabs/Props/Candlestick_Floor_01_Lit.prefab"),
+            };
+            theme.spikeTrapPrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/AurynSky/Dungeon Pack/Prefabs/Traps/SpikeTrapD.prefab");
+            theme.swingTrapPrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/AurynSky/Dungeon Pack/Prefabs/Traps/SwingTrapD.prefab");
+            theme.spearTrapPrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/AurynSky/Dungeon Pack/Prefabs/Traps/SpearD.prefab");
+            theme.bladeTrapPrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/AurynSky/Dungeon Pack/Prefabs/Traps/Blade01D.prefab");
+            theme.floorTrapDoorPrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/AurynSky/Dungeon Pack/Prefabs/Traps/TrapDoor.prefab");
             EditorUtility.SetDirty(theme);
 
             var config = AssetDatabase.LoadAssetAtPath<GameConfig>(configPath);

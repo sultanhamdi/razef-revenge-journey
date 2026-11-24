@@ -38,6 +38,8 @@ namespace Razef.PCG
         public List<BSPNode> LeafNodes { get; } = new List<BSPNode>();
         public List<DungeonRoom> Rooms { get; } = new List<DungeonRoom>();
         public List<Vector2Int> DeadEndTips { get; } = new List<Vector2Int>();
+        public List<DungeonTrapPlacement> TrapPlacements { get; } = new List<DungeonTrapPlacement>();
+        public IReadOnlyList<List<Vector2Int>> CorridorPaths => mainCorridorPaths;
         public Vector2Int StartPosition { get; private set; }
         public Vector2Int GoalPosition { get; private set; }
 
@@ -85,6 +87,7 @@ namespace Razef.PCG
             CreateCorridorDeadEnds();
             PlaceStartAndGoal();
             PopulateRoomsAndObstacles();
+            PopulateCorridorTraps(attemptSeed);
 
             return ValidateDungeon();
         }
@@ -345,6 +348,112 @@ namespace Razef.PCG
                         TryCarveDeadEndBranch(origin, -dir);
                 }
             }
+        }
+
+        void PopulateCorridorTraps(int attemptSeed)
+        {
+            TrapPlacements.Clear();
+            var trapRng = new System.Random(unchecked(attemptSeed ^ 0x5F3759DF));
+            int kindOffset = trapRng.Next(System.Enum.GetValues(typeof(DungeonTrapKind)).Length);
+
+            // Keep the first approach from the safe room clear; the next corridor starts the hazards.
+            for (int pathIndex = 1; pathIndex < mainCorridorPaths.Count; pathIndex++)
+            {
+                var path = mainCorridorPaths[pathIndex];
+                if (path.Count == 0) continue;
+
+                int interval = trapRng.Next(4, 7);
+                int firstIndex = path.Count > 4
+                    ? trapRng.Next(1, Mathf.Min(4, path.Count))
+                    : 0;
+                bool placedOnPath = false;
+
+                for (int i = firstIndex; i < path.Count; i += interval)
+                {
+                    AddTrap(path[i], DirectionAlong(path, i), kindOffset);
+                    placedOnPath = true;
+                }
+
+                if (!placedOnPath)
+                {
+                    int index = path.Count / 2;
+                    AddTrap(path[index], DirectionAlong(path, index), kindOffset);
+                }
+            }
+
+            PopulateArenaTraps(trapRng, kindOffset);
+        }
+
+        void PopulateArenaTraps(System.Random trapRng, int kindOffset)
+        {
+            var arena = Rooms.FirstOrDefault(room => room.levelIndex == 6);
+            if (arena == null) return;
+
+            var candidates = new List<Vector2Int>();
+            for (int x = arena.x + 1; x < arena.x + arena.width - 1; x++)
+            {
+                for (int y = arena.y + 1; y < arena.y + arena.height - 1; y++)
+                {
+                    var cell = new Vector2Int(x, y);
+                    if (Grid[x, y] != TileType.Floor || cell == arena.altarCell || cell == arena.playerSpawnCell)
+                        continue;
+                    if (arena.obstacles.Any(obstacle => obstacle.cell == cell))
+                        continue;
+                    if (arena.enemySpawnCells.Any(spawn => spawn == cell))
+                        continue;
+                    if (arena.doorways.Any(doorway => doorway.cell == cell))
+                        continue;
+                    candidates.Add(cell);
+                }
+            }
+
+            for (int i = candidates.Count - 1; i > 0; i--)
+            {
+                int swapIndex = trapRng.Next(i + 1);
+                (candidates[i], candidates[swapIndex]) = (candidates[swapIndex], candidates[i]);
+            }
+
+            int targetCount = Mathf.Min(4, candidates.Count);
+            foreach (var cell in candidates)
+            {
+                if (TrapPlacements.Any(trap => Mathf.Abs(trap.cell.x - cell.x) <= 1 && Mathf.Abs(trap.cell.y - cell.y) <= 1))
+                    continue;
+
+                var forward = trapRng.Next(4) switch
+                {
+                    0 => Vector2Int.up,
+                    1 => Vector2Int.right,
+                    2 => Vector2Int.down,
+                    _ => Vector2Int.left
+                };
+                AddTrap(cell, forward, kindOffset);
+                if (TrapPlacements.Count(trap => IsInsideArena(trap.cell, arena)) >= targetCount)
+                    break;
+            }
+        }
+
+        static bool IsInsideArena(Vector2Int cell, DungeonRoom room) =>
+            cell.x > room.x && cell.x < room.x + room.width - 1
+            && cell.y > room.y && cell.y < room.y + room.height - 1;
+
+        static Vector2Int DirectionAlong(List<Vector2Int> path, int index)
+        {
+            if (index + 1 < path.Count)
+                return path[index + 1] - path[index];
+            if (index > 0)
+                return path[index] - path[index - 1];
+            return Vector2Int.up;
+        }
+
+        void AddTrap(Vector2Int cell, Vector2Int forward, int kindOffset)
+        {
+            if (TrapPlacements.Any(trap => trap.cell == cell)) return;
+            TrapPlacements.Add(new DungeonTrapPlacement
+            {
+                cell = cell,
+                forward = forward,
+                kind = (DungeonTrapKind)((TrapPlacements.Count + kindOffset) % System.Enum.GetValues(typeof(DungeonTrapKind)).Length)
+            });
         }
 
         bool TryCarveDeadEndBranch(Vector2Int origin, Vector2Int dir)
