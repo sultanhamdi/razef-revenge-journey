@@ -15,6 +15,9 @@ namespace Razef.Combat
         public GameObject Instigator;
         public float Knockback;
         public bool IsBackstab;
+        /// <summary>From an area the target stands in (fire pool, trap): SourcePosition is the area's centre, not where
+        /// the hit came from. The player's hit feedback only flashes for it (no direction, no shake).</summary>
+        public bool FromArea;
     }
 
     public interface IKnockbackReceiver

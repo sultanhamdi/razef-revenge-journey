@@ -92,16 +92,17 @@ namespace Razef.Characters
                 animator.SetFloat(MoveXId, blend.x, 0.08f, Time.deltaTime);
                 animator.SetFloat(MoveZId, blend.y, 0.08f, Time.deltaTime);
                 animator.SetFloat(MoveRateId, MoveRate(v.magnitude, runSpeed), 0.08f, Time.deltaTime);
-                animator.SetBool(GroundedId, !ShowAirborne(player.IsGrounded, player.VerticalSpeed, player.AirTime));
+                animator.SetBool(GroundedId, !ShowAirborne(player.IsGrounded, player.VerticalSpeed, player.AirTime, player.InDodgeHop));
                 animator.SetFloat(VerticalSpeedId, Mathf.Clamp(player.VerticalSpeed / VerticalSpeedScale, -1f, 1f));
                 animator.SetBool(DodgingId, player.IsDodging);
             }
         }
 
         /// <summary>Whether the jump pose shows: off the ground and either rising or in the air longer than
-        /// <see cref="AirborneDelay"/>.</summary>
-        public static bool ShowAirborne(bool grounded, float verticalSpeed, float airTime) =>
-            !grounded && (verticalSpeed > 0.1f || airTime > AirborneDelay);
+        /// <see cref="AirborneDelay"/>; never for the ground dodge's small hop (<paramref name="dodgeHop"/>), which would
+        /// otherwise blip Dodge → Airborne → Land when it lands a frame after the dash ends.</summary>
+        public static bool ShowAirborne(bool grounded, float verticalSpeed, float airTime, bool dodgeHop) =>
+            !grounded && !dodgeHop && (verticalSpeed > 0.1f || airTime > AirborneDelay);
 
         /// <summary>The player's blend point from its local velocity: the move direction, shortened toward idle below
         /// <see cref="FullBlendSpeed"/>.</summary>

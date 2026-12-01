@@ -41,7 +41,7 @@ namespace Razef.Player
         float knockbackTimeLeft;
         float verticalSpeed;
         float sinceGrounded, sinceJumpPressed = float.PositiveInfinity;
-        bool jumpedSinceGrounded, airDashUsed, airDashing;
+        bool jumpedSinceGrounded, airDashUsed, airDashing, dodgeHop;
         int airJumpsUsed;
         Vector3 safePosition;
         bool debugJump;
@@ -68,6 +68,9 @@ namespace Razef.Player
         public float AirTime => IsGrounded ? 0f : sinceGrounded;
         /// <summary>Upward speed (m/s), negative when falling.</summary>
         public float VerticalSpeed => verticalSpeed;
+        /// <summary>In the air only because of the ground dodge's small hop (not a jump or a fall): no jump pose, no landing step.</summary>
+        public bool InDodgeHop => dodgeHop && !IsGrounded && AirTime <= DodgeDuration + DodgeHopGrace;
+        const float DodgeHopGrace = 0.05f;
         public Camera AimCamera { get; set; }
 
         Vector2? debugMove;
@@ -153,7 +156,7 @@ namespace Razef.Player
             else if (IsGrounded && verticalSpeed <= 0f)
             {
                 verticalSpeed = -GroundStick;
-                motion.y = verticalSpeed * dt;
+                motion.y = JumpMath.GroundStickStep(GroundStick, dt);
             }
             else
             {
@@ -165,7 +168,13 @@ namespace Razef.Player
             bool wasGrounded = IsGrounded;
             IsGrounded = (flags & CollisionFlags.Below) != 0;
             if ((flags & CollisionFlags.Above) != 0 && verticalSpeed > 0f) verticalSpeed = 0f; // head hit a ceiling
-            if (IsGrounded && !wasGrounded && sinceGrounded >= CoyoteTime) Landed?.Invoke(); // not for a one-frame step off a floor seam
+            if (IsGrounded && !wasGrounded)
+            {
+                // Not for a one-frame step off a floor seam, nor for the ground dodge's hop (the dash already has its sound).
+                bool hop = dodgeHop && sinceGrounded <= DodgeDuration + DodgeHopGrace;
+                if (sinceGrounded >= CoyoteTime && !hop) Landed?.Invoke();
+                dodgeHop = false;
+            }
             if (IsGrounded && !IsDodging) safePosition = transform.position;
             else if (transform.position.y < safePosition.y - FallOutDepth)
             {
@@ -183,6 +192,22 @@ namespace Razef.Player
             knockbackVelocity = direction.normalized * (force * KnockbackDistancePerForce / KnockbackDuration);
             knockbackTimeLeft = KnockbackDuration;
         }
+
+        /// <summary>Puts the player on the floor under it at once (dying or winning mid-jump: the end screen stops scaled
+        /// time, which would leave the body hanging in the air while the death animation plays).</summary>
+        public void SnapToGround()
+        {
+            var from = transform.position + Vector3.up * 0.5f;
+            if (!Physics.Raycast(from, Vector3.down, out var hit, 60f, GroundMask, QueryTriggerInteraction.Ignore)) return;
+            controller.enabled = false;
+            transform.position = new Vector3(transform.position.x, hit.point.y + controller.skinWidth, transform.position.z); // standing height
+            controller.enabled = true;
+            verticalSpeed = 0f;
+            IsGrounded = true;
+            dodgeHop = false;
+        }
+
+        static int GroundMask => ~Layers.Mask(Layers.Player, Layers.Enemy, Layers.Projectile);
 
         /// <summary>Starts a dodge in <paramref name="direction"/>; public for scripted checks.</summary>
         public void DebugDodge(Vector3 direction) => StartDodge(direction);
@@ -210,6 +235,7 @@ namespace Razef.Player
             dodgeTimeLeft = DodgeDuration;
             DodgeCooldownRemaining = DodgeCooldown;
             airDashing = !IsGrounded;
+            dodgeHop = !airDashing;
             if (airDashing)
             {
                 airDashUsed = true;

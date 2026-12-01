@@ -61,6 +61,39 @@ namespace Razef.Tests
             Assert.AreEqual(0, HitFeedbackMath.SlotFor(355f, angles, life), "wraps round 360");
         }
 
+        /// <summary>Review minor: a fire pool or trap the player stands in hits from its own centre; pointing a diamond at
+        /// it (and shaking every tick) is noise. Area damage only flashes.</summary>
+        [Test]
+        public void AreaDamage_OnlyFlashes()
+        {
+            Assert.IsTrue(HitFeedbackMath.PointsAndShakes(new Razef.Combat.DamageInfo { Amount = 5f }));
+            Assert.IsFalse(HitFeedbackMath.PointsAndShakes(new Razef.Combat.DamageInfo { Amount = 5f, FromArea = true }));
+        }
+
+        /// <summary>Review minor: after the fall-out net puts the player back, the camera cuts to them instead of swooping,
+        /// and keeps its angles.</summary>
+        [Test]
+        public void CameraPivotSnap_KeepsTheAngles()
+        {
+            var target = new GameObject("SnapTarget");
+            var cam = new GameObject("SnapCamera");
+            try
+            {
+                var follow = cam.AddComponent<Razef.Core.CameraFollow>();
+                follow.target = target.transform;
+                follow.SetAngles(40f, 20f);
+                follow.SnapPivot();
+                var before = cam.transform.position - target.transform.position;
+                target.transform.position = new Vector3(30f, -9f, 12f);
+                follow.SnapPivot();
+                var after = cam.transform.position - target.transform.position;
+                Assert.Less((before - after).magnitude, 1e-3f, "same place relative to the player");
+                Assert.AreEqual(40f, follow.Yaw, 1e-3f);
+                Assert.AreEqual(20f, follow.Pitch, 1e-3f);
+            }
+            finally { Object.DestroyImmediate(cam); Object.DestroyImmediate(target); }
+        }
+
         [Test]
         public void GameUI_HasHitFeedback()
         {

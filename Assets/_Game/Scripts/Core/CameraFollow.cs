@@ -97,6 +97,16 @@ namespace Razef.Core
             Place(0f, true);
         }
 
+        /// <summary>Cuts the camera to the player at once, keeping its angles (after the fall-out net puts the player back,
+        /// instead of swooping up after it).</summary>
+        public void SnapPivot()
+        {
+            if (target == null) return;
+            pivot = PivotGoal();
+            pivotVelocity = Vector3.zero;
+            Place(0f, true);
+        }
+
         /// <summary>Holds aim mode as if right click were held (scripted Play-mode checks; input can't be faked there).</summary>
         public void DebugHoldAim(bool hold) => debugAim = hold;
 

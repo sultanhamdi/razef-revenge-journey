@@ -36,6 +36,11 @@ namespace Razef.Tests
         public void Step_ClampsTheOffset() =>
             Assert.LessOrEqual(Mathf.Abs(Step(0f, false, 200f, true).Offset), TurnInPlace.MaxOffset + 1e-3f);
 
+        /// <summary>Review minor: a fast mouse flick while running must not leave the model up to 180° off.</summary>
+        [Test]
+        public void Step_MovingAlsoClamps() =>
+            Assert.LessOrEqual(Mathf.Abs(Step(0f, false, 200f, false).Offset), TurnInPlace.MaxOffset + 1e-3f);
+
         [Test]
         public void Step_MovingReturnsToZero()
         {

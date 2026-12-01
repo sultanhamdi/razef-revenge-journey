@@ -21,6 +21,10 @@ namespace Razef.UI
             return Mathf.Repeat(world - cameraYaw, 360f);
         }
 
+        /// <summary>Whether a hit gets a direction diamond and a camera shake: not for area damage (fire pool, trap), whose
+        /// source is the area's centre; those only flash.</summary>
+        public static bool PointsAndShakes(Razef.Combat.DamageInfo info) => !info.FromArea;
+
         /// <summary>0..1: a fifth of max HP in one hit is the strongest feedback.</summary>
         public static float Intensity(float dealt, float maxHp) => maxHp > 0f ? Mathf.Clamp01(dealt / (maxHp * 0.2f)) : 0f;
 

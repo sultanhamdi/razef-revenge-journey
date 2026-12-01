@@ -145,10 +145,11 @@ namespace Razef.Tests
         [Test]
         public void ShowAirborne_IgnoresAOneFrameStep()
         {
-            Assert.IsFalse(CharacterAnimator.ShowAirborne(false, -2f, 0.02f), "one frame off a step");
-            Assert.IsTrue(CharacterAnimator.ShowAirborne(false, 6f, 0.02f), "just jumped");
-            Assert.IsTrue(CharacterAnimator.ShowAirborne(false, -5f, 0.15f), "falling");
-            Assert.IsFalse(CharacterAnimator.ShowAirborne(true, 0f, 0f), "on the ground");
+            Assert.IsFalse(CharacterAnimator.ShowAirborne(false, -2f, 0.02f, false), "one frame off a step");
+            Assert.IsTrue(CharacterAnimator.ShowAirborne(false, 6f, 0.02f, false), "just jumped");
+            Assert.IsTrue(CharacterAnimator.ShowAirborne(false, -5f, 0.15f, false), "falling");
+            Assert.IsFalse(CharacterAnimator.ShowAirborne(true, 0f, 0f, false), "on the ground");
+            Assert.IsFalse(CharacterAnimator.ShowAirborne(false, -1.5f, 0.18f, true), "the ground dodge's small hop is not a jump (no Dodge→Airborne→Land blip)");
         }
 
         /// <summary>The player keeps running while it swings, shoots or flinches: Attack and Hit play on an upper-body layer

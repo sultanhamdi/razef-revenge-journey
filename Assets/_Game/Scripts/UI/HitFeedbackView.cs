@@ -53,6 +53,7 @@ namespace Razef.UI
             if (dealt <= 0f || game == null) return;
             float intensity = HitFeedbackMath.Intensity(dealt, health.Max);
             flash = Mathf.Max(flash, intensity * FlashMaxAlpha);
+            if (!HitFeedbackMath.PointsAndShakes(info)) return;
             float yaw = game.cameraFollow != null ? game.cameraFollow.Yaw : game.Player.transform.eulerAngles.y;
             float? angle = HitFeedbackMath.ScreenAngle(game.Player.transform.position, info.SourcePosition, yaw);
             if (angle.HasValue)
@@ -62,6 +63,9 @@ namespace Razef.UI
                 life[slot] = IndicatorLife;
                 sources[slot] = info.SourcePosition;
                 hasSource[slot] = true;
+                var c = indicatorGraphics[slot].color; // full at once, even if this view's Update already ran this frame
+                c.a = 1f;
+                indicatorGraphics[slot].color = c;
                 Place(indicators[slot], angle.Value);
             }
             if (game.cameraFollow != null) game.cameraFollow.Shake(Mathf.Lerp(ShakeMin, ShakeMax, intensity), ShakeDuration);

@@ -29,6 +29,13 @@ namespace Razef.Player
         public static bool ShouldDodge(bool pressed, bool grounded, float cooldownLeft, bool airDashUsed) =>
             pressed && cooldownLeft <= 0f && (grounded || !airDashUsed);
 
+        /// <summary>Smallest downward step that still reaches CharacterController.Move (its minMoveDistance is 0.001 m).</summary>
+        public const float MinStickStep = 0.01f;
+
+        /// <summary>Per-frame downward step that keeps a grounded player on the floor: never so small that Move skips it
+        /// at very high frame rates (the ground would flicker).</summary>
+        public static float GroundStickStep(float stickSpeed, float dt) => -Mathf.Max(stickSpeed * dt, MinStickStep);
+
         /// <summary>Upward speed of the dodge's small hop, so it lands as the dash ends.</summary>
         public static float DodgeHopSpeed(float gravity, float duration) => gravity * duration * 0.5f;
     }

@@ -51,6 +51,12 @@ namespace Razef.Audio
         void OnAttack(AttackType _, float __) { if (Lib != null) GameAudio.Play(Lib.AttackFor(game.Build.Weapon)); }
         void OnDamageDealt(float _) { if (Lib != null) GameAudio.Play(Lib.enemyHit); }
         void OnPlayerDamaged(DamageInfo _, float dealt) { if (Lib != null && dealt > 0f) GameAudio.Play(Lib.playerHurt); }
+        /// <summary>Footsteps play while moving on the ground, using the animation's "really in the air" filter
+        /// (<see cref="Razef.Characters.CharacterAnimator.ShowAirborne"/>), so a one-frame step off a floor seam doesn't
+        /// reset the stride.</summary>
+        public static bool Walking(bool dodging, bool grounded, float verticalSpeed, float airTime, float speed) =>
+            !dodging && speed > 0.1f && !Razef.Characters.CharacterAnimator.ShowAirborne(grounded, verticalSpeed, airTime, false);
+
         void OnDodged() { if (Lib != null) GameAudio.Play(Lib.dash); }
         void OnLanded() { if (Lib != null) GameAudio.Play(Lib.footstep); }
 
@@ -98,7 +104,8 @@ namespace Razef.Audio
                 doorWasOpen = door.IsOpen;
             }
 
-            bool walking = controller != null && Time.timeScale > 0f && !controller.IsDodging && controller.IsGrounded && controller.Velocity.sqrMagnitude > 0.01f;
+            bool walking = controller != null && Time.timeScale > 0f &&
+                Walking(controller.IsDodging, controller.IsGrounded, controller.VerticalSpeed, controller.AirTime, controller.Velocity.magnitude);
             if (!walking) steps.Stop();
             else if (steps.Advance(controller.Velocity.magnitude * Time.deltaTime)) GameAudio.Play(Lib.footstep);
         }

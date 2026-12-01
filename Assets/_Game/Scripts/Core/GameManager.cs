@@ -56,6 +56,7 @@ namespace Razef.Core
             Build = new PlayerBuild(config.fists);
             Player.Initialize(Build);
             Player.Health.Died += OnPlayerDied;
+            Player.Controller.FellOut += OnPlayerFellOut;
             if (cameraFollow != null)
             {
                 cameraFollow.target = Player.transform;
@@ -90,10 +91,19 @@ namespace Razef.Core
             if (Flow.ClearPending) Flow.CommitPendingClear(Player.Health.IsDead);
         }
 
+        void OnPlayerFellOut()
+        {
+            if (cameraFollow != null) cameraFollow.SnapPivot();
+        }
+
         void OnDestroy()
         {
             if (Flow != null) Flow.PhaseChanged -= OnPhaseChanged;
-            if (Player != null) Player.Health.Died -= OnPlayerDied;
+            if (Player != null)
+            {
+                Player.Health.Died -= OnPlayerDied;
+                Player.Controller.FellOut -= OnPlayerFellOut;
+            }
             UnbindLevel();
         }
 
@@ -116,6 +126,7 @@ namespace Razef.Core
                     break;
                 case RunPhase.Victory:
                 case RunPhase.GameOver:
+                    Player.Controller.SnapToGround(); // the end screen stops time: don't leave the body mid-jump
                     RunEnded?.Invoke(BuildSummary());
                     break;
             }

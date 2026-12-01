@@ -46,6 +46,15 @@ namespace Razef.Tests
             Assert.IsFalse(JumpMath.ShouldDodge(false, true, 0f, false), "not pressed");
         }
 
+        /// <summary>Review minor: at very high frame rates 2 m/s × dt drops under CharacterController.minMoveDistance
+        /// (0.001 m), Move is skipped and the ground flickers. The stick step never goes below 0.01 m.</summary>
+        [Test]
+        public void GroundStick_NeverBelowTheMinimumMove()
+        {
+            Assert.AreEqual(-0.04f, JumpMath.GroundStickStep(2f, 0.02f), 1e-5f);
+            Assert.AreEqual(-0.01f, JumpMath.GroundStickStep(2f, 0.0004f), 1e-5f, "2500 fps");
+        }
+
         [Test]
         public void DodgeHop_LandsWhenTheDashEnds()
         {

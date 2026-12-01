@@ -48,9 +48,8 @@ namespace Razef.Characters
         /// never lags more than <see cref="MaxOffset"/>. Not idle: back to the root at <see cref="ReturnSpeed"/>.</summary>
         public static TurnState Step(TurnState s, float rootYawDelta, bool idle, float dt)
         {
-            float offset = s.Offset - rootYawDelta;
+            float offset = Mathf.Clamp(s.Offset - rootYawDelta, -MaxOffset, MaxOffset);
             if (!idle) return new TurnState { Offset = Mathf.MoveTowards(offset, 0f, ReturnSpeed * dt), Turning = false };
-            offset = Mathf.Clamp(offset, -MaxOffset, MaxOffset);
             bool turning = s.Turning || Mathf.Abs(offset) > StartAngle;
             if (turning)
             {
@@ -73,9 +72,10 @@ namespace Razef.Characters
         void Update()
         {
             if (player == null || Time.deltaTime <= 0f) return;
+            if (health != null && health.IsDead) return; // freeze where it is: the death animation plays from this pose
             float yaw = root.eulerAngles.y;
             bool teleported = (root.position - lastRootPosition).sqrMagnitude > TeleportDistance * TeleportDistance;
-            if (!started || teleported || (health != null && health.IsDead))
+            if (!started || teleported)
             {
                 state = default;
                 started = true;

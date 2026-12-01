@@ -230,7 +230,8 @@ namespace Razef.PCG
                 {
                     Amount = damage,
                     SourcePosition = transform.position,
-                    Instigator = gameObject
+                    Instigator = gameObject,
+                    FromArea = true
                 });
             }
         }

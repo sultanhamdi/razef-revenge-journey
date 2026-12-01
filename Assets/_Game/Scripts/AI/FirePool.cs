@@ -36,7 +36,7 @@ namespace Razef.AI
             Vector3 d = target.transform.position - transform.position;
             d.y = 0f;
             if (d.magnitude <= radius)
-                target.ApplyDamage(new DamageInfo { Amount = dps * TickSeconds, SourcePosition = transform.position, Instigator = source });
+                target.ApplyDamage(new DamageInfo { Amount = dps * TickSeconds, SourcePosition = transform.position, Instigator = source, FromArea = true });
         }
     }
 }
