@@ -13,10 +13,19 @@ namespace Razef.AI
 
         float repathLeft;
         bool holding;
+        float strafeLeft;
+        float strafeSign = 1f;
+        bool strafing;
 
         public ChaseState(EnemyBrain brain) : base(brain) { }
 
-        public override string Label => holding ? "CHASE (HOLD)" : "CHASE";
+        public override string Label => Brain.LastContext.Role switch
+        {
+            SquadRole.Pincer => "PINCER",
+            SquadRole.Anchor when holding && Brain.LastContext.Tactic == SquadTactic.BaitPunish => "BAIT",
+            SquadRole.Anchor => holding ? "ANCHOR (HOLD)" : "ANCHOR",
+            _ => holding ? "CHASE (HOLD)" : "CHASE",
+        };
         public override string Target => "Player";
 
         /// <summary>How close to stand: 60% of attack range with a token, the surround ring without one.</summary>
@@ -26,6 +35,9 @@ namespace Razef.AI
         {
             repathLeft = 0f;
             holding = false;
+            strafing = false;
+            strafeLeft = Tuning.strafeInterval * Random.Range(0.3f, 1f);
+            strafeSign = Random.value < 0.5f ? -1f : 1f;
         }
 
         public override void Tick(float dt)
@@ -35,20 +47,63 @@ namespace Razef.AI
             float distance = FlatDistanceToPlayer();
             bool knowsWherePlayerIs = context.CanSeePlayer || context.IsAware;
 
+            // Pincer Vanguard (design doc §7.6): circle to the tactician's slot opposite the Anchor before closing in.
+            if (context.Role == SquadRole.Pincer && context.HasSlot && knowsWherePlayerIs && !context.InAttackRange)
+            {
+                repathLeft -= dt;
+                if (repathLeft <= 0f)
+                {
+                    repathLeft = RepathInterval;
+                    Motor.MoveTo(context.Slot);
+                }
+                if (Motor.HasArrived(0.5f)) Motor.Face(PlayerPosition);
+                return;
+            }
+
             float desired = holding ? context.Player.Reach + Tuning.holdExtraDistance : DesiredDistance(context.HasAttackToken);
             if (knowsWherePlayerIs && distance <= desired + ArriveSlack)
             {
+                // Waiting for a token (or holding off a dangerous melee player): step around the ring instead of
+                // standing still, so the squad keeps moving and spreads out (design doc §7.5).
+                bool waiting = holding || !context.HasAttackToken;
+                strafeLeft -= dt;
+                if (waiting && strafeLeft <= 0f)
+                {
+                    strafeLeft = Tuning.strafeInterval * Random.Range(0.75f, 1.25f);
+                    if (Random.value < 0.3f) strafeSign = -strafeSign;
+                    strafing = Strafe(desired);
+                    Motor.Face(PlayerPosition);
+                    return;
+                }
+                if (waiting && strafing && !Motor.HasArrived())
+                {
+                    Motor.Face(PlayerPosition);
+                    return;
+                }
+                strafing = false;
                 Motor.Stop();
                 Motor.Face(PlayerPosition);
                 if (distance < desired - 0.5f) MoveToRing(desired);
                 return;
             }
+            strafing = false;
 
             repathLeft -= dt;
             if (repathLeft > 0f) return;
             repathLeft = RepathInterval;
             if (knowsWherePlayerIs) MoveToRing(desired);
             else Motor.MoveTo(Brain.Memory.LastKnownPosition);
+        }
+
+        bool Strafe(float radius)
+        {
+            Vector3 away = Self.position - PlayerPosition;
+            away.y = 0f;
+            if (away.sqrMagnitude < 1e-4f) return false;
+            Vector3 dir = Quaternion.Euler(0f, strafeSign * Tuning.strafeStepDeg, 0f) * away.normalized;
+            if (Motor.MoveTo(PlayerPosition + dir * radius)) return true;
+            strafeSign = -strafeSign; // wall on this side: go the other way next time
+            return false;
         }
 
         void MoveToRing(float radius)

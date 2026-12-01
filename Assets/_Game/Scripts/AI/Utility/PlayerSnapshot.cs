@@ -15,5 +15,12 @@ namespace Razef.AI
         public float Reach;
         public float AttackCooldownRemaining;
         public bool IsMelee;
+        /// <summary>Direction of the player's latest attack (design doc §7.6: who is being swung at).</summary>
+        public Vector3 AttackDirection;
+        /// <summary>&gt; 0 right after a dodge: the player can't dodge again yet, an opening.</summary>
+        public float DodgeCooldownRemaining;
+
+        /// <summary>The player just attacked or dodged and can't react yet (design doc §7.6).</summary>
+        public bool InOpening => AttackCooldownRemaining > 0f || DodgeCooldownRemaining > 0f;
     }
 }

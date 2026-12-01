@@ -3,7 +3,7 @@ using UnityEngine;
 namespace Razef.AI
 {
     /// <summary>Shooter: stands and fires dodgeable projectiles; backs off toward the 8–12 band when the player is
-    /// closer than 8 (design doc §7.3).</summary>
+    /// closer than 8 (design doc §7.3). Each shot is telegraphed by a short glow and aimed where the player is heading.</summary>
     public sealed class ShootState : EnemyState
     {
         const float IdealMin = 8f;
@@ -15,7 +15,6 @@ namespace Razef.AI
 
         public ShootState(EnemyBrain brain) : base(brain) { }
 
-        public override string Label => "SHOOT";
         public override string Target => "Player";
 
         public override void Enter()
@@ -45,7 +44,24 @@ namespace Razef.AI
 
             Motor.Face(PlayerPosition);
             if (Brain.LastContext.CanSeePlayer && Brain.AttackReady)
-                Brain.Attack.FireProjectile(PlayerPosition + Vector3.up * AimHeight, Def.damage, Def.projectileSpeed, Def.attackRange);
+            {
+                // Suppress & Advance (design doc §7.6): a 3-shot fan that closes the player's sidestep while the
+                // melee members walk in. Each projectile deals suppressDamageScale (60%) of a normal shot.
+                bool suppress = Brain.LastContext.Tactic == SquadTactic.SuppressAdvance;
+                Brain.Attack.StartShot(Tuning.shotWindup * Brain.Difficulty.WindupScale, PredictedAim,
+                    Brain.ScaledDamage * (suppress ? Tuning.suppressDamageScale : 1f), Def.projectileSpeed, Def.attackRange,
+                    suppress ? Tuning.suppressCount : 1, Tuning.suppressSpreadDeg);
+            }
+        }
+
+        public override string Label => Brain.LastContext.Tactic == SquadTactic.SuppressAdvance ? "SUPPRESS" : "SHOOT";
+
+        /// <summary>Read when the windup ends: leads the player's current velocity by the DDA aim-lead share (§7.5).</summary>
+        Vector3 PredictedAim()
+        {
+            var p = Player.GetSnapshot();
+            return AimMath.Lead(Self.position, p.Position, p.Velocity, Def.projectileSpeed, Brain.Difficulty.AimLead)
+                + Vector3.up * AimHeight;
         }
     }
 }

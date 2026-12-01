@@ -22,11 +22,145 @@ namespace Razef.AI
         public event Action<EnemyBrain> EnemyDied;
         public event Action AllDead;
 
-        public void Initialize(LevelRoot level) => Level = level;
+        public void Initialize(LevelRoot level)
+        {
+            Level = level;
+            Tactic = SquadTactic.Press;
+            engaged = false;
+            initialCount = 0;
+            tacticSince = float.NegativeInfinity;
+            nextPlan = 0f;
+            regroupUntil = regroupReadyAt = float.NegativeInfinity;
+            orders.Clear();
+        }
 
         public void Register(EnemyBrain brain)
         {
-            if (!members.Contains(brain)) members.Add(brain);
+            if (members.Contains(brain)) return;
+            members.Add(brain);
+            initialCount++;
+            orders[brain] = new SquadOrder { EngageAt = float.PositiveInfinity };
+        }
+
+        // ---- Squad Tactician (design doc §7.6) ----
+
+        /// <summary>One member's orders from the tactician.</summary>
+        public struct SquadOrder
+        {
+            public SquadRole Role;
+            public Vector3 Slot;
+            public bool HasSlot;
+            /// <summary>The member only reacts to squad sightings from this time on (staggered engagement).</summary>
+            public float EngageAt;
+            /// <summary>The player's current swing is aimed at this member.</summary>
+            public bool Targeted;
+        }
+
+        public SquadTuning Tuning { get; set; } = new SquadTuning();
+        /// <summary>DDA skill 0..1 (design doc §7.5): how coordinated the squad plays.</summary>
+        public float Skill { get; set; } = 0.5f;
+        public SquadTactic Tactic { get; private set; } = SquadTactic.Press;
+        public event Action<SquadTactic> TacticChanged;
+
+        readonly Dictionary<EnemyBrain, SquadOrder> orders = new Dictionary<EnemyBrain, SquadOrder>();
+        readonly List<SquadMemberInfo> infos = new List<SquadMemberInfo>();
+        readonly List<SquadRole> previousRoles = new List<SquadRole>();
+        int initialCount;
+        bool engaged;
+        float tacticSince, nextPlan, regroupUntil, regroupReadyAt;
+
+        public SquadOrder OrderOf(EnemyBrain brain) =>
+            orders.TryGetValue(brain, out var o) ? o : new SquadOrder { EngageAt = float.PositiveInfinity };
+
+        /// <summary>The player is swinging at another member: an opening for this one.</summary>
+        public bool PlayerBusyWithOther(EnemyBrain brain)
+        {
+            foreach (var pair in orders)
+                if (pair.Key != brain && pair.Value.Targeted) return true;
+            return false;
+        }
+
+        void Update()
+        {
+            if (members.Count == 0 || Time.deltaTime <= 0f || Time.time < nextPlan) return;
+            nextPlan = Time.time + Tuning.planInterval;
+            Plan(Time.time);
+        }
+
+        void Plan(float now)
+        {
+            var player = members[0].Player;
+            if (player == null) return;
+            var snap = player.GetSnapshot();
+
+            infos.Clear();
+            var s = new SquadSituation
+            {
+                Alive = members.Count,
+                Initial = initialCount,
+                PlayerMelee = snap.IsMelee,
+                PlayerDamage = snap.Damage,
+                Skill = Skill,
+                RegroupAvailable = Tactic == SquadTactic.Regroup ? now < regroupUntil : now >= regroupReadyAt,
+            };
+            foreach (var m in members)
+            {
+                var def = m.Definition;
+                switch (def.archetype)
+                {
+                    case EnemyArchetype.Vanguard: s.Vanguards++; break;
+                    case EnemyArchetype.Shooter: s.Shooters++; break;
+                    case EnemyArchetype.Flanker: s.Flankers++; break;
+                }
+                Vector3 d = m.transform.position - snap.Position;
+                d.y = 0f;
+                infos.Add(new SquadMemberInfo
+                {
+                    Archetype = def.archetype,
+                    Position = m.transform.position,
+                    DistanceToPlayer = d.magnitude,
+                    PincerRadius = def.archetype == EnemyArchetype.Flanker ? def.tuning.flankRadius : def.attackRange * 0.8f,
+                });
+            }
+
+            // Staggered engagement: the first squad sighting releases members one by one, closest first.
+            if (!engaged && now - lastSightingTime <= 0.5f)
+            {
+                engaged = true;
+                var delays = TacticPlanner.EngageDelays(infos, Tuning.engageStagger * Mathf.Lerp(1.5f, 0.5f, Skill));
+                for (int i = 0; i < members.Count; i++)
+                {
+                    var o = OrderOf(members[i]);
+                    o.EngageAt = now + delays[i];
+                    orders[members[i]] = o;
+                }
+            }
+
+            bool locked = now - tacticSince < Tuning.minTacticSeconds;
+            var next = TacticPlanner.Choose(s, Tuning, Tactic, locked);
+            if (next != Tactic)
+            {
+                if (Tactic == SquadTactic.Regroup) regroupReadyAt = now + Tuning.regroupCooldown;
+                if (next == SquadTactic.Regroup) regroupUntil = now + Tuning.regroupSeconds;
+                Tactic = next;
+                tacticSince = now;
+                TacticChanged?.Invoke(next);
+            }
+
+            previousRoles.Clear();
+            foreach (var m in members) previousRoles.Add(OrderOf(m).Role);
+            var roles = TacticPlanner.AssignRoles(infos, Tactic, previousRoles);
+            var slots = TacticPlanner.Slots(snap.Position, infos, roles, Tuning);
+            for (int i = 0; i < members.Count; i++)
+            {
+                var o = OrderOf(members[i]);
+                o.Role = roles[i];
+                o.Slot = slots[i];
+                o.HasSlot = UnityEngine.AI.NavMesh.SamplePosition(slots[i], out var hit, 2f, UnityEngine.AI.NavMesh.AllAreas);
+                if (o.HasSlot) o.Slot = hit.position;
+                o.Targeted = TacticPlanner.IsTargeted(snap, infos[i].Position, Tuning);
+                orders[members[i]] = o;
+            }
         }
 
         /// <summary>Called when a member dies. Fires <see cref="EnemyDied"/> and, for the last one, <see cref="AllDead"/>.</summary>
@@ -40,6 +174,7 @@ namespace Razef.AI
             if (!members.Remove(brain)) return;
             Tokens.Release(brain);
             flankSlots.Release(brain);
+            orders.Remove(brain);
             EnemyDied?.Invoke(brain);
             if (members.Count == 0) AllDead?.Invoke();
         }
