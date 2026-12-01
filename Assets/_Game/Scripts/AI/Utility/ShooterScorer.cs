@@ -14,6 +14,10 @@ namespace Razef.AI
                 : 0f);
             into.Set(ActionId.TakeCover, TakeCover(c, t));
             into.Set(ActionId.Flee, c.IsAware && c.DistanceToPlayer < t.fleeDistance && !c.FleeBlocked ? t.fleeScore : 0f);
+            // Lost sight: move to the tactician's firing slot beside the Anchor instead of walking to the last known
+            // position (design doc §7.6). Beats Search (0.5).
+            into.Set(ActionId.Reposition, c.IsAware && !c.CanSeePlayer && c.HasSlot && c.Role == SquadRole.Support
+                ? t.repositionScore - 0.05f : 0f);
         }
 
         static float TakeCover(in UtilityContext c, UtilityTuning t)

@@ -1,20 +1,23 @@
 namespace Razef.AI
 {
-    /// <summary>Flanker: one quick strike from beside/behind for ×1.5 damage, then it swaps its flank angle so the next
-    /// approach comes from somewhere new (hit-and-run, design doc §7.3).</summary>
+    /// <summary>Flanker: one quick strike, ×1.5 from behind or ×1 from the side once its flank patience ran out. Then it
+    /// swaps its flank angle and backs off for a moment, so the next approach comes from somewhere new (hit-and-run,
+    /// design doc §7.3, §7.5).</summary>
     public sealed class BackstabState : EnemyState
     {
         bool struck;
+        bool fromBehind;
 
         public BackstabState(EnemyBrain brain) : base(brain) { }
 
-        public override string Label => "BACKSTAB";
+        public override string Label => fromBehind ? "BACKSTAB" : "STRIKE";
         public override string Target => "Player";
 
         public override void Enter()
         {
             struck = false;
-            Brain.Squad.Tokens.Request(Brain);
+            fromBehind = Brain.LastContext.IsBehindPlayer;
+            Brain.Squad.Tokens.Request(Brain, UnityEngine.Time.time);
             Motor.Stop();
         }
 
@@ -22,11 +25,12 @@ namespace Razef.AI
         {
             if (struck || Brain.Attack.IsBusy) return;
             Motor.FaceImmediate(PlayerPosition);
-            Brain.Attack.StartMelee(Def.windup, Def.attackRange, Def.damage, Tuning.backstabMultiplier, true);
-            Brain.FlipFlankOffset();
+            float multiplier = fromBehind ? Tuning.backstabMultiplier : 1f;
+            Brain.Attack.StartMelee(Brain.ScaledWindup, Def.attackRange, Brain.ScaledDamage, multiplier, fromBehind);
+            Brain.OnBackstabbed();
             struck = true;
         }
 
-        public override void Exit() => Brain.Squad.Tokens.Release(Brain);
+        public override void Exit() => Brain.Squad.Tokens.Release(Brain, UnityEngine.Time.time);
     }
 }

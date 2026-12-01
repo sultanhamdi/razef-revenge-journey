@@ -134,7 +134,34 @@ namespace Razef.AI
             IsBusy = false;
         }
 
-        public void FireProjectile(Vector3 targetPoint, float damage, float speed, float range)
+        /// <summary>Telegraphed shot (design doc §7.5): glows for <paramref name="windup"/>, then fires at the point
+        /// <paramref name="aim"/> returns at that moment (so the aim can lead the player's latest movement).</summary>
+        // count > 1 fires a fan spreadDeg apart (suppressing burst, design doc §7.6).
+        public void StartShot(float windup, Func<Vector3> aim, float damage, float speed, float range, int count = 1, float spreadDeg = 0f)
+        {
+            if (IsBusy || target == null) return;
+            if (windup <= 0f) { Fan(aim(), damage, speed, range, count, spreadDeg); return; }
+            StartCoroutine(Shot(windup, aim, damage, speed, range, count, spreadDeg));
+        }
+
+        IEnumerator Shot(float windup, Func<Vector3> aim, float damage, float speed, float range, int count, float spreadDeg)
+        {
+            IsBusy = true;
+            LastAttackTime = Time.time;
+            SetGlow(true);
+            yield return new WaitForSeconds(windup);
+            SetGlow(false);
+            if (target != null && !target.IsDead) Fan(aim(), damage, speed, range, count, spreadDeg);
+            IsBusy = false;
+        }
+
+        void Fan(Vector3 targetPoint, float damage, float speed, float range, int count, float spreadDeg)
+        {
+            for (int i = 0; i < Mathf.Max(1, count); i++)
+                FireProjectile(targetPoint, damage, speed, range, (i - (count - 1) * 0.5f) * spreadDeg);
+        }
+
+        public void FireProjectile(Vector3 targetPoint, float damage, float speed, float range, float angleOffset = 0f)
         {
             if (projectilePrefab == null) return;
             LastAttackTime = Time.time;
@@ -142,6 +169,7 @@ namespace Razef.AI
             Vector3 dir = targetPoint - transform.position;
             dir.y = 0f;
             dir = dir.sqrMagnitude > 1e-6f ? dir.normalized : transform.forward;
+            dir = Quaternion.Euler(0f, angleOffset, 0f) * dir;
             var p = Instantiate(projectilePrefab);
             p.Launch(transform.position + Vector3.up * WeaponAttackExecutor.ProjectileHeight + dir * 0.7f, dir, new ProjectileSpec
             {
@@ -160,6 +188,12 @@ namespace Razef.AI
             SetGlow(false);
             var telegraph = GetComponent<AreaTelegraph>();
             if (telegraph != null) telegraph.Hide();
+        }
+
+        /// <summary>Shows the attack glow without attacking (Flanker feint, design doc §7.6).</summary>
+        public void ShowTelegraph(bool on)
+        {
+            if (!IsBusy) SetGlow(on);
         }
 
         void SetGlow(bool on)

@@ -195,6 +195,8 @@ namespace Razef.Player
                 Reach = stats?.Reach ?? 0f,
                 AttackCooldownRemaining = AttackCooldownRemaining,
                 IsMelee = stats?.IsMelee ?? true,
+                AttackDirection = LastAttackDirection,
+                DodgeCooldownRemaining = controller.DodgeCooldownRemaining,
             };
         }
     }

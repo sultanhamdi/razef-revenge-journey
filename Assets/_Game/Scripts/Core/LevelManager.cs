@@ -18,6 +18,10 @@ namespace Razef.Core
         public LevelRoot Current { get; private set; }
         public LevelDefinition Definition { get; private set; }
         public EnemySquad Squad { get; private set; }
+        /// <summary>DDA modifiers given to the next squad spawned (design doc §7.5); set by GameManager.</summary>
+        public DifficultyModifiers Difficulty { get; set; } = DifficultyModifiers.Neutral;
+        /// <summary>Squad Tactician constants (design doc §7.6); set by GameManager from GameConfig.</summary>
+        public SquadTuning SquadTuning { get; set; }
         public IReadOnlyList<LevelRoot> Rooms => dungeonGenerator != null ? dungeonGenerator.RoomRoots : (IReadOnlyList<LevelRoot>)Array.Empty<LevelRoot>();
         public bool IsConnectedDungeon => dungeonGenerator != null && dungeonGenerator.RoomRoots.Count > 0;
 
@@ -87,6 +91,9 @@ namespace Razef.Core
         {
             Squad = room.gameObject.GetComponent<EnemySquad>() ?? room.gameObject.AddComponent<EnemySquad>();
             Squad.Initialize(room);
+            Squad.Tokens.Gap = Difficulty.TokenGap;
+            Squad.Skill = Difficulty.Skill;
+            if (SquadTuning != null) Squad.Tuning = SquadTuning;
             int spawnIndex = 0;
             if (definition.enemies == null || room.enemySpawns == null || room.enemySpawns.Length == 0) return;
 
@@ -97,7 +104,7 @@ namespace Razef.Core
                     var spawn = room.enemySpawns[spawnIndex++ % room.enemySpawns.Length];
                     var enemy = Instantiate(entry.enemy.prefab, spawn.position, Quaternion.LookRotation(Vector3.back), room.transform);
                     enemy.name = $"{entry.enemy.prefab.name}_{spawnIndex}";
-                    enemy.GetComponent<EnemyBrain>().Initialize(entry.enemy, Squad, room, player);
+                    enemy.GetComponent<EnemyBrain>().Initialize(entry.enemy, Squad, room, player, Difficulty);
                 }
             }
         }

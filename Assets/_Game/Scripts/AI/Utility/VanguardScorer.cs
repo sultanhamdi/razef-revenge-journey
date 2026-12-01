@@ -9,9 +9,20 @@ namespace Razef.AI
         {
             into.Set(ActionId.Patrol, t.patrolScore);
             into.Set(ActionId.Search, SharedScores.Search(c, t));
-            into.Set(ActionId.Chase, c.IsAware ? t.chaseBase + t.chaseAggressionWeight * Aggression(c.Player, t) : 0f);
-            into.Set(ActionId.Attack, c.InAttackRange && c.CanSeePlayer && c.HasAttackToken ? t.attackScore : 0f);
+            bool active = IsActive(c.Role);
+            into.Set(ActionId.Chase, c.IsAware && active ? t.chaseBase + t.chaseAggressionWeight * Aggression(c.Player, t) : 0f);
+            into.Set(ActionId.Reposition, c.IsAware && !active && c.HasSlot ? t.repositionScore : 0f);
+            into.Set(ActionId.Attack, c.InAttackRange && c.CanSeePlayer && c.HasAttackToken && OpeningAllowsAttack(c) ? t.attackScore : 0f);
         }
+
+        /// <summary>Anchor/Pincer close in; Reserve and Regroup hold their slot (design doc §7.6). None = no tactician.</summary>
+        public static bool IsActive(SquadRole role) => role == SquadRole.None || role == SquadRole.Anchor || role == SquadRole.Pincer;
+
+        /// <summary>Bait &amp; Punish: the active members only swing into an opening (the player just attacked or
+        /// dodged, or is busy with someone else). Reserves still defend themselves.</summary>
+        public static bool OpeningAllowsAttack(in UtilityContext c) =>
+            c.Tactic != SquadTactic.BaitPunish || !IsActive(c.Role) || c.Role == SquadRole.None
+            || c.Player.InOpening || c.PlayerBusyWithOther;
 
         /// <summary>Rises when the player's defense is low, falls when the player hits hard.</summary>
         public static float Aggression(in PlayerSnapshot p, UtilityTuning t)
@@ -21,9 +32,11 @@ namespace Razef.AI
             return 0.5f + lowDefenseBonus - highDamagePenalty;
         }
 
-        /// <summary>Keep a safe distance from a dangerous melee player until their attack is on cooldown.</summary>
+        /// <summary>Keep a safe distance from a dangerous melee player until their attack is on cooldown.
+        /// <para>Bait &amp; Punish Anchor: dance just outside the player's reach to draw a swing, then punish (§7.6).</para></summary>
         public static bool ShouldHold(in UtilityContext c, UtilityTuning t) =>
-            c.Player.IsMelee && Aggression(c.Player, t) < t.holdAggressionThreshold && c.Player.AttackCooldownRemaining <= 0f;
+            (c.Player.IsMelee && Aggression(c.Player, t) < t.holdAggressionThreshold && c.Player.AttackCooldownRemaining <= 0f)
+            || (c.Tactic == SquadTactic.BaitPunish && c.Role == SquadRole.Anchor && !c.Player.InOpening && !c.PlayerBusyWithOther);
     }
 
     static class SharedScores

@@ -35,6 +35,8 @@ namespace Razef.Core
         public float PlayTime { get; private set; }
         public int Kills { get; private set; }
         public ChoiceRequest? PendingChoice { get; private set; }
+        /// <summary>Dynamic Difficulty Adjustment (design doc §7.5): measured per combat room, applied to the next.</summary>
+        public DifficultyDirector Difficulty { get; private set; }
 
         /// <summary>The living boss of the current level (the Level 6 dragon), or null.</summary>
         public EnemyBrain Boss => boundSquad == null ? null
@@ -56,6 +58,8 @@ namespace Razef.Core
             Build = new PlayerBuild(config.fists);
             Player.Initialize(Build);
             Player.Health.Died += OnPlayerDied;
+            Difficulty = new DifficultyDirector(config.difficulty);
+            Player.Health.Damaged += OnPlayerDamaged;
             if (cameraFollow != null)
             {
                 cameraFollow.target = Player.transform;
@@ -93,7 +97,11 @@ namespace Razef.Core
         void OnDestroy()
         {
             if (Flow != null) Flow.PhaseChanged -= OnPhaseChanged;
-            if (Player != null) Player.Health.Died -= OnPlayerDied;
+            if (Player != null)
+            {
+                Player.Health.Died -= OnPlayerDied;
+                Player.Health.Damaged -= OnPlayerDamaged;
+            }
             UnbindLevel();
         }
 
@@ -102,13 +110,24 @@ namespace Razef.Core
             switch (to)
             {
                 case RunPhase.SafeRoom:
-                    if (from != RunPhase.Choosing) StartRunDungeon();
+                    if (from != RunPhase.Choosing)
+                    {
+                        Difficulty.Reset();
+                        StartRunDungeon();
+                    }
                     break;
                 case RunPhase.Combat:
+                    levelManager.Difficulty = Difficulty.Modifiers;
+                    levelManager.SquadTuning = config.squad;
+                    Difficulty.BeginRoom(Time.time);
                     LoadLevel(Flow.LevelIndex);
                     break;
                 case RunPhase.Cleared:
-                    if (from == RunPhase.Combat) Player.Health.HealPercentOfMax(config.clearHealPercent);
+                    if (from == RunPhase.Combat)
+                    {
+                        Difficulty.EndRoom(Time.time, Player.Health.Max);
+                        Player.Health.HealPercentOfMax(config.clearHealPercent);
+                    }
                     TrackNextRoomEntry();
                     break;
                 case RunPhase.Choosing:
@@ -279,6 +298,7 @@ namespace Razef.Core
         void OnAllEnemiesDead() => Flow.OnAllEnemiesDead();
         void OnEnemyDied(EnemyBrain _) => Kills++;
         void OnPlayerDied(Health _) => Flow.OnPlayerDied();
+        void OnPlayerDamaged(DamageInfo _, float amount) => Difficulty.RecordDamage(amount);
 
         // ---- Scripted checks (Unity MCP) ----
 
