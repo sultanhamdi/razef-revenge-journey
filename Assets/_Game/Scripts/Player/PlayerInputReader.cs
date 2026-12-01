@@ -7,7 +7,7 @@ namespace Razef.Player
     [DefaultExecutionOrder(-100)]
     public class PlayerInputReader : MonoBehaviour
     {
-        InputAction move, look, aimZoom, attack, dodge, interact, toggleDebug, pause;
+        InputAction move, look, aimZoom, attack, dodge, jump, interact, toggleDebug, pause;
 
         public Vector2 Move => move.ReadValue<Vector2>();
         /// <summary>Raw <c>Player/Look</c>: mouse delta in pixels, or the right stick in -1..1.</summary>
@@ -25,6 +25,8 @@ namespace Razef.Player
         public bool AttackHeld => attack.IsPressed();
 #endif
         public bool DodgePressed => dodge.WasPressedThisFrame();
+        /// <summary><c>Player/Jump</c> (Space / gamepad A) was pressed this frame.</summary>
+        public bool JumpPressed => jump.WasPressedThisFrame();
         public bool InteractPressed => interact.WasPressedThisFrame();
         public bool ToggleDebugPressed => toggleDebug.WasPressedThisFrame();
         public bool PausePressed => pause.WasPressedThisFrame();
@@ -37,6 +39,7 @@ namespace Razef.Player
             aimZoom = actions.FindAction("Player/AimZoom", true);
             attack = actions.FindAction("Player/Attack", true);
             dodge = actions.FindAction("Player/Dodge", true);
+            jump = actions.FindAction("Player/Jump", true);
             interact = actions.FindAction("Player/Interact", true);
             toggleDebug = actions.FindAction("Player/ToggleDebug", true);
             pause = actions.FindAction("Player/Pause", true);

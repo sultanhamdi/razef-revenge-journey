@@ -34,6 +34,8 @@ namespace Razef.Editor
             public Color Tint = Color.white;
             public float HeightScale = 1f;    // model height relative to the hitbox height
             public Clip Idle, Walk, Run, Hit, Die;
+            /// <summary>Player only (spec 2026-11-19 §3.5): rising and falling jump poses, the landing, and the dodge pose.</summary>
+            public Clip JumpUp, JumpAir, JumpEnd, DodgePose;
             /// <summary>Set for the player only: it faces the camera, so it also runs back and sideways (2D blend).</summary>
             public Move[] Moves;
             public Clip[] Attacks;
@@ -81,6 +83,7 @@ namespace Razef.Editor
                             new Move(K(GiantRun + "ForwardRight"), reverse: true), new Move(K(GiantRun + "ForwardLeft"), reverse: true),
                         },
                         Attacks = new[] { W("Attack01"), W("Attack02Start") }, // melee, ranged (CharacterAnimator.MeleeAttack/RangedAttack)
+                        JumpUp = W("JumpUp"), JumpAir = W("JumpAir"), JumpEnd = W("JumpEnd"), DodgePose = W("JumpUp"),
                         Hit = W("GetHit"), Die = W("Die"),
                     };
                 case "vanguard":
@@ -379,8 +382,65 @@ namespace Razef.Editor
             Quick(toDie, 0.1f);
             toDie.canTransitionToSelf = false;
 
+            if (art.JumpUp.File != null) JumpAndDodge(ctrl, sm, locomotion, art);
+
             EditorUtility.SetDirty(ctrl);
             return ctrl;
+        }
+
+        /// <summary>The player's jump and dodge on the base layer (spec 2026-11-19 §3.5): Airborne blends the rising and
+        /// falling poses by VerticalSpeed (−1..1), Land plays the landing (left early when running on), and Dodge holds
+        /// a feet-up pose while the dash lasts. Grounded/VerticalSpeed/Dodging come from CharacterAnimator.</summary>
+        static void JumpAndDodge(AnimatorController ctrl, AnimatorStateMachine sm, AnimatorState locomotion, Art art)
+        {
+            ctrl.AddParameter(new AnimatorControllerParameter { name = "Grounded", type = AnimatorControllerParameterType.Bool, defaultBool = true });
+            ctrl.AddParameter("VerticalSpeed", AnimatorControllerParameterType.Float);
+            ctrl.AddParameter("Dodging", AnimatorControllerParameterType.Bool);
+
+            var tree = new BlendTree { name = "Airborne", blendParameter = "VerticalSpeed", blendType = BlendTreeType.Simple1D, useAutomaticThresholds = false, hideFlags = HideFlags.HideInHierarchy };
+            AssetDatabase.AddObjectToAsset(tree, ctrl);
+            tree.AddChild(Looping(art.JumpAir), -1f);
+            tree.AddChild(Looping(art.JumpUp), 1f);
+            var airborne = sm.AddState("Airborne", new Vector3(300, -120));
+            airborne.motion = tree;
+            var land = sm.AddState("Land", new Vector3(560, -120));
+            land.motion = LoadClip(art.JumpEnd);
+            var dodge = sm.AddState("Dodge", new Vector3(40, -120));
+            dodge.motion = LoadClip(art.DodgePose);
+
+            var takeOff = locomotion.AddTransition(airborne);
+            takeOff.AddCondition(AnimatorConditionMode.IfNot, 0, "Grounded");
+            takeOff.AddCondition(AnimatorConditionMode.IfNot, 0, "Dodging");
+            Quick(takeOff, 0.1f);
+
+            var touchDown = airborne.AddTransition(land);
+            touchDown.AddCondition(AnimatorConditionMode.If, 0, "Grounded");
+            Quick(touchDown, 0.05f);
+
+            var settle = land.AddTransition(locomotion);
+            settle.hasExitTime = true;
+            settle.exitTime = 0.6f;
+            settle.duration = 0.15f;
+            var runOn = land.AddTransition(locomotion); // running on: don't let the landing pose slide the feet
+            runOn.AddCondition(AnimatorConditionMode.Greater, 0.5f, "Speed");
+            Quick(runOn, 0.1f);
+            var jumpAgain = land.AddTransition(airborne);
+            jumpAgain.AddCondition(AnimatorConditionMode.IfNot, 0, "Grounded");
+            Quick(jumpAgain, 0.05f);
+
+            var startDodge = sm.AddAnyStateTransition(dodge);
+            startDodge.AddCondition(AnimatorConditionMode.If, 0, "Dodging");
+            startDodge.AddCondition(AnimatorConditionMode.IfNot, 0, "Dead");
+            Quick(startDodge, 0.05f);
+            startDodge.canTransitionToSelf = false;
+            var dodgeToRun = dodge.AddTransition(locomotion);
+            dodgeToRun.AddCondition(AnimatorConditionMode.IfNot, 0, "Dodging");
+            dodgeToRun.AddCondition(AnimatorConditionMode.If, 0, "Grounded");
+            Quick(dodgeToRun, 0.1f);
+            var dodgeToAir = dodge.AddTransition(airborne);
+            dodgeToAir.AddCondition(AnimatorConditionMode.IfNot, 0, "Dodging");
+            dodgeToAir.AddCondition(AnimatorConditionMode.IfNot, 0, "Grounded");
+            Quick(dodgeToAir, 0.1f);
         }
 
         /// <summary>Humanoid parts the player's attacks and hits move: everything above the hips. The legs (and the body

@@ -53,6 +53,7 @@ namespace Razef.Localization
             ["howto.key.aim"] = "Turn camera & aim",
             ["howto.key.attack"] = "Attack",
             ["howto.key.dodge"] = "Dodge",
+            ["howto.key.jump"] = "Jump",
             ["howto.key.altar"] = "Grimoire Altar",
             ["howto.key.pick"] = "Pick a card",
             ["howto.key.pause"] = "Pause",

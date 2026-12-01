@@ -30,7 +30,26 @@ namespace Razef.Tests
         public void Submit_IsNotSpace()
         {
             var submit = InputSystem.actions.FindAction("UI/Submit", true);
-            Assert.IsFalse(submit.controls.Any(c => c.path == "/Keyboard/space"), "Space is Dodge; it must not pick a card");
+            Assert.IsFalse(submit.controls.Any(c => c.path == "/Keyboard/space"), "Space jumps; it must not pick a card");
+        }
+
+        /// <summary>Spec 2026-11-19 §3.1: Space jumps, so dodge moves to Shift (and B on a gamepad).</summary>
+        [Test]
+        public void Dodge_IsShiftAndB()
+        {
+            var dodge = InputSystem.actions.FindAction("Player/Dodge", true);
+            foreach (var path in new[] { "<Keyboard>/leftShift", "<Keyboard>/rightShift", "<Gamepad>/buttonEast" })
+                Assert.IsTrue(dodge.bindings.Any(b => b.path == path), path);
+            Assert.IsFalse(dodge.bindings.Any(b => b.path == "<Keyboard>/space"), "Space is Jump now");
+        }
+
+        [Test]
+        public void Jump_IsSpaceAndA()
+        {
+            var jump = InputSystem.actions.FindAction("Player/Jump", true);
+            Assert.AreEqual(InputActionType.Button, jump.type);
+            Assert.IsTrue(jump.bindings.Any(b => b.path == "<Keyboard>/space"), "Space");
+            Assert.IsTrue(jump.bindings.Any(b => b.path == "<Gamepad>/buttonSouth"), "A");
         }
     }
 }

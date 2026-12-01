@@ -106,7 +106,8 @@ namespace Razef.Editor
             ("Mouse", null, "howto.key.aim"),
             (null, "howto.input.click", "howto.key.attack"),
             (null, "howto.input.rightclick", "howto.key.aimzoom"),
-            ("Space", null, "howto.key.dodge"),
+            ("Shift", null, "howto.key.dodge"),
+            ("Space", null, "howto.key.jump"),
             ("E", null, "howto.key.altar"),
             ("1\u20134", null, "howto.key.pick"),
             ("Esc", null, "howto.key.pause"),
@@ -114,6 +115,8 @@ namespace Razef.Editor
         };
 
         const int FlowLines = 4, LegendLines = 5;
+        /// <summary>Vertical spacing of the control rows: 10 rows end where the 9 rows at 50 px used to.</summary>
+        const float RowPitch = 45f;
 
         static readonly string[] Numerals = { "I", "II", "III", "IV" };
 
@@ -127,7 +130,7 @@ namespace Razef.Editor
             SectionHeading(t, panel, "howto.controls", new Vector2(leftX, top), colW);
             for (int i = 0; i < Controls.Length; i++)
             {
-                float y = top - 50f - i * 50f;
+                float y = top - 50f - i * RowPitch;
                 var (input, inputKey, actionKey) = Controls[i];
                 if (inputKey != null) LabelKey(t, panel, inputKey, t.titleFont, 24f, t.potion, TextAlignmentOptions.MidlineLeft, new Vector2(leftX, y), new Vector2(170f, 44f));
                 else Label(t, panel, input, t.titleFont, 24f, t.potion, TextAlignmentOptions.MidlineLeft, new Vector2(leftX, y), new Vector2(170f, 44f));

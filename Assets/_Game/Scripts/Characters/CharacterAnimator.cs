@@ -17,6 +17,15 @@ namespace Razef.Characters
         public static readonly int MoveZId = Animator.StringToHash("MoveZ");
         /// <summary>Playback rate of the player's locomotion: actual speed / <see cref="runSpeed"/>.</summary>
         public static readonly int MoveRateId = Animator.StringToHash("MoveRate");
+        /// <summary>The player's jump and dodge (spec 2026-11-19 §3.5).</summary>
+        public static readonly int GroundedId = Animator.StringToHash("Grounded");
+        public static readonly int VerticalSpeedId = Animator.StringToHash("VerticalSpeed");
+        public static readonly int DodgingId = Animator.StringToHash("Dodging");
+        /// <summary>The jump pose shows after this long in the air (or at once when rising), so a step off a floor seam
+        /// doesn't flash it.</summary>
+        public const float AirborneDelay = 0.1f;
+        /// <summary>Vertical speed (m/s) that maps to VerticalSpeed ±1 (fully rising / falling pose).</summary>
+        public const float VerticalSpeedScale = 5f;
         public static readonly int AttackId = Animator.StringToHash("Attack");
         public static readonly int AttackIndexId = Animator.StringToHash("AttackIndex");
         public static readonly int AttackSpeedId = Animator.StringToHash("AttackSpeed");
@@ -83,8 +92,16 @@ namespace Razef.Characters
                 animator.SetFloat(MoveXId, blend.x, 0.08f, Time.deltaTime);
                 animator.SetFloat(MoveZId, blend.y, 0.08f, Time.deltaTime);
                 animator.SetFloat(MoveRateId, MoveRate(v.magnitude, runSpeed), 0.08f, Time.deltaTime);
+                animator.SetBool(GroundedId, !ShowAirborne(player.IsGrounded, player.VerticalSpeed, player.AirTime));
+                animator.SetFloat(VerticalSpeedId, Mathf.Clamp(player.VerticalSpeed / VerticalSpeedScale, -1f, 1f));
+                animator.SetBool(DodgingId, player.IsDodging);
             }
         }
+
+        /// <summary>Whether the jump pose shows: off the ground and either rising or in the air longer than
+        /// <see cref="AirborneDelay"/>.</summary>
+        public static bool ShowAirborne(bool grounded, float verticalSpeed, float airTime) =>
+            !grounded && (verticalSpeed > 0.1f || airTime > AirborneDelay);
 
         /// <summary>The player's blend point from its local velocity: the move direction, shortened toward idle below
         /// <see cref="FullBlendSpeed"/>.</summary>

@@ -213,12 +213,18 @@ namespace Razef.PCG
             DamageOccupants();
         }
 
+        /// <summary>Whether this kind of trap hurts a player who is (<paramref name="playerGrounded"/>) or isn't on the
+        /// ground. Only the floor trap can be jumped (spec 2026-11-19 §3.3); the others strike at body height.</summary>
+        public static bool Hits(DungeonTrapKind kind, bool playerGrounded) => playerGrounded || kind != DungeonTrapKind.TrapDoor;
+
         void DamageOccupants()
         {
             foreach (var player in occupants)
             {
-                if (player == null || player.Health == null || player.Health.IsDead || !hitPlayers.Add(player.Health))
-                    continue;
+                if (player == null || player.Health == null || player.Health.IsDead) continue;
+                var controller = player.GetComponent<PlayerController>();
+                if (!Hits(kind, controller == null || controller.IsGrounded)) continue; // in the air: may still land in it while active
+                if (!hitPlayers.Add(player.Health)) continue;
 
                 player.Health.ApplyDamage(new DamageInfo
                 {

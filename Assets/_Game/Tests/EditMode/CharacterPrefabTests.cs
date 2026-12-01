@@ -116,6 +116,39 @@ namespace Razef.Tests
             Assert.IsFalse(controller.parameters.Any(x => x.name == "MoveX"), id);
             Assert.AreEqual(1, controller.layers.Length, $"{id}: one full-body layer");
             Assert.IsNull(PrefabOf(id).GetComponentInChildren<AimLook>(), $"{id}: only the player looks along the camera");
+            Assert.IsFalse(controller.parameters.Any(x => x.name == "Grounded"), $"{id}: only the player jumps");
+        }
+
+        /// <summary>Spec 2026-11-19 §3.5: the player leaves the run for Airborne (rising/falling jump pose), lands through
+        /// Land, and dodges in a Dodge pose with its feet off the floor.</summary>
+        [Test]
+        public void Player_JumpsLandsAndDodges()
+        {
+            var controller = (AnimatorController)PrefabOf("player").GetComponent<CharacterAnimator>().animator.runtimeAnimatorController;
+            Assert.IsTrue(controller.parameters.Any(x => x.name == "Grounded" && x.type == AnimatorControllerParameterType.Bool && x.defaultBool), "Grounded (true at start)");
+            Assert.IsTrue(controller.parameters.Any(x => x.name == "VerticalSpeed" && x.type == AnimatorControllerParameterType.Float), "VerticalSpeed");
+            Assert.IsTrue(controller.parameters.Any(x => x.name == "Dodging" && x.type == AnimatorControllerParameterType.Bool), "Dodging");
+
+            var sm = controller.layers[0].stateMachine;
+            AnimatorState State(string name) => sm.states.Select(s => s.state).SingleOrDefault(s => s.name == name);
+            foreach (var name in new[] { "Airborne", "Land", "Dodge" }) Assert.IsNotNull(State(name), name);
+            bool Has(AnimatorStateTransition t, string param, AnimatorConditionMode mode) => t.conditions.Any(c => c.parameter == param && c.mode == mode);
+
+            Assert.IsTrue(State("Locomotion").transitions.Any(t => t.destinationState == State("Airborne") && Has(t, "Grounded", AnimatorConditionMode.IfNot)), "run → air");
+            Assert.IsTrue(State("Airborne").transitions.Any(t => t.destinationState == State("Land") && Has(t, "Grounded", AnimatorConditionMode.If)), "air → land");
+            Assert.IsTrue(sm.anyStateTransitions.Any(t => t.destinationState == State("Dodge") && Has(t, "Dodging", AnimatorConditionMode.If) && !t.canTransitionToSelf), "any → dodge");
+            Assert.IsTrue(State("Dodge").transitions.Any(t => Has(t, "Dodging", AnimatorConditionMode.IfNot)), "dodge ends");
+            Assert.IsInstanceOf<BlendTree>(State("Airborne").motion, "rising/falling blend");
+        }
+
+        /// <summary>Walking down a floor seam leaves the ground for a frame: that must not flash the jump pose.</summary>
+        [Test]
+        public void ShowAirborne_IgnoresAOneFrameStep()
+        {
+            Assert.IsFalse(CharacterAnimator.ShowAirborne(false, -2f, 0.02f), "one frame off a step");
+            Assert.IsTrue(CharacterAnimator.ShowAirborne(false, 6f, 0.02f), "just jumped");
+            Assert.IsTrue(CharacterAnimator.ShowAirborne(false, -5f, 0.15f), "falling");
+            Assert.IsFalse(CharacterAnimator.ShowAirborne(true, 0f, 0f), "on the ground");
         }
 
         /// <summary>The player keeps running while it swings, shoots or flinches: Attack and Hit play on an upper-body layer

@@ -54,6 +54,7 @@ namespace Razef.Localization
             ["howto.key.aim"] = "Putar kamera & bidik",
             ["howto.key.attack"] = "Menyerang",
             ["howto.key.dodge"] = "Dodge",
+            ["howto.key.jump"] = "Loncat",
             ["howto.key.altar"] = "Altar Grimoire",
             ["howto.key.pick"] = "Pilih kartu",
             ["howto.key.pause"] = "Jeda",

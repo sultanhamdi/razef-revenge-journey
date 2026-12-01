@@ -2,7 +2,7 @@
 
 - **Tanggal:** 2026-11-19
 - **Konteks:** Final Project (EAS), branch `fp-player-weapons`. Mekanik player dan senjata dipegang Sultan; maze trap direncanakan dan dibuat teman tim (bentuk trap belum ditentukan).
-- **Status:** disetujui (2026-11-19).
+- **Status:** disetujui (2026-11-19), diimplementasikan 2026-12-01. **Perubahan 2026-12-01 atas permintaan Sultan:** double jump (1 loncatan tambahan di udara, 0,8 m) dan dodge di udara (*air dash*, 1× per loncatan, ketinggian ditahan selama dash) **ditambahkan**, menggantikan larangan "tanpa loncat ganda / tanpa dodge di udara" di bawah. Trap: hanya TrapDoor yang tidak melukai player di udara (lihat dokumen desain §1).
 
 ## 1. Tujuan dan alasan
 

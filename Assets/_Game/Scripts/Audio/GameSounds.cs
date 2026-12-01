@@ -30,7 +30,7 @@ namespace Razef.Audio
             game.Player.AttackExecuted += OnAttack;
             game.Player.DamageDealt += OnDamageDealt;
             game.Player.Health.Damaged += OnPlayerDamaged;
-            if (controller != null) controller.Dodged += OnDodged;
+            if (controller != null) { controller.Dodged += OnDodged; controller.Landed += OnLanded; }
             game.PhaseChanged += OnPhaseChanged;
             if (Lib != null) GameAudio.PlayMusic(Lib.ambience, Lib.ambienceVolume);
         }
@@ -44,7 +44,7 @@ namespace Razef.Audio
                 game.Player.DamageDealt -= OnDamageDealt;
                 if (game.Player.Health != null) game.Player.Health.Damaged -= OnPlayerDamaged;
             }
-            if (controller != null) controller.Dodged -= OnDodged;
+            if (controller != null) { controller.Dodged -= OnDodged; controller.Landed -= OnLanded; }
             game.PhaseChanged -= OnPhaseChanged;
         }
 
@@ -52,6 +52,7 @@ namespace Razef.Audio
         void OnDamageDealt(float _) { if (Lib != null) GameAudio.Play(Lib.enemyHit); }
         void OnPlayerDamaged(DamageInfo _, float dealt) { if (Lib != null && dealt > 0f) GameAudio.Play(Lib.playerHurt); }
         void OnDodged() { if (Lib != null) GameAudio.Play(Lib.dash); }
+        void OnLanded() { if (Lib != null) GameAudio.Play(Lib.footstep); }
 
         void OnPhaseChanged(RunPhase to)
         {
@@ -97,7 +98,7 @@ namespace Razef.Audio
                 doorWasOpen = door.IsOpen;
             }
 
-            bool walking = controller != null && Time.timeScale > 0f && !controller.IsDodging && controller.Velocity.sqrMagnitude > 0.01f;
+            bool walking = controller != null && Time.timeScale > 0f && !controller.IsDodging && controller.IsGrounded && controller.Velocity.sqrMagnitude > 0.01f;
             if (!walking) steps.Stop();
             else if (steps.Advance(controller.Velocity.magnitude * Time.deltaTime)) GameAudio.Play(Lib.footstep);
         }
