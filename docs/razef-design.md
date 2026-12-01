@@ -3,7 +3,7 @@
 Dokumen ini mencatat **semua keputusan desain dan detail implementasi** prototype. Sumber utamanya adalah [GDD](../game_design_document_isaac_s_equation.md). Judul di GDD ("Isaac's Equation: Dungeon Gate") hanya judul sementara. Semua yang **tidak ada di GDD** dan diputuskan saat diskusi ditandai **[Asumsi]**.
 
 - **Status:** prototype selesai — game dimulai dari `Assets/_Game/Scenes/MainMenu.unity`, lalu full loop di `Game.unity` (lihat §14 Cara main & debug, §15 Cara build & tes). UI sudah memakai gaya final "Lab Alkemis Malam" (§8).
-- **Engine:** Unity 6000.6.0f1, URP, Input System baru
+- **Engine:** Unity 6000.6.10f1 (seluruh tim, sejak 2026-12-01), URP, Input System baru
 - **Target:** PC (Windows) dan WebGL
 - **Scope prototype:** full loop (Safe Room + 5 level, 5 senjata + tangan kosong, 15 buff, 3 tipe musuh, MathGate, AI Debug Mode). Karakter memakai model beranimasi (§17), dan level dihias art dungeon. Tidak ada primitive yang terlihat (§10).
 
@@ -678,3 +678,4 @@ Jadi build melee yang memukul keras akan didorong menjauh, build ranged diserang
 - **2026-11-19**: busur di tangan dikecilkan (`holdScale` 1,8 → 1,0, panjang 2,8 m → ±1,56 m) supaya tidak lebih tinggi dari karakter. Tes baru menjaga panjangnya 1,3–1,8 m. Total tes: 449.
 - **2026-11-19**: animasi lari player tidak lagi meluncur (*foot sliding*): 8 arah lari (lari samping dari paket Humanoid Giant, mundur = lari depan diputar terbalik), klip diatur dari kecepatan kakinya, dan `MoveRate` mengikuti kecepatan sebenarnya. Total tes: 459.
 - **2026-11-19**: serangan dan hit player diputar di layer `UpperBody` (kaki tetap lari saat menyerang sambil bergerak), dan `AimLook` memutar balik tulang punggung supaya dada dan busur menghadap crosshair saat strafe. Total tes: 464.
+- **2026-12-01**: upgrade Unity ke 6000.6.10f1. Versi ini tidak lagi mendukung *Material Location: External* pada import FBX, dan 316 model vendor masih memakainya (peringatan kuning "MaterialLocation.External is obsolete"). Menu `Razef/Fix/Embed Legacy FBX Materials` (`FbxMaterialLocationFixer`) memindahkannya ke material embedded dan me-remap ke file `.mat` yang sama, jadi tampilan tidak berubah. Tes `ImportSettingsTests` menjaga supaya tidak muncul lagi.
