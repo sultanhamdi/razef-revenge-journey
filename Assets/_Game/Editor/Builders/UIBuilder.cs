@@ -49,6 +49,7 @@ namespace Razef.Editor
                 root.AddComponent<GraphicRaycaster>();
                 var ui = root.AddComponent<GameUI>();
 
+                ui.hitFeedback = BuildHitFeedback(t, root.transform); // first: the HUD draws on top of the red edge
                 ui.hud = BuildHud(t, root.transform);
                 ui.interactPrompt = BuildPrompt(t, root.transform);
                 ui.choicePanel = BuildChoicePanel(t, root.transform);
@@ -76,6 +77,30 @@ namespace Razef.Editor
             var tmp = Text(t, parent, name, text, font, size, color, align, spacing);
             Place(tmp.gameObject, anchor, pos, box, new Vector2(anchor.x, anchor.y));
             return tmp;
+        }
+
+        // ---------- Hit feedback ----------
+
+        /// <summary>Spec 2026-12-01 §3.1: full-screen red vignette and four direction diamonds on a ring round the crosshair.</summary>
+        static HitFeedbackView BuildHitFeedback(UiTheme t, Transform parent)
+        {
+            var go = Rect("HitFeedback", parent, Vector2.zero, Vector2.one);
+            var view = go.AddComponent<HitFeedbackView>();
+            view.vignette = Backdrop(go.transform, "Vignette", t.vignetteRed, Color.white);
+            view.vignette.raycastTarget = false;
+            var ring = Rect("Ring", go.transform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f));
+            ((RectTransform)ring.transform).sizeDelta = Vector2.zero;
+            view.indicators = new RectTransform[4];
+            for (int i = 0; i < view.indicators.Length; i++)
+            {
+                var d = Diamond(t, ring.transform, 22f, t.danger);
+                d.name = "Direction" + i;
+                d.raycastTarget = false;
+                d.rectTransform.sizeDelta = new Vector2(22f, 40f);
+                d.rectTransform.anchorMin = d.rectTransform.anchorMax = d.rectTransform.pivot = new Vector2(0.5f, 0.5f);
+                view.indicators[i] = d.rectTransform;
+            }
+            return view;
         }
 
         // ---------- HUD ----------

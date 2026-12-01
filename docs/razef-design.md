@@ -17,14 +17,24 @@ Dokumen ini mencatat **semua keputusan desain dan detail implementasi** prototyp
 | Mouse | Memutar kamera dan membidik (serangan mengarah ke crosshair di tengah layar) |
 | Klik kanan (tahan) | Mode bidik: kamera zoom ke bahu (hanya Panah dan Tongkat) |
 | Klik kiri | Menyerang |
-| Space | **Dodge/dash** [Asumsi] |
+| Shift (gamepad B) | **Dodge/dash** [Asumsi] |
+| Space (gamepad A) | **Loncat** [Asumsi] |
 | E | Interaksi dengan Altar |
 | 1–4 / klik | Memilih kartu di panel MathGate (←/→ + Enter juga bisa, ↓ ke tombol Tetap Tangan Kosong) |
 | F1 | Toggle AI Debug Mode |
 | Esc | Jeda (pause). Di sub-halaman pause: kembali ke halaman utama pause |
 | W/S, panah, Enter, mouse | Navigasi semua menu (main menu, pause, layar akhir) |
 
-- **Dodge** [Asumsi]: dash sejauh 4 unit dalam 0,2 detik. Player kebal selama dash (i-frame). Cooldown 1 detik. Jarak dash tidak dipengaruhi Move Speed.
+- **Dodge** [Asumsi]: dash sejauh 4 unit dalam 0,2 detik. Player kebal selama dash (i-frame). Cooldown 1 detik. Jarak dash tidak dipengaruhi Move Speed. Sejak 2026-12-01 tombolnya **Shift** (dulu Space). Di lantai, player terangkat ±0,1 m dengan pose kaki terangkat (`JumpUp` wizard) lalu mendarat tepat saat dash selesai, jadi kakinya tidak lagi terlihat meluncur ([spec](superpowers/specs/2026-11-19-loncat-dan-dodge-design.md)). **Dodge di udara (air dash)** [Asumsi]: sekali per loncatan, dash 4 m yang sama dengan ketinggian ditahan selama 0,2 detik, lalu jatuh lagi. Cooldown 1 detik dipakai bersama.
+- **Loncat** [Asumsi, ide tim untuk maze trap]: Space. Tinggi puncak 1,0 m, gravitasi 19 m/s², ±0,65 detik di udara, jadi saat berlari 5 m/s lompatannya ±3,2 m (Palu ±2,6 m; Tombak + Phalanx ±1,85 m). Tidak bisa loncat saat dodge. **Double jump** [Asumsi]: satu loncatan tambahan di udara setinggi 0,8 m (kecepatan naik diatur ulang), jadi tinggi maksimum ±1,8 m. Melangkah keluar tepi lalu menekan Space setelah coyote time memakai loncatan udara ini. Semua kesempatan (loncat udara, air dash) pulih saat mendarat. Arah di udara bisa dikendalikan penuh. *Coyote time* dan *jump buffer* 0,1 detik. Menyerang di udara boleh.
+  - Sejak loncat, player memakai **gravitasi sungguhan** dan berdiri di collider apa pun di bawahnya (dulu dikunci di tinggi lantai). Kepala yang menabrak atap langsung menghentikan naiknya. Jatuh lebih dari 8 m di bawah posisi aman terakhir mengembalikan player ke posisi itu tanpa damage (event `FellOut`).
+  - **Untuk pembuat trap:** `PlayerController.IsGrounded`/`IsAirborne`/`AirTime` dan event `Jumped`/`Landed`. `DungeonTrap.Hits(kind, grounded)`: hanya **TrapDoor** (jebakan lantai) yang tidak melukai player di udara. Spikes, Swing, Spear, dan Blade menyerang setinggi badan, jadi loncat tidak menghindarinya. Player yang masih di udara bisa tetap kena kalau mendarat di dalam TrapDoor yang masih aktif. Jarak terjauh di udara kini ±10 m (loncat, double jump, lalu air dash 4 m), tinggi ±1,8 m. Trigger TrapDoor selebar 2,8 m. `AirTime` berisi lama di udara yang sebenarnya (detik).
+- **Feedback saat terkena serangan** (2026-12-01, [spec](superpowers/specs/2026-12-01-feedback-hit-dan-turn-in-place-design.md)) [Asumsi]:
+  - Belah ketupat merah di lingkaran 70 px sekitar crosshair menunjuk arah datangnya serangan relatif ke kamera (atas = depan, bawah = belakang), lalu memudar dalam 0,8 detik. Ada 4 slot, dan serangan dari arah yang hampir sama (±20°) memakai slot yang sama.
+  - Tepi layar berkilat merah (`vignetteRed`, alpha = min(1, damage ÷ 20% HP maks) × 0,6, memudar dalam 0,4 detik), dan kamera bergetar 0,05–0,15 m selama 0,2 detik.
+  - Di bawah 30% HP, tepi layar berdenyut merah pelan (1 Hz).
+  - Hanya untuk damage > 0, jadi tidak muncul saat kebal. Semuanya membeku saat pause.
+- **Turn-in-place** (2026-12-01): saat diam, memutar kamera tidak lagi memutar kaki di lantai. Arah gameplay (bidikan, strafe, serangan) tetap mengikuti kamera. Hanya model yang tertinggal (maks 120°), sementara `AimLook` memutar dada ke arah crosshair. Lewat 60°, kaki melangkah ke samping menyusul dengan kecepatan 300°/detik. Begitu bergerak, di udara, atau dodge, model langsung lurus lagi.
 - **Bahasa:** Indonesia (default) atau English, dipilih di baris pertama **Pengaturan** (main menu maupun pause). Semua teks pemain ikut berganti saat itu juga, termasuk nama senjata, buff, musuh, dan label stat. Pilihan disimpan di PlayerPrefs (`razef.language`).
 - **Kamera (sejak FP/EAS, 2026-11-17): over-the-shoulder gaya Skyrim** ([spec](superpowers/specs/2026-11-17-over-the-shoulder-camera-design.md)). Sebelumnya top-down miring 55°.
   - Kamera berada di belakang bahu kanan player: pivot 1,9 m di atas kaki, geser 0,9 m ke kanan, 4,5 m ke belakang (dikali `LevelRoot.cameraZoom`, jadi Level 6 1,25×). Pitch −35° sampai 60°, awal 15°, FOV 60° **[Asumsi]**.
@@ -357,7 +367,7 @@ Assets/_Game/
 ```
 - Ada tiga assembly: `Razef.Runtime`, `Razef.Editor`, dan `Razef.Tests.EditMode`.
 - Logika inti (perhitungan stat, generator opsi MathGate, skor utility, alur game, matematika flank/cover) ditulis sebagai **class C# biasa**, bukan MonoBehaviour, supaya bisa di-unit-test.
-- Input memakai `InputSystem_Actions`, ditambah action **Aim** (posisi mouse), **Dodge** (Space), **ToggleDebug** (F1), dan **Pause** (Esc). Interact (E) diubah dari "tahan" menjadi "tekan".
+- Input memakai `InputSystem_Actions`, ditambah action **Aim** (posisi mouse), **Dodge** (Shift; Space sampai 2026-12-01), **Jump** (Space, action template), **ToggleDebug** (F1), dan **Pause** (Esc). Interact (E) diubah dari "tahan" menjadi "tekan".
 - Semua prefab, level, UI, dan scene **dibangkitkan dari kode** lewat menu `Razef/Build/*`. Kalau prefab yang dibangkitkan diedit manual lalu builder dijalankan lagi, hasil edit itu tertimpa (builder memakai mode overwrite).
 - **Pengecualian: art level.** Dekorasi tiap level (lantai dan dinding dungeon, pilar, obor, meja alkimia, rak, lilin) disimpan di `Prefabs/Levels/Dressing/Level_N_Dressing.prefab`, dan **diedit manual di prefab itu**. Builder tidak pernah menulis folder `Dressing/`. Builder hanya menempelkan dressing ke level sebagai anak `Dressing`, lalu menyembunyikan tampilan kotak greybox.
   - Collider greybox (lantai, dinding, rintangan) **tetap ada**, tapi tidak terlihat. Dinding dan rintangan harus tetap di layer **Obstacle**, karena garis pandang musuh, peluru, serangan melee, dan cover hanya tertahan oleh layer itu. Collider di dressing (layer Default) hanya menghalangi gerak.
@@ -496,6 +506,7 @@ Model dan animasi dibuat oleh `CharacterBuilder` (dipanggil `Razef/Build/Prefabs
 - `Locomotion`: musuh memakai blend idle → jalan → lari berdasarkan kecepatan NavMeshAgent. Player memakai blend 2D 8 arah (di bawah).
 - `Attack`: dipicu saat serangan dimulai. Kecepatannya disesuaikan supaya klip selesai dalam durasi serangan (0,5×–3×). Player punya dua serangan: ayunan untuk melee, *cast* untuk busur dan tongkat.
 - `Hit`: saat terkena damage.
+- Khusus player, loncat dan dodge di layer dasar: `Airborne` (blend `JumpUp` saat naik dan `JumpAir` saat turun, dari parameter `VerticalSpeed`), `Land` (`JumpEnd`, dilewati cepat kalau player langsung berlari), dan `Dodge` (pose `JumpUp`). Pose loncat baru muncul setelah 0,1 detik di udara atau saat naik, jadi melangkah di sambungan lantai tidak memunculkannya (`CharacterAnimator.ShowAirborne`). Suara langkah tidak diputar selama di udara, dan sekali saat mendarat.
 - Khusus player, `Attack` dan `Hit` diputar di layer kedua `UpperBody` (mask Humanoid: badan, kepala, lengan, jari; kaki tidak). Jadi kaki tetap lari saat player menyerang atau terkena hit sambil bergerak. Layer ini diam di state kosong `Empty`, sehingga layer dasar terlihat. `Die` tetap seluruh badan, dan saat mati layer atas langsung kembali ke `Empty`.
 - `Die`: saat mati.
 
@@ -679,3 +690,5 @@ Jadi build melee yang memukul keras akan didorong menjauh, build ranged diserang
 - **2026-11-19**: animasi lari player tidak lagi meluncur (*foot sliding*): 8 arah lari (lari samping dari paket Humanoid Giant, mundur = lari depan diputar terbalik), klip diatur dari kecepatan kakinya, dan `MoveRate` mengikuti kecepatan sebenarnya. Total tes: 459.
 - **2026-11-19**: serangan dan hit player diputar di layer `UpperBody` (kaki tetap lari saat menyerang sambil bergerak), dan `AimLook` memutar balik tulang punggung supaya dada dan busur menghadap crosshair saat strafe. Total tes: 464.
 - **2026-12-01**: upgrade Unity ke 6000.6.10f1. Versi ini tidak lagi mendukung *Material Location: External* pada import FBX, dan 316 model vendor masih memakainya (peringatan kuning "MaterialLocation.External is obsolete"). Menu `Razef/Fix/Embed Legacy FBX Materials` (`FbxMaterialLocationFixer`) memindahkannya ke material embedded dan me-remap ke file `.mat` yang sama, jadi tampilan tidak berubah. Tes `ImportSettingsTests` menjaga supaya tidak muncul lagi.
+- **2026-12-01**: loncat (Space) dan dodge pindah ke Shift ([spec](superpowers/specs/2026-11-19-loncat-dan-dodge-design.md)). Gravitasi sungguhan, animasi loncat/mendarat/dodge, trap TrapDoor tidak melukai player di udara, halaman Cara Main diperbarui. Setelah review: double jump (0,8 m) dan air dash (1× per loncatan) ditambahkan atas permintaan, dan `AirTime` diperbaiki (sebelumnya tak hingga selama loncatan). Total tes: 484.
+- **2026-12-01**: feedback saat terkena serangan (penunjuk arah, kilatan merah, getaran kamera, denyut HP rendah) dan turn-in-place visual ([spec](superpowers/specs/2026-12-01-feedback-hit-dan-turn-in-place-design.md)). Total tes: 496.

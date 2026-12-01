@@ -21,14 +21,15 @@ namespace Razef.Characters
         [Range(0f, 1f)] public float leanWeight = 0.35f;
         [Tooltip("Largest lean (degrees).")]
         public float maxLean = 20f;
-        [Tooltip("Smoothing of the hips' turn (s): the pelvis swings a few degrees each stride; the chest should not.")]
-        public float hipSmoothTime = 0.12f;
+        [Tooltip("Smoothing of the hips' turn (s). Short: a longer one lags the clip's hip turns (the catch-up side-step, the run's pelvis swing) and swings the chest off the crosshair (0.12 s: up to 30°; 0.03 s: 11°).")]
+        public float hipSmoothTime = 0.03f;
         [Tooltip("Seconds to ease the whole effect in or out (dying lets go).")]
         public float blendTime = 0.2f;
 
         Animator animator;
         PlayerController player;
         Health health;
+        TurnInPlace turn;
         Transform leftThigh, rightThigh;
         Transform[] spine, leanBones;
         float hipYaw, hipVelocity, weight;
@@ -45,6 +46,7 @@ namespace Razef.Characters
             animator = GetComponent<Animator>();
             player = GetComponentInParent<PlayerController>();
             health = GetComponentInParent<Health>();
+            turn = GetComponent<TurnInPlace>();
             leftThigh = animator.GetBoneTransform(HumanBodyBones.LeftUpperLeg);
             rightThigh = animator.GetBoneTransform(HumanBodyBones.RightUpperLeg);
             spine = Bones(HumanBodyBones.Spine, HumanBodyBones.Chest, HumanBodyBones.UpperChest);
@@ -65,10 +67,13 @@ namespace Razef.Characters
             bool alive = health == null || !health.IsDead;
             weight = CameraMath.MoveBlend(weight, alive ? 1f : 0f, dt, blendTime);
             Transform root = player.transform;
-            float hips = HipYaw(leftThigh.position, rightThigh.position, root.forward);
-            hipYaw = posed ? Mathf.SmoothDampAngle(hipYaw, hips, ref hipVelocity, hipSmoothTime, Mathf.Infinity, Mathf.Max(dt, 1e-4f)) : hips;
+            // Only the clip's own hip sway is smoothed (measured against the model); the model's lag behind the root
+            // (TurnInPlace) is added as is, so the chest stays on the crosshair while the camera turns.
+            float sway = HipYaw(leftThigh.position, rightThigh.position, transform.forward);
+            hipYaw = posed ? Mathf.SmoothDampAngle(hipYaw, sway, ref hipVelocity, hipSmoothTime, Mathf.Infinity, Mathf.Max(dt, 1e-4f)) : sway;
+            float modelLag = turn != null ? turn.Offset : 0f;
 
-            Twist = TwistFor(hipYaw, twistWeight, maxTwist) * weight;
+            Twist = TwistFor(hipYaw + modelLag, twistWeight, maxTwist) * weight;
             float lean = LeanFor(player.AimForward, leanWeight, maxLean) * weight;
             var twistStep = Quaternion.AngleAxis(Twist / spine.Length, Vector3.up);
             foreach (var bone in spine) bone.rotation = twistStep * bone.rotation;

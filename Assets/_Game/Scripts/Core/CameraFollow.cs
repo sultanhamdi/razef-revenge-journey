@@ -55,9 +55,25 @@ namespace Razef.Core
         bool debugAim;
         Vector3 pivot, pivotVelocity;
         bool placed;
+        float shakeAmplitude, shakeDuration, shakeLeft;
 
         public float Yaw => yaw;
         public float Pitch => pitch;
+        /// <summary>Current shake offset added to the placed camera (scripted checks).</summary>
+        public Vector3 ShakeOffset { get; private set; }
+
+        /// <summary>A short random shake of up to <paramref name="amplitude"/> metres that fades linearly over
+        /// <paramref name="duration"/> seconds of scaled time (hit feedback, spec 2026-12-01 §3.1). A stronger shake
+        /// replaces a weaker one still running.</summary>
+        public void Shake(float amplitude, float duration)
+        {
+            if (amplitude <= 0f || duration <= 0f) return;
+            float current = shakeLeft > 0f ? shakeAmplitude * shakeLeft / shakeDuration : 0f;
+            if (amplitude < current) return;
+            shakeAmplitude = amplitude;
+            shakeDuration = shakeLeft = duration;
+        }
+
         /// <summary>0 = normal view, 1 = fully zoomed into aim mode.</summary>
         public float AimBlend => aimBlend;
 
@@ -149,7 +165,14 @@ namespace Razef.Core
             distance = snap ? allowed : CameraMath.NextDistance(distance, allowed, dt, recoverTime);
             Vector3 position = shoulder + back * distance;
             position.y = Mathf.Max(position.y, target.position.y + minHeight);
-            transform.SetPositionAndRotation(position, rotation);
+            // Shake after the wall cast: it only jitters the view, it never moves the camera into a wall's place.
+            // Paused (scaled time stopped): hold the last offset instead of jittering.
+            if (Time.deltaTime > 0f)
+            {
+                shakeLeft = Mathf.Max(0f, shakeLeft - Time.deltaTime);
+                ShakeOffset = shakeLeft > 0f ? Random.insideUnitSphere * (shakeAmplitude * shakeLeft / shakeDuration) : Vector3.zero;
+            }
+            transform.SetPositionAndRotation(position + ShakeOffset, rotation);
             if (view == null) view = GetComponent<Camera>();
             if (view != null) view.fieldOfView = Mathf.Lerp(normalFieldOfView, aimFieldOfView, aimBlend);
             placed = true;

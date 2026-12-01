@@ -14,6 +14,7 @@ namespace Razef.UI
         public EndScreenView endScreen;
         public PauseMenuView pauseMenu;
         public InteractPromptView interactPrompt;
+        public HitFeedbackView hitFeedback;
 
         GameManager game;
 
@@ -33,6 +34,7 @@ namespace Razef.UI
                 if (gm.cameraFollow != null) gm.cameraFollow.lookEnabled = !paused;
             };
             hud.Bind(gm);
+            if (hitFeedback != null) hitFeedback.Bind(gm);
             interactPrompt.Bind(gm);
             choicePanel.Bind(Modals);
             endScreen.Bind(Modals);
