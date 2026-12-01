@@ -54,7 +54,43 @@ namespace Razef.AI
         public UtilityContext LastContext { get; private set; }
         public string StateLabel => state?.Label ?? "IDLE";
         public string TargetLabel => state?.Target ?? "None";
-        public bool AttackReady => Definition != null && !Attack.IsBusy && Time.time - Attack.LastAttackTime >= Definition.attackCooldown;
+        public bool AttackReady => Definition != null && !Attack.IsBusy && Time.time - Attack.LastAttackTime >= Definition.attackCooldown * Difficulty.CooldownScale;
+
+        /// <summary>DDA modifiers this enemy was spawned with (design doc §7.5).</summary>
+        public DifficultyModifiers Difficulty { get; private set; } = DifficultyModifiers.Neutral;
+        public float ScaledDamage => Definition.damage * Difficulty.DamageScale;
+        public float ScaledWindup => Definition.windup * Difficulty.WindupScale;
+
+        /// <summary>Flanker hit-and-run: after a strike it backs off until this time before circling in again.</summary>
+        public float RetreatUntil { get; private set; } = float.NegativeInfinity;
+        public bool Retreating => Time.time < RetreatUntil;
+        float flankingSince;
+
+        /// <summary>Flanker feint (design doc §7.6): a fake lunge with the attack glow, to bait the player's dodge.</summary>
+        public float FeintUntil { get; private set; } = float.NegativeInfinity;
+        public bool Feinting => Time.time < FeintUntil;
+        public bool FeintDone { get; private set; }
+        const float FeintSeconds = 0.5f;
+        const float AfterFeintRetreat = 0.7f;
+
+        public void OnBackstabbed()
+        {
+            FlipFlankOffset();
+            RetreatUntil = Time.time + Definition.tuning.retreatSeconds;
+            FeintDone = false;
+        }
+
+        /// <summary>Called by FlankState when the feint lunge ends: break off before the real strike.</summary>
+        public void EndFeint()
+        {
+            FeintUntil = float.NegativeInfinity;
+            Attack.ShowTelegraph(false);
+            RetreatUntil = Time.time + AfterFeintRetreat;
+        }
+
+        /// <summary>The tactician's orders for this enemy (design doc §7.6).</summary>
+        public EnemySquad.SquadOrder Order => Squad != null ? Squad.OrderOf(this) : default;
+        public SquadTactic SquadTactic => Squad != null ? Squad.Tactic : SquadTactic.Press;
 
         void Awake()
         {
@@ -64,9 +100,11 @@ namespace Razef.AI
             Attack = GetComponent<EnemyAttack>();
         }
 
-        public void Initialize(EnemyDefinition definition, EnemySquad squad, LevelRoot level, PlayerCombat player)
+        public void Initialize(EnemyDefinition definition, EnemySquad squad, LevelRoot level, PlayerCombat player,
+            DifficultyModifiers? difficulty = null)
         {
             Definition = definition;
+            Difficulty = difficulty ?? DifficultyModifiers.Neutral;
             Squad = squad;
             Level = level;
             Player = player;
@@ -86,6 +124,8 @@ namespace Razef.AI
                 bossPhase = new BossPhase(definition.boss.phase2Threshold);
             }
             squad.Register(this);
+            if (definition.archetype != EnemyArchetype.Dragon && GetComponent<EnemyIntentCue>() == null)
+                gameObject.AddComponent<EnemyIntentCue>();
             Health.Damaged += OnDamaged;
             Health.Died += OnDied;
 
@@ -111,15 +151,18 @@ namespace Razef.AI
             switch (archetype)
             {
                 case EnemyArchetype.Vanguard:
+                    map[ActionId.Reposition] = new RepositionState(this);
                     map[ActionId.Chase] = new ChaseState(this);
                     map[ActionId.Attack] = new MeleeAttackState(this);
                     break;
                 case EnemyArchetype.Shooter:
+                    map[ActionId.Reposition] = new RepositionState(this);
                     map[ActionId.Shoot] = new ShootState(this);
                     map[ActionId.TakeCover] = new TakeCoverState(this);
                     map[ActionId.Flee] = new FleeState(this);
                     break;
                 case EnemyArchetype.Flanker:
+                    map[ActionId.Reposition] = new RepositionState(this);
                     map[ActionId.FlankPosition] = new FlankState(this);
                     map[ActionId.Backstab] = new BackstabState(this);
                     break;
@@ -160,7 +203,9 @@ namespace Razef.AI
                 Memory.Record(snapshot.Position, now);
                 Squad.ReportSighting(snapshot.Position, now);
             }
-            bool squadSighting = Squad.TryGetRecentSighting(now, tuning.squadShareWindow, out var shared);
+            var order = Squad.OrderOf(this);
+            // Staggered engagement (§7.6): squad reports only count once the tactician released this member.
+            bool squadSighting = Squad.TryGetRecentSighting(now, tuning.squadShareWindow, out var shared) && now >= order.EngageAt;
             if (!sees && squadSighting) Memory.Record(shared, now);
 
             Vector3 toPlayer = snapshot.Position - transform.position;
@@ -178,9 +223,15 @@ namespace Razef.AI
                 Player = snapshot,
                 PlayerApproaching = toEnemy.sqrMagnitude > 1e-4f && Vector3.Dot(snapshot.Velocity, toEnemy.normalized) > 0.5f,
                 InAttackRange = toPlayer.magnitude <= Definition.attackRange,
-                HasAttackToken = Squad.Tokens.CanAcquire(this),
+                HasAttackToken = Squad.Tokens.CanAcquire(this, now),
                 AttackReady = AttackReady,
                 IsBehindPlayer = FlankMath.IsBehind(snapshot.Position, snapshot.Forward, transform.position, tuning.backstabMinAngle),
+                Tactic = Squad.Tactic,
+                Role = order.Role,
+                HasSlot = order.HasSlot,
+                Slot = order.Slot,
+                PlayerTargetingMe = order.Targeted,
+                PlayerBusyWithOther = Squad.PlayerBusyWithOther(this),
             });
             LastContext = context;
 
@@ -201,6 +252,24 @@ namespace Razef.AI
                 context.CoverFatigued = coverFatigue.Fatigued;
                 context.HasValidCover = context.IsAware && Squad.HasCover(this, PlayerChest);
                 context.FleeBlocked = Time.time < fleeBlockedUntil;
+            }
+            if (Definition.archetype == EnemyArchetype.Flanker)
+            {
+                if (CurrentAction != ActionId.FlankPosition || Retreating || Feinting) flankingSince = Time.time;
+                context.FlankPatienceExpired = Time.time - flankingSince >= Definition.tuning.flankPatience;
+                // Patience ran out with no opening: maybe feint first to bait a dodge (§7.6). Higher DDA skill feints more.
+                if (context.FlankPatienceExpired && !FeintDone && context.IsAware)
+                {
+                    FeintDone = true;
+                    if (Random.value < Squad.Tuning.feintChance * Squad.Skill)
+                    {
+                        FeintUntil = Time.time + FeintSeconds;
+                        flankingSince = Time.time;
+                        context.FlankPatienceExpired = false;
+                    }
+                }
+                context.FeintDone = FeintDone;
+                context.Retreating = Retreating || Feinting;
             }
             if (Definition.archetype == EnemyArchetype.Dragon)
             {

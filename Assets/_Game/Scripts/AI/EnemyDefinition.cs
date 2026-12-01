@@ -21,6 +21,8 @@ namespace Razef.AI
         public float squadShareWindow = 0.5f;
         public float patrolScore = 0.15f;
         public float searchScore = 0.5f;
+        [Tooltip("Going to the squad tactician's slot (Reserve/Support/Regroup), design doc §7.6.")]
+        public float repositionScore = 0.6f;
 
         [Header("Vanguard")]
         public float chaseBase = 0.4f;
@@ -47,6 +49,12 @@ namespace Razef.AI
         public float coverFatigueMultiplier = 0.5f;
         public float fleeScore = 0.95f;
         public float fleeDistance = 4f;
+        [Tooltip("Telegraph before each shot: the Shooter glows, then fires at the predicted position.")]
+        public float shotWindup = 0.3f;
+        [Tooltip("Suppress & Advance burst (design doc §7.6): projectiles per shot, fan angle, damage per projectile.")]
+        public int suppressCount = 3;
+        public float suppressSpreadDeg = 12f;
+        public float suppressDamageScale = 0.6f;
 
         [Header("Flanker")]
         public float flankScore = 0.6f;
@@ -55,6 +63,15 @@ namespace Razef.AI
         public float flankRadius = 3.5f;
         public float flankAngle = 135f;
         public float backstabMultiplier = 1.5f;
+        [Tooltip("Seconds of circling without getting behind before the Flanker strikes from the side (×1 damage).")]
+        public float flankPatience = 3f;
+        [Tooltip("Seconds the Flanker backs off after a strike (hit-and-run).")]
+        public float retreatSeconds = 1.2f;
+
+        [Header("Vanguard ring (design doc §7.5)")]
+        [Tooltip("Seconds between steps around the ring while waiting for an attack token.")]
+        public float strafeInterval = 1.2f;
+        public float strafeStepDeg = 30f;
 
         [Header("Dragon (design doc §18, [Asumsi])")]
         public float dragonChaseScore = 0.4f;

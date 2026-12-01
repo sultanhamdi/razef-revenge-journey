@@ -242,6 +242,50 @@ Bentuk rumus di bawah ini tetap. Konstantanya bisa disetel di data musuh.
 - **Token serangan:** maksimal **2 musuh melee** (Vanguard + Flanker) menyerang bersamaan. Sisanya **mengepung di cincin berjarak 3** dari player. Yang memegang token mendekat sampai 60% dari range serangnya.
 - **Reservasi cover:** dua Shooter tidak memakai cover yang sama.
 - Kalau player mati, semua musuh berhenti "sadar" dan kembali patroli.
+- **Ritme serangan [Asumsi]:** setelah pemegang token selesai menyerang, token baru tertutup selama *token gap* (diatur DDA, 0,35–1 detik). Musuh menyerang bergiliran, tidak menumpuk di frame yang sama.
+
+### 7.5 Peningkatan combat & Dynamic Difficulty Adjustment [Asumsi, Tambahan]
+Peningkatan perilaku (konstanta di `UtilityTuning`):
+- **Shooter:** setiap tembakan diawali *telegraph* 0,3 detik (badan menyala), lalu membidik **posisi prediksi** player: `posisi + kecepatan × waktu tempuh peluru × aimLead` (`AimMath.Lead`). Bergerak menyamping tidak lagi otomatis menghindari semua peluru, tapi tetap bisa di-dodge karena ada telegraph dan aimLead < 1.
+- **Flanker:** kalau sudah berputar `flankPatience` = 3 detik tanpa berhasil ke belakang, ia boleh menyerang dari samping (×1, label `STRIKE`). Backstab dari belakang tetap ×1,5. Setelah menyerang ia **mundur** `retreatSeconds` = 1,2 detik ke titik flank lebar (label `FLANK (RETREAT)`): hit-and-run sungguhan.
+- **Vanguard:** saat menunggu token di cincin, ia **bergeser memutar** 30° setiap ±1,2 detik (arah acak, berbalik kalau terhalang), bukan diam. Musuh jadi tersebar dan terus bergerak.
+
+**DDA (`DifficultyDirector`, setting di `GameConfig.difficulty`):**
+- Nilai *level* di rentang −1 (mudah) … 0 (angka GDD asli) … +1 (sulit). Mulai 0 setiap run baru.
+- Diukur per combat room: **HP yang hilang** (target 35% Max HP) dan **waktu clear** (target 60 detik). Saat room clear: `Δ = 1,2 × (0,35 − hpHilang) + 0,15 × clamp((60 − detik)/60)`, dibatasi ±0,35 per room.
+- Level baru hanya dipakai musuh **room berikutnya**, tidak pernah di tengah pertarungan.
+- Efek pada level ±1: damage ×(1 ± 0,05), cooldown serangan ×(1 ∓ 0,1), windup ×(1 ∓ 0,2), aimLead Shooter 0,3 → 0,9, token gap 1,0 → 0,35 detik.
+- **DDA terutama mengatur kecerdasan, bukan damage:** level juga menentukan *skill* squad (0–1, lihat §7.6). Skill tinggi: tactician lebih sering memilih taktik terkoordinasi, musuh masuk pertarungan lebih cepat, Flanker lebih sering feint. Skill rendah: squad lebih sering memakai Press biasa. (Rentang damage dikecilkan dari ±15% ke ±5% setelah playtest: musuh terasa "cuma menang damage".)
+- **Tidak diubah:** jumlah dan komposisi musuh per level (angka GDD) dan HP musuh. Boss naga belum terpengaruh DDA.
+- Terlihat di F1 Debug Mode: baris `DDA +0.12 · dmg x1.02 · lead 0.64` di billboard tiap musuh.
+- Kenapa bukan Reinforcement Learning: Utility AI + FSM tetap bisa dijelaskan dan ditampilkan di Debug Mode (syarat GDD), sedangkan RL butuh training mahal dan hasilnya black box.
+
+### 7.6 Squad Tactician: strategi tim [Asumsi, Tambahan]
+Masalah dari playtest: setiap musuh berpikir sendiri, jadi semuanya sampai ke keputusan yang sama ("kejar") dan berbondong-bondong. Solusinya satu lapisan Utility AI di **level squad** (`EnemySquad` + `TacticPlanner`, konstanta di `GameConfig.squad`). Setiap 0,4 detik ia memilih satu **taktik** untuk tim, membagi **peran**, dan memberi tiap musuh **slot posisi**. Skor utility individu membaca peran itu.
+
+**Taktik** (dipilih dengan skor; dipertahankan minimal 3 detik, diganti hanya kalau lawannya unggul ≥ 0,1):
+| Taktik | Syarat | Skor |
+|---|---|---|
+| Press | selalu | 0,3 |
+| Pincer | ada Vanguard + Flanker (atau ≥ 2 melee: 0,55) | 0,7 × koordinasi |
+| Suppress & Advance | ada Shooter + melee | (0,6, +0,15 lawan player ranged) × koordinasi |
+| Bait & Punish | player melee dan ≥ 2 melee | (0,45 + 0,35 × ancaman damage player) × koordinasi |
+| Regroup | squad tinggal ≤ 40% (dari ≥ 3, sisa ≥ 2) | 0,9, maksimal 4 detik, lalu cooldown 12 detik |
+
+Koordinasi = lerp(0,4; 1,15; skill DDA). Skill 0 membuat Pincer (0,28) kalah dari Press.
+
+**Peran:** maksimal **2 melee aktif** sekaligus. *Anchor* = Vanguard terdekat (menekan dari depan). *Pincer* = Flanker (atau melee kedua). Shooter selalu *Support*. Sisanya *Reserve* (menunggu di cincin radius 6 dan hanya bertarung kalau player mendatanginya). Saat Regroup, semua melee menjadi *Regroup*. Anggota yang sudah aktif mempertahankan perannya (sticky), supaya peran tidak bertukar tiap detik.
+
+**Slot posisi** (diukur dari arah player → Anchor): Pincer di 150° (seberang Anchor, sisi tempat ia sudah berada; Pincer kedua di sisi lain). Support di ±70°, radius 9. Reserve bergantian kiri-kanan di ±100° (−25° per pasangan), radius 6. Regroup ke titik kumpul di belakang Shooter, 5 unit menjauh dari player. Dengan slot ini musuh tersebar mengelilingi player, tidak bergumpal.
+
+**Masuk bertahap:** saat squad pertama kali melihat player, anggota dilepas satu per satu, terdekat dulu, berjeda 0,8 detik × lerp(1,5; 0,5; skill). Sebelum giliran, laporan squad diabaikan (penglihatan sendiri dan kena damage tetap berlaku).
+
+**Membaca player** (`PlayerSnapshot`): arah serangan terakhir, sisa cooldown serangan, dan sisa cooldown dodge. *Opening* = player baru menyerang atau baru dodge. *Targeted* = ayunan player mengarah ke musuh itu (kerucut 50°, ≤ 6 unit).
+- **Vanguard:** Reserve dan Regroup pakai state baru `REPOSITION` (label RESERVE/REGROUP), bukan Chase. Pincer berputar ke slot seberang Anchor dulu (label PINCER). Saat Bait & Punish, Anchor menari di luar jangkauan player (label BAIT) dan anggota aktif hanya menyerang saat ada opening atau saat player sibuk menyerang musuh lain.
+- **Flanker:** serangan hanya saat ada celah: di belakang player, player sibuk dengan musuh lain, atau player baru menyerang/dodge yang tidak mengarah padanya. Kalau patience habis tanpa celah, ia **feint** dulu: menerjang 0,5 detik sambil menyala seperti serangan asli (peluang 0,8 × skill), lalu mundur. Dodge player terpancing, dan cooldown dodge itu menjadi celah serangan sungguhan. Pada taktik selain Press ia menuju slot Pincer.
+- **Shooter:** saat Suppress & Advance menembak kipas 3 peluru (±12°, masing-masing 60% damage, label SUPPRESS). Kalau kehilangan LOS, ia pindah ke slot Support (`REPOSITION`), bukan ke posisi terakhir.
+
+**Terbaca tanpa F1:** cincin tipis di kaki tiap musuh (`EnemyIntentCue`) berwarna sesuai peran: Anchor merah, Pincer ungu, Support kuning, Reserve abu-abu, Regroup biru. Cincin berdenyut membesar saat peran berganti dan saat musuh mulai sadar. Di F1 billboard ada baris `Squad: Pincer · Role: Anchor`.
 
 ---
 
@@ -679,3 +723,5 @@ Jadi build melee yang memukul keras akan didorong menjauh, build ranged diserang
 - **2026-11-19**: animasi lari player tidak lagi meluncur (*foot sliding*): 8 arah lari (lari samping dari paket Humanoid Giant, mundur = lari depan diputar terbalik), klip diatur dari kecepatan kakinya, dan `MoveRate` mengikuti kecepatan sebenarnya. Total tes: 459.
 - **2026-11-19**: serangan dan hit player diputar di layer `UpperBody` (kaki tetap lari saat menyerang sambil bergerak), dan `AimLook` memutar balik tulang punggung supaya dada dan busur menghadap crosshair saat strafe. Total tes: 464.
 - **2026-12-01**: upgrade Unity ke 6000.6.10f1. Versi ini tidak lagi mendukung *Material Location: External* pada import FBX, dan 316 model vendor masih memakainya (peringatan kuning "MaterialLocation.External is obsolete"). Menu `Razef/Fix/Embed Legacy FBX Materials` (`FbxMaterialLocationFixer`) memindahkannya ke material embedded dan me-remap ke file `.mat` yang sama, jadi tampilan tidak berubah. Tes `ImportSettingsTests` menjaga supaya tidak muncul lagi.
+- **2026-12-01**: peningkatan combat musuh dan DDA (§7.5): Shooter telegraph + bidikan prediksi, Flanker patience + retreat, Vanguard bergeser di cincin, jeda token squad, `DifficultyDirector`.
+- **2026-12-01**: playtest: musuh berbondong-bondong dan "cuma menang damage". Ditambah Squad Tactician (§7.6): taktik tim (Press/Pincer/Suppress & Advance/Bait & Punish/Regroup), peran dan slot posisi, masuk bertahap, membaca opening player, feint Flanker, burst suppress Shooter, cincin peran. DDA kini mengatur skill squad; rentang damage ±15% → ±5%. Total tes: 497.
