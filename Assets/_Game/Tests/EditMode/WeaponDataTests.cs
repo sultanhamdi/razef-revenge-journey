@@ -24,6 +24,61 @@ namespace Razef.Tests
             Assert.AreEqual(damage, w.damage, 1e-4f, "damage");
         }
 
+        /// <summary>Spec 2026-12-06 §3.1: seconds from click to impact, and which player attack clip plays.</summary>
+        [TestCase("fists", 0.10f, 0)]
+        [TestCase("sword", 0.12f, 0)]
+        [TestCase("spear", 0.20f, 1)]
+        [TestCase("hammer", 0.35f, 2)]
+        [TestCase("bow", 0.10f, 1)]
+        [TestCase("staff", 0f, 1)]
+        public void Weapon_WindupAndAnimation(string id, float windup, int anim)
+        {
+            var w = LoadWeapon(id);
+            Assert.AreEqual(windup, w.windup, 1e-4f, "windup");
+            Assert.AreEqual(anim, w.attackAnimation, "attackAnimation");
+        }
+
+        /// <summary>A hit always lands before the next attack can start.</summary>
+        [Test]
+        public void Windup_NeverExceedsCooldown()
+        {
+            foreach (var id in Armed.Concat(new[] { "fists" }))
+            {
+                var w = LoadWeapon(id);
+                var stats = Razef.Stats.StatCalculator.Compute(w, new Razef.Stats.BuffDefinition[0]);
+                Assert.Less(Razef.Player.PlayerCombat.WindupFor(w, stats), stats.AttackCooldown, id);
+                // Cooldown buffs (Dual Wield ×0.5, Lightning Thrust ×0.3) still leave room for the windup.
+                // Overcharge's cast delay (1.2 s) passing the staff cooldown is the GDD's own trade-off.
+                foreach (var b in w.buffs.Where(b => b.id != "overcharge"))
+                {
+                    var buffed = Razef.Stats.StatCalculator.Compute(w, new[] { b });
+                    Assert.Less(Razef.Player.PlayerCombat.WindupFor(w, buffed), buffed.AttackCooldown, id + "+" + b.id);
+                }
+            }
+        }
+
+        [Test]
+        public void Staff_WindupIsItsCastDelay()
+        {
+            var w = LoadWeapon("staff");
+            var stats = Razef.Stats.StatCalculator.Compute(w, new Razef.Stats.BuffDefinition[0]);
+            Assert.AreEqual(0.2f, Razef.Player.PlayerCombat.WindupFor(w, stats), 1e-4f);
+        }
+
+        /// <summary>Final review: a dodge anywhere in the windup cancels the hit, even one that has ended by the impact.</summary>
+        [Test]
+        public void HitLands_OnlyWithoutDeathOrDodgeDuringTheWindup()
+        {
+            Assert.IsTrue(Razef.Player.PlayerCombat.HitLands(dead: false, dodging: false, dodgesAtClick: 3, dodgesNow: 3));
+            Assert.IsFalse(Razef.Player.PlayerCombat.HitLands(dead: true, dodging: false, dodgesAtClick: 3, dodgesNow: 3), "dead");
+            Assert.IsFalse(Razef.Player.PlayerCombat.HitLands(dead: false, dodging: true, dodgesAtClick: 3, dodgesNow: 3), "dodging at impact");
+            Assert.IsFalse(Razef.Player.PlayerCombat.HitLands(dead: false, dodging: false, dodgesAtClick: 3, dodgesNow: 4), "dodge already over");
+        }
+
+        [Test]
+        public void Hammer_WindupIsTheOverheadSlam() =>
+            Assert.AreEqual(0.35f, LoadWeapon("hammer").windup, 1e-4f, "hammer hits as the overhead slam lands");
+
         [Test]
         public void Staff_HasCastDelay() => Assert.AreEqual(0.2f, LoadWeapon("staff").castDelay, 1e-4f);
 

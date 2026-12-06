@@ -25,6 +25,8 @@ MonoBehaviour:
   aoeRadius: 0
   castDelay: 0
   knockback: 0
+  windup: 0.1
+  attackAnimation: 1
   projectileSpeed: 25
   arcAngle: 0
   pierceWidth: 0

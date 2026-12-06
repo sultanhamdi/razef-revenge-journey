@@ -327,6 +327,15 @@ MonoBehaviour:
   attackClipLengths:
   - 1
   - 0.6666667
+  - 1.3333334
+  attackStart:
+  - 0.25
+  - 0.55
+  - 0
+  attackImpact:
+  - 0.53
+  - 0.9
+  - 0.48
   corpseSeconds: 1.8
 --- !u!114 &2352393702394297051
 MonoBehaviour:

@@ -23,6 +23,10 @@ namespace Razef.Stats
         public float aoeRadius;
         public float castDelay;
         public float knockback;
+        [Tooltip("Seconds from the click to the impact frame (damage, VFX, sound). The staff uses its cast delay instead.")]
+        public float windup;
+        [Tooltip("Player attack clip: 0 = slash (Attack01), 1 = thrust (Attack02Start), 2 = ground slam (Attack04).")]
+        public int attackAnimation;
 
         [Header("Attack shape")]
         public float projectileSpeed;

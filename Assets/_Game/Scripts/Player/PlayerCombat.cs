@@ -20,8 +20,19 @@ namespace Razef.Player
         PlayerInputReader input;
         PlayerWeaponVisual visual;
         bool casting;
+        int dodges;   // dodges started so far: a dodge during a windup cancels its hit
+        PlayerController dodgeSource;
 
-        public const float HammerSwingDelay = 0.35f;
+        /// <summary>A delayed hit lands only if the player is alive, not dodging, and hasn't dodged since the click.</summary>
+        public static bool HitLands(bool dead, bool dodging, int dodgesAtClick, int dodgesNow) =>
+            !dead && !dodging && dodgesAtClick == dodgesNow;
+
+        /// <summary>Seconds from the click to the hit: the staff's cast delay, otherwise the weapon's windup (spec 2026-12-06).</summary>
+        public static float WindupFor(WeaponDefinition weapon, ComputedStats stats)
+        {
+            if (stats != null && stats.AttackType == AttackType.MagicProjectile) return Mathf.Max(0f, stats.CastDelay);
+            return weapon != null ? Mathf.Max(0f, weapon.windup) : 0f;
+        }
 
         public PlayerBuild Build { get; private set; }
         public float AttackCooldownRemaining { get; private set; }
@@ -48,7 +59,18 @@ namespace Razef.Player
             controller = GetComponent<PlayerController>();
             input = GetComponent<PlayerInputReader>();
             visual = GetComponent<PlayerWeaponVisual>();
+            WatchDodges();
         }
+
+        void WatchDodges()
+        {
+            if (dodgeSource == controller) return;
+            if (dodgeSource != null) dodgeSource.Dodged -= OnDodged;
+            dodgeSource = controller;
+            if (dodgeSource != null) dodgeSource.Dodged += OnDodged;
+        }
+
+        void OnDodged() => dodges++;
 
         void OnDisable()
         {
@@ -59,6 +81,7 @@ namespace Razef.Player
         {
             if (health == null) health = GetComponent<Health>();
             if (controller == null) controller = GetComponent<PlayerController>();
+            WatchDodges();
             if (input == null) input = GetComponent<PlayerInputReader>();
             if (visual == null) visual = GetComponent<PlayerWeaponVisual>();
             if (visual != null) visual.Init();
@@ -77,6 +100,7 @@ namespace Razef.Player
         void OnDestroy()
         {
             if (Build != null) Build.Changed -= ApplyStats;
+            if (dodgeSource != null) dodgeSource.Dodged -= OnDodged;
         }
 
         void ApplyStats()
@@ -107,14 +131,12 @@ namespace Razef.Player
             AttackCooldownRemaining = stats.AttackCooldown;
             AttackStarted?.Invoke(stats.AttackType, stats.AttackCooldown);
 
-            if (stats.AttackType == AttackType.MagicProjectile && stats.CastDelay > 0f)
+            float windup = WindupFor(Build.Weapon, stats);
+            if (stats.AttackType == AttackType.MagicProjectile && windup > 0f)
+                CastStarted?.Invoke(windup);
+            if (windup > 0f)
             {
-                CastStarted?.Invoke(stats.CastDelay);
-                StartCoroutine(DelayThenFire(direction, stats, stats.CastDelay));
-            }
-            else if (stats.AttackType == AttackType.Radial && HammerSwingDelay > 0f)
-            {
-                StartCoroutine(DelayThenFire(direction, stats, HammerSwingDelay));
+                StartCoroutine(DelayThenFire(direction, stats, windup));
             }
             else
             {
@@ -126,9 +148,10 @@ namespace Razef.Player
         IEnumerator DelayThenFire(Vector3 direction, ComputedStats stats, float delay)
         {
             casting = true;
+            int dodgesAtClick = dodges;
             yield return new WaitForSeconds(delay);
             casting = false;
-            if (!health.IsDead && (controller == null || !controller.IsDodging))
+            if (HitLands(health.IsDead, controller != null && controller.IsDodging, dodgesAtClick, dodges))
             {
                 if (controller != null) direction = controller.AimDirection;
                 Fire(direction, stats);

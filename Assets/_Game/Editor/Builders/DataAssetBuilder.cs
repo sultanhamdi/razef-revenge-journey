@@ -177,7 +177,8 @@ namespace Razef.Editor
                 float damage, float cooldown, float range, float move, float defense,
                 float aoe = 0f, float castDelay = 0f, float knockback = 0f, float projectileSpeed = 0f,
                 float arc = 0f, float pierceWidth = 0f, float spread = 0f, bool unarmed = false, string[] buffIds = null,
-                string attackVfx = null, string hitVfx = null, string projectileAsset = null)
+                string attackVfx = null, string hitVfx = null, string projectileAsset = null,
+                float windup = 0f, int anim = 0)
             {
                 var path = $"{WeaponDir}/Weapon_{asset}.asset";
                 var w = BuilderUtil.LoadOrCreate<WeaponDefinition>(path, overwrite, out _);
@@ -199,6 +200,8 @@ namespace Razef.Editor
                 w.pierceWidth = pierceWidth;
                 w.spreadAngle = spread;
                 w.isUnarmed = unarmed;
+                w.windup = windup;
+                w.attackAnimation = anim;
                 GameObject ResolveVfx(string pathOrName)
                 {
                     if (string.IsNullOrEmpty(pathOrName)) return null;
@@ -231,34 +234,40 @@ namespace Razef.Editor
             Weapon("fists", "Fists", "Tinju", new Color(0.95f, 0.78f, 0.62f), AttackType.MeleeArc,
                 damage: 10f, cooldown: 0.4f, range: 1.5f, move: 0f, defense: 0f, arc: 90f, unarmed: true,
                 attackVfx: "Assets/_Game/Prefabs/VFX/VFX_ClawSwipe.prefab",
-                hitVfx: "Assets/JMO Assets/Cartoon FX Remaster/CFXR Prefabs/Sword Trails/Plain/CFXR4 Sword Hit PLAIN (Cross).prefab");
+                hitVfx: "Assets/JMO Assets/Cartoon FX Remaster/CFXR Prefabs/Sword Trails/Plain/CFXR4 Sword Hit PLAIN (Cross).prefab",
+                windup: 0.10f, anim: 0);
             Weapon("sword", "Sword", "Pedang", new Color(0.80f, 0.82f, 0.88f), AttackType.MeleeArc,
                 damage: 15f, cooldown: 0.5f, range: 2.5f, move: 0f, defense: 0.10f, arc: 90f,
                 buffIds: new[] { "bloodthirsty", "dual_wield", "heavy_blade" },
                 attackVfx: "Assets/_Game/Prefabs/VFX/VFX_SwordSlash_Clean.prefab",
-                hitVfx: "Assets/JMO Assets/Cartoon FX Remaster/CFXR Prefabs/Sword Trails/Plain/CFXR4 Sword Hit PLAIN (Cross).prefab");
+                hitVfx: "Assets/JMO Assets/Cartoon FX Remaster/CFXR Prefabs/Sword Trails/Plain/CFXR4 Sword Hit PLAIN (Cross).prefab",
+                windup: 0.12f, anim: 0);
             Weapon("bow", "Bow", "Panah", new Color(0.35f, 0.75f, 0.35f), AttackType.Projectile,
                 damage: 12f, cooldown: 0.3f, range: 15f, move: 0.15f, defense: -0.15f, projectileSpeed: 25f, spread: 30f,
                 buffIds: new[] { "spread_shot", "sniper_string", "agility_draw" },
                 attackVfx: null,
                 hitVfx: "Assets/Free Slash VFX/Prefabs/Impact.prefab",
-                projectileAsset: "Assets/_Game/Prefabs/Projectiles/ArrowProjectile.prefab");
+                projectileAsset: "Assets/_Game/Prefabs/Projectiles/ArrowProjectile.prefab",
+                windup: 0.10f, anim: 1);
             Weapon("spear", "Spear", "Tombak", new Color(0.95f, 0.55f, 0.20f), AttackType.Pierce,
                 damage: 18f, cooldown: 0.8f, range: 4.5f, move: -0.05f, defense: 0f, pierceWidth: 1f,
                 buffIds: new[] { "phalanx_stance", "long_reach", "lightning_thrust" },
                 attackVfx: "Assets/_Game/Prefabs/VFX/VFX_SpearThrust_Clean.prefab",
-                hitVfx: "Assets/JMO Assets/Cartoon FX Remaster/CFXR Prefabs/Sword Trails/Fire/CFXR4 Sword Hit FIRE (Cross).prefab");
+                hitVfx: "Assets/JMO Assets/Cartoon FX Remaster/CFXR Prefabs/Sword Trails/Fire/CFXR4 Sword Hit FIRE (Cross).prefab",
+                windup: 0.20f, anim: 1);
             Weapon("hammer", "Hammer", "Palu", new Color(0.45f, 0.45f, 0.50f), AttackType.Radial,
                 damage: 30f, cooldown: 1.5f, range: 3.5f, move: -0.20f, defense: 0.20f, aoe: 3.5f, knockback: 8f,
                 buffIds: new[] { "earthquake", "berserker_smash", "lightweight_alloy" },
                 attackVfx: "Assets/JMO Assets/Cartoon FX Remaster/CFXR Prefabs/Impacts/CFXR2 Ground Hit.prefab",
-                hitVfx: "Assets/JMO Assets/Cartoon FX Remaster/CFXR Prefabs/Impacts/CFXR Hit D 3D (Yellow).prefab");
+                hitVfx: "Assets/JMO Assets/Cartoon FX Remaster/CFXR Prefabs/Impacts/CFXR Hit D 3D (Yellow).prefab",
+                windup: 0.35f, anim: 2);
             Weapon("staff", "Staff", "Tongkat Sihir", new Color(0.60f, 0.40f, 0.95f), AttackType.MagicProjectile,
                 damage: 25f, cooldown: 1.0f, range: 12f, move: 0f, defense: 0f, aoe: 2.5f, castDelay: 0.2f, projectileSpeed: 15f,
                 buffIds: new[] { "overcharge", "mana_shield", "homing_missile" },
                 attackVfx: null,
                 hitVfx: "Assets/JMO Assets/Cartoon FX Remaster/CFXR Prefabs/Explosions/CFXR Explosion 1.prefab",
-                projectileAsset: VFXBuilder.MagicOrbPath);
+                projectileAsset: VFXBuilder.MagicOrbPath,
+                anim: 1);
 
             AssetDatabase.SaveAssets();
         }

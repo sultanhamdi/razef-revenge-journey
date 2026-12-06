@@ -201,13 +201,6 @@ namespace Razef.Tests
         }
 
         [Test]
-        public void HammerSwingDelay_MatchesOverheadSlamTiming()
-        {
-            Assert.AreEqual(0.35f, PlayerCombat.HammerSwingDelay, 0.01f,
-                "Hammer swing delay must be 0.35s to synchronize with the overhead slam down animation.");
-        }
-
-        [Test]
         public void HammerRadialVfx_ScalesToMatchAoERadius_AndDoublesForEarthquake()
         {
             var go = new GameObject("Player_Test");
