@@ -65,19 +65,29 @@ namespace Razef.Tests
 
         /// <summary>The held bow is a bit shorter than the ~2 m character (at holdScale 1.8 it stood 2.8 m tall), but
         /// still reads as a bow from behind, not a twig.</summary>
-        [Test]
-        public void Bow_HeldLength_IsShorterThanThePlayer()
+        /// <summary>Held length of a weapon's model (longest mesh extent × holdScale), in metres.</summary>
+        static float HeldLength(string id)
         {
-            var bow = LoadWeapon("bow");
+            var weapon = LoadWeapon(id);
             float longest = 0f;
-            foreach (var mf in bow.visualPrefab.GetComponentsInChildren<UnityEngine.MeshFilter>(true))
+            foreach (var mf in weapon.visualPrefab.GetComponentsInChildren<UnityEngine.MeshFilter>(true))
             {
                 var size = UnityEngine.Vector3.Scale(mf.sharedMesh.bounds.size, mf.transform.lossyScale);
                 longest = UnityEngine.Mathf.Max(longest, size.x, size.y, size.z);
             }
-            float held = longest * bow.holdScale.y;
-            Assert.That(held, Is.InRange(1.3f, 1.8f), $"held bow length {held:0.00} m");
+            return longest * weapon.holdScale.y;
         }
+
+        [Test]
+        public void Bow_HeldLength_IsShorterThanThePlayer() =>
+            Assert.That(HeldLength("bow"), Is.InRange(1.3f, 1.8f), "held bow length");
+
+        /// <summary>From the over-the-shoulder camera a 3.6 m staff and a 3.7 m spear (tuned for the old top-down view)
+        /// tower over the ~2 m wizard. A staff reaches about the shoulder, a spear a little above the head.</summary>
+        [TestCase("staff", 1.5f, 2.0f)]
+        [TestCase("spear", 1.9f, 2.5f)]
+        public void LongWeapons_FitTheCharacter(string id, float min, float max) =>
+            Assert.That(HeldLength(id), Is.InRange(min, max), $"held {id} length");
 
         [Test]
         public void AllWeaponsAndBuffs_HaveIconsAssigned()

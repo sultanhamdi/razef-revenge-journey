@@ -198,6 +198,9 @@ namespace Razef.Editor
             var so = new SerializedObject(visual);
             so.FindProperty("mainHandMount").objectReferenceValue = mountR;
             so.FindProperty("offHandMount").objectReferenceValue = mountL;
+            // URP particles for the buff and cast effects: a build has no AssetDatabase, and Shader.Find may be stripped.
+            so.FindProperty("buffParticleMaterial").objectReferenceValue =
+                AssetDatabase.LoadAssetAtPath<Material>(VFXBuilder.VfxMatDir + "/M_VFX_Additive.mat");
             so.ApplyModifiedPropertiesWithoutUndo();
 
             SetLayerRecursively(root, Layers.Player);
