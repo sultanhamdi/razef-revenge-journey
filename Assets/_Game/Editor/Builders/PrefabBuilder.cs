@@ -183,7 +183,6 @@ namespace Razef.Editor
             root.AddComponent<PlayerController>();
             var combat = root.AddComponent<PlayerCombat>();
             combat.projectilePrefab = AssetDatabase.LoadAssetAtPath<GameObject>(PlayerProjectilePath).GetComponent<Projectile>();
-            combat.flashMaterial = GreyboxMaterials.Get("AttackFlash", Color.white, transparent: true);
 
             var model = CharacterBuilder.AddModel(root, "player", 2f, Razef.Stats.PlayerBase.MoveSpeed);
             model.animator.gameObject.AddComponent<Razef.Characters.AimLook>();
@@ -201,6 +200,8 @@ namespace Razef.Editor
             // URP particles for the buff and cast effects: a build has no AssetDatabase, and Shader.Find may be stripped.
             so.FindProperty("buffParticleMaterial").objectReferenceValue =
                 AssetDatabase.LoadAssetAtPath<Material>(VFXBuilder.VfxMatDir + "/M_VFX_Additive.mat");
+            // Melee swing trails and the hammer's ground ring (spec 2026-12-08).
+            so.FindProperty("trailMaterial").objectReferenceValue = VFXBuilder.EnsureTrailMaterial();
             so.ApplyModifiedPropertiesWithoutUndo();
 
             SetLayerRecursively(root, Layers.Player);

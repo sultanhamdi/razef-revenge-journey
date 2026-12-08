@@ -309,7 +309,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Razef.Runtime::Razef.Player.PlayerCombat
   projectilePrefab: {fileID: 8885726852253544898, guid: 0fcaf1226e3bf8d44aff8960a2f2a947, type: 3}
-  flashMaterial: {fileID: 2100000, guid: 7f3d94598aa06a242a82ab72a8e19417, type: 2}
 --- !u!114 &1299336668718019304
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -353,6 +352,7 @@ MonoBehaviour:
   offHandMount: {fileID: 5218721657084829637}
   proceduralMotion: 0
   buffParticleMaterial: {fileID: 2100000, guid: 67a2176a74fe8f84f94f2942182acb61, type: 2}
+  trailMaterial: {fileID: 2100000, guid: 1fb5a79698494d347a8530ecbb91334e, type: 2}
 --- !u!1 &1011013263184468483
 GameObject:
   m_ObjectHideFlags: 0

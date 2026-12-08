@@ -139,6 +139,8 @@ namespace Razef.Tests
 
         /// <summary>From the over-the-shoulder camera a 3.6 m staff and a 3.7 m spear (tuned for the old top-down view)
         /// tower over the ~2 m wizard. A staff reaches about the shoulder, a spear a little above the head.</summary>
+        /// A one-handed sword at 2.1 m drove its tip through the floor in the slash, hiding its swing trail (2026-12-08).
+        [TestCase("sword", 1.0f, 1.3f)]
         [TestCase("staff", 1.5f, 2.0f)]
         [TestCase("spear", 1.9f, 2.5f)]
         public void LongWeapons_FitTheCharacter(string id, float min, float max) =>
@@ -156,17 +158,6 @@ namespace Razef.Tests
                 {
                     Assert.IsNotNull(b.icon, $"icon missing on buff {b.id}");
                 }
-            }
-        }
-
-        [Test]
-        public void MeleeWeapons_HaveAttackVfxAssigned()
-        {
-            var meleeIds = new[] { "sword", "spear", "hammer", "fists" };
-            foreach (var id in meleeIds)
-            {
-                var w = LoadWeapon(id);
-                Assert.IsNotNull(w.attackVfxPrefab, $"attackVfxPrefab missing on {id}");
             }
         }
 

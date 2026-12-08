@@ -38,13 +38,19 @@ namespace Razef.Player
 
         [Header("Buff VFX")]
         [SerializeField] Material buffParticleMaterial;
+        [Tooltip("Solid, alpha-blended URP material for the melee swing trails and the hammer's ground ring (set by the builder).")]
+        [SerializeField] Material trailMaterial;
+
+        /// <summary>Scale of the hammer's ground hit (spec 2026-12-08 §3.4): fixed, the ring shows the area.</summary>
+        public const float HammerBurstScale = 0.8f;
+
+        WeaponTrail mainTrail, offTrail;
+
+        public Material TrailMaterial => trailMaterial;
 
         static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
         static readonly int ColorId = Shader.PropertyToID("_Color");
         static readonly int EmissionColorId = Shader.PropertyToID("_EmissionColor");
-
-        /// <summary>Base orientation offset so the sword slash crescent sweeps across the forward 90 deg attack cone.</summary>
-        public static readonly Quaternion SwordSlashBaseRotation = Quaternion.Euler(0f, 83f, 0f);
 
         public static readonly Dictionary<string, BuffVisualProfile> BuffProfiles = new Dictionary<string, BuffVisualProfile>
         {
@@ -139,6 +145,10 @@ namespace Razef.Player
                 combat.AttackExecuted += OnAttackExecuted;
                 combat.CastStarted -= OnCastStarted;
                 combat.CastStarted += OnCastStarted;
+                combat.AttackStarted -= OnAttackStarted;
+                combat.AttackStarted += OnAttackStarted;
+                combat.AttackCancelled -= StopTrails;
+                combat.AttackCancelled += StopTrails;
 
                 if (combat.Build != null && combat.Build.Weapon != null)
                 {
@@ -155,6 +165,8 @@ namespace Razef.Player
                 combat.WeaponEquipped -= OnWeaponEquipped;
                 combat.AttackExecuted -= OnAttackExecuted;
                 combat.CastStarted -= OnCastStarted;
+                combat.AttackStarted -= OnAttackStarted;
+                combat.AttackCancelled -= StopTrails;
             }
         }
 
@@ -266,8 +278,59 @@ namespace Razef.Player
             }
 
             ResetMountTransforms();
+            AttachTrails(weapon);
             ApplyBuffVisuals();
         }
+
+        /// <summary>Melee weapons get a swing trail at the tip of each held model (spec 2026-12-08 §3.2).</summary>
+        void AttachTrails(WeaponDefinition weapon)
+        {
+            mainTrail = offTrail = null;
+            bool melee = weapon.attackType == AttackType.MeleeArc || weapon.attackType == AttackType.Pierce || weapon.attackType == AttackType.Radial;
+            if (!melee) return;
+            var material = trailMaterial != null ? trailMaterial : GetParticleMaterial();
+            mainTrail = WeaponTrail.Attach(currentMainVisual, mainHandMount, material);
+            offTrail = WeaponTrail.Attach(currentOffVisual, offHandMount, material);
+        }
+
+        /// <summary>The swing starts: light the trails up to the impact (the staff and bow have none).</summary>
+        public void OnAttackStarted(AttackType attackType, float attackCooldown)
+        {
+            if (mainTrail == null && offTrail == null) return;
+            var build = combat != null ? combat.Build : null;
+            float windup = build != null ? PlayerCombat.WindupFor(build.Weapon, build.Stats) : 0f;
+            var color = TrailColor();
+            if (mainTrail != null) mainTrail.Swing(windup, color);
+            if (offTrail != null) offTrail.Swing(windup, color);
+        }
+
+        void StopTrails()
+        {
+            if (mainTrail != null) mainTrail.Stop();
+            if (offTrail != null) offTrail.Stop();
+        }
+
+        /// <summary>The latest buff's tint, else <see cref="TrailTint"/> of the weapon colour.</summary>
+        Color TrailColor()
+        {
+            var buffs = combat?.Build?.Buffs;
+            if (buffs != null && buffs.Count > 0 && buffs[buffs.Count - 1] != null && BuffProfiles.TryGetValue(buffs[buffs.Count - 1].id, out var profile))
+                return profile.tintColor;
+            var weapon = combat?.Build?.Weapon;
+            return TrailTint(weapon != null ? weapon.color : Color.white);
+        }
+
+        /// <summary>The weapon's hue at full brightness and at least 0.45 saturation: a grey steel blade would otherwise
+        /// draw a white streak, lost against a light floor or a pale enemy.</summary>
+        public static Color TrailTint(Color weapon)
+        {
+            Color.RGBToHSV(weapon, out float h, out float s, out _);
+            return Color.HSVToRGB(h, Mathf.Max(s, 0.45f), 1f);
+        }
+
+        /// <summary>Length scale of the spear's thrust beam (built for 4.5 m) so that, starting at the spear tip
+        /// <paramref name="tipForward"/> m ahead, it still ends at the Range.</summary>
+        public static float SpearReachScale(float range, float tipForward) => Mathf.Max(0.2f, (range - tipForward) / 4.5f);
 
         public bool HasActiveBuff(string buffId)
         {
@@ -697,56 +760,32 @@ namespace Razef.Player
             Vector3 spawnPos = transform.position + Vector3.up * 1.0f + aimDir * 0.8f;
             Quaternion spawnRot = Quaternion.LookRotation(aimDir) * weapon.attackVfxPrefab.transform.rotation;
 
+            float spearTipForward = 0f;
             if (attackType == AttackType.MeleeArc)
             {
-                if (weapon.id == "sword")
-                {
-                    bool isDualWield = HasActiveBuff("dual_wield");
-                    Vector3 rightDir = Vector3.Cross(Vector3.up, aimDir).normalized;
-
-                    // Primary slash (right sword)
-                    float forwardOffset = 0.15f;
-                    Vector3 mainPos = transform.position + Vector3.up * 0.85f + aimDir * forwardOffset + (isDualWield ? rightDir * 0.12f : Vector3.zero);
-                    Quaternion mainRot = Quaternion.LookRotation(aimDir) * SwordSlashBaseRotation * (isDualWield ? Quaternion.Euler(-8f, 2f, 5f) : Quaternion.identity);
-
-                    var vfx1 = Instantiate(weapon.attackVfxPrefab, mainPos, mainRot);
-                    ApplySlashBuffTint(vfx1);
-                    SafeDestroy(vfx1, 3f);
-
-                    if (isDualWield)
-                    {
-                        // Off-hand secondary slash (left sword, slightly lower & angled)
-                        Vector3 offPos = transform.position + Vector3.up * 0.70f + aimDir * 0.10f - rightDir * 0.12f;
-                        Quaternion offRot = Quaternion.LookRotation(aimDir) * SwordSlashBaseRotation * Quaternion.Euler(8f, -4f, -5f);
-                        var vfx2 = Instantiate(weapon.attackVfxPrefab, offPos, offRot);
-                        vfx2.transform.localScale = Vector3.one * 0.90f;
-                        ApplySlashBuffTint(vfx2);
-                        SafeDestroy(vfx2, 3f);
-                    }
-                    return;
-                }
-                else
-                {
-                    float forwardOffset = weapon.isUnarmed ? 0.5f : 1.0f;
-                    spawnPos = transform.position + Vector3.up * 1.0f + aimDir * forwardOffset;
-                    spawnRot = Quaternion.LookRotation(aimDir) * weapon.attackVfxPrefab.transform.rotation;
-                }
+                float forwardOffset = weapon.isUnarmed ? 0.5f : 1.0f;
+                spawnPos = transform.position + Vector3.up * 1.0f + aimDir * forwardOffset;
             }
             else if (attackType == AttackType.Radial)
             {
-                spawnPos = transform.position;
-                spawnPos.y = transform.position.y + 0.05f;
+                // The hammer head's spot on the floor, not the player's feet (spec 2026-12-08 §3.4).
+                Vector3 head = mainTrail != null ? mainTrail.transform.position : transform.position + aimDir * 1.0f;
+                spawnPos = new Vector3(head.x, transform.position.y + 0.05f, head.z);
                 spawnRot = weapon.attackVfxPrefab.transform.rotation;
             }
             else if (attackType == AttackType.Projectile)
             {
                 spawnPos = mainHandMount != null ? mainHandMount.position + aimDir * 0.3f : spawnPos;
-                spawnRot = Quaternion.LookRotation(aimDir) * weapon.attackVfxPrefab.transform.rotation;
             }
             else if (attackType == AttackType.Pierce)
             {
-                spawnPos = transform.position + Vector3.up * 1.0f + aimDir * 0.4f;
-                spawnRot = Quaternion.LookRotation(aimDir) * weapon.attackVfxPrefab.transform.rotation;
+                // From the spear tip, ahead of the body that would hide it from behind (spec 2026-12-08 §3.5).
+                if (mainTrail != null)
+                {
+                    spawnPos = mainTrail.transform.position;
+                    spearTipForward = Mathf.Max(0f, Vector3.Dot(spawnPos - transform.position, aimDir));
+                }
+                else spawnPos = transform.position + Vector3.up * 1.0f + aimDir * 0.4f;
             }
 
             var vfx = Instantiate(weapon.attackVfxPrefab, spawnPos, spawnRot);
@@ -754,15 +793,11 @@ namespace Razef.Player
             {
                 if (attackType == AttackType.Radial)
                 {
+                    vfx.transform.localScale = Vector3.one * HammerBurstScale;
                     float aoeRadius = combat?.Build?.Stats?.AoERadius ?? weapon.aoeRadius;
                     if (aoeRadius > 0f)
-                    {
-                        // CFXR2 Ground Hit at scale 1.0 has a ground shockwave radius of 1.75m.
-                        // Base hammer has AoERadius = 3.5m, where localScale 2.0 covers the 3.5m radius.
-                        // Earthquake buff doubles AoERadius to 7.0m, scaling proportionally to 4.0.
-                        float scale = aoeRadius * (2.0f / 3.5f);
-                        vfx.transform.localScale = Vector3.one * scale;
-                    }
+                        GroundRing.Show(new Vector3(transform.position.x, transform.position.y + 0.05f, transform.position.z), aoeRadius,
+                            TrailColor(), trailMaterial != null ? trailMaterial : GetParticleMaterial());
                 }
                 else if (attackType == AttackType.Pierce)
                 {
@@ -771,7 +806,7 @@ namespace Razef.Player
                     {
                         // Base spear range is 4.5m with base scale (0.5, 0.8, 1.95).
                         // Scale length (Z) proportionally to Range / 4.5f (e.g. 1.75x with Long Reach buff).
-                        float reachScale = range / 4.5f;
+                        float reachScale = SpearReachScale(range, spearTipForward);
                         Vector3 currentScale = vfx.transform.localScale;
                         vfx.transform.localScale = new Vector3(currentScale.x, currentScale.y, currentScale.z * reachScale);
                     }

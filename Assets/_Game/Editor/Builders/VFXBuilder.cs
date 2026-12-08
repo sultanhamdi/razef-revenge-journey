@@ -143,29 +143,46 @@ namespace Razef.Editor
             }
 
             mat.mainTexture = mainTex;
-            if (additive)
-            {
-                mat.SetFloat("_Surface", 1); // Transparent
-                mat.SetFloat("_Blend", 1);   // Additive
-                mat.SetInt("_SrcBlend", (int)UnityEngine.Rendering.BlendMode.SrcAlpha);
-                mat.SetInt("_DstBlend", (int)UnityEngine.Rendering.BlendMode.One);
-                mat.SetInt("_ZWrite", 0);
-                mat.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent;
-            }
-            else
-            {
-                mat.SetFloat("_Surface", 1);
-                mat.SetFloat("_Blend", 0);   // Alpha
-                mat.SetInt("_SrcBlend", (int)UnityEngine.Rendering.BlendMode.SrcAlpha);
-                mat.SetInt("_DstBlend", (int)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
-                mat.SetInt("_ZWrite", 0);
-                mat.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent;
-            }
+            SetBlend(mat, additive);
 
             EditorUtility.SetDirty(mat);
             return mat;
         }
         #endregion
+
+        /// <summary>URP Particles/Unlit transparent blend. Additive is URP's _Blend 2 (One, no premultiply keyword):
+        /// _Blend 1 is premultiply, which without _ALPHAPREMULTIPLY_ON draws every particle as a square.</summary>
+        public static void SetBlend(Material mat, bool additive)
+        {
+            mat.SetFloat("_Surface", 1); // Transparent
+            mat.SetFloat("_Blend", additive ? 2 : 0);
+            mat.SetFloat("_SrcBlend", (int)UnityEngine.Rendering.BlendMode.SrcAlpha);
+            mat.SetFloat("_DstBlend", (int)(additive ? UnityEngine.Rendering.BlendMode.One : UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha));
+            mat.SetFloat("_ZWrite", 0);
+            mat.DisableKeyword("_ALPHAPREMULTIPLY_ON");
+            mat.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+            mat.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent;
+        }
+
+        /// <summary>Solid, alpha-blended URP material for the melee swing trails and the hammer's ground ring
+        /// (spec 2026-12-08). No texture: a soft dot stretched along a trail leaves only a faint blob.</summary>
+        public static Material EnsureTrailMaterial()
+        {
+            BuilderUtil.EnsureFolder(VfxMatDir);
+            string path = $"{VfxMatDir}/M_VFX_Trail.mat";
+            var mat = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (mat == null)
+            {
+                mat = new Material(Shader.Find("Universal Render Pipeline/Particles/Unlit"));
+                AssetDatabase.CreateAsset(mat, path);
+            }
+            mat.SetTexture("_BaseMap", null);
+            mat.SetColor("_BaseColor", Color.white);
+            mat.SetFloat("_Cull", 0); // both faces
+            SetBlend(mat, additive: false);
+            EditorUtility.SetDirty(mat);
+            return mat;
+        }
 
         #region Projectiles
         static void BuildMagicOrbProjectile(Material orbCoreMat, Material addMat)

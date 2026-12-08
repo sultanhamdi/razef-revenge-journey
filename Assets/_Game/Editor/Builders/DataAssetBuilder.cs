@@ -233,13 +233,13 @@ namespace Razef.Editor
             // Design doc §3.2 (Tinju) and §4.
             Weapon("fists", "Fists", "Tinju", new Color(0.95f, 0.78f, 0.62f), AttackType.MeleeArc,
                 damage: 10f, cooldown: 0.4f, range: 1.5f, move: 0f, defense: 0f, arc: 90f, unarmed: true,
-                attackVfx: "Assets/_Game/Prefabs/VFX/VFX_ClawSwipe.prefab",
+                attackVfx: null, // swing trail instead (spec 2026-12-08)
                 hitVfx: "Assets/JMO Assets/Cartoon FX Remaster/CFXR Prefabs/Sword Trails/Plain/CFXR4 Sword Hit PLAIN (Cross).prefab",
                 windup: 0.10f, anim: 0);
             Weapon("sword", "Sword", "Pedang", new Color(0.80f, 0.82f, 0.88f), AttackType.MeleeArc,
                 damage: 15f, cooldown: 0.5f, range: 2.5f, move: 0f, defense: 0.10f, arc: 90f,
                 buffIds: new[] { "bloodthirsty", "dual_wield", "heavy_blade" },
-                attackVfx: "Assets/_Game/Prefabs/VFX/VFX_SwordSlash_Clean.prefab",
+                attackVfx: null, // swing trail instead (spec 2026-12-08)
                 hitVfx: "Assets/JMO Assets/Cartoon FX Remaster/CFXR Prefabs/Sword Trails/Plain/CFXR4 Sword Hit PLAIN (Cross).prefab",
                 windup: 0.12f, anim: 0);
             Weapon("bow", "Bow", "Panah", new Color(0.35f, 0.75f, 0.35f), AttackType.Projectile,

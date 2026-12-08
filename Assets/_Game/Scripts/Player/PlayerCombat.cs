@@ -13,7 +13,6 @@ namespace Razef.Player
     public class PlayerCombat : MonoBehaviour
     {
         public Projectile projectilePrefab;
-        public Material flashMaterial;
 
         Health health;
         PlayerController controller;
@@ -22,6 +21,8 @@ namespace Razef.Player
         bool casting;
         int dodges;   // dodges started so far: a dodge during a windup cancels its hit
         PlayerController dodgeSource;
+        Health deathSource;
+        bool pendingCancelled; // the pending windup's AttackCancelled has been raised
 
         /// <summary>A delayed hit lands only if the player is alive, not dodging, and hasn't dodged since the click.</summary>
         public static bool HitLands(bool dead, bool dodging, int dodgesAtClick, int dodgesNow) =>
@@ -52,6 +53,8 @@ namespace Razef.Player
         public event Action<AttackType, float> AttackStarted;
         public event Action<AttackType, float> AttackExecuted;
         public event Action<float> CastStarted;
+        /// <summary>A delayed hit was dropped (death, or a dodge during its windup).</summary>
+        public event Action AttackCancelled;
 
         void Awake()
         {
@@ -64,13 +67,36 @@ namespace Razef.Player
 
         void WatchDodges()
         {
-            if (dodgeSource == controller) return;
-            if (dodgeSource != null) dodgeSource.Dodged -= OnDodged;
-            dodgeSource = controller;
-            if (dodgeSource != null) dodgeSource.Dodged += OnDodged;
+            if (dodgeSource != controller)
+            {
+                if (dodgeSource != null) dodgeSource.Dodged -= OnDodged;
+                dodgeSource = controller;
+                if (dodgeSource != null) dodgeSource.Dodged += OnDodged;
+            }
+            if (deathSource != health)
+            {
+                if (deathSource != null) deathSource.Died -= OnDied;
+                deathSource = health;
+                if (deathSource != null) deathSource.Died += OnDied;
+            }
         }
 
-        void OnDodged() => dodges++;
+        void OnDodged()
+        {
+            dodges++;
+            CancelPending();
+        }
+
+        // Death stops time (end screen), so the windup never reaches its impact: cancel now (review I1).
+        void OnDied(Health _) => CancelPending();
+
+        /// <summary>The pending hit is lost (HitLands): drop its swing trail now, not at the impact time. Once per windup.</summary>
+        void CancelPending()
+        {
+            if (!casting || pendingCancelled) return;
+            pendingCancelled = true;
+            AttackCancelled?.Invoke();
+        }
 
         void OnDisable()
         {
@@ -81,6 +107,7 @@ namespace Razef.Player
         {
             if (health == null) health = GetComponent<Health>();
             if (controller == null) controller = GetComponent<PlayerController>();
+            if (health == null) health = GetComponent<Health>();
             WatchDodges();
             if (input == null) input = GetComponent<PlayerInputReader>();
             if (visual == null) visual = GetComponent<PlayerWeaponVisual>();
@@ -101,6 +128,7 @@ namespace Razef.Player
         {
             if (Build != null) Build.Changed -= ApplyStats;
             if (dodgeSource != null) dodgeSource.Dodged -= OnDodged;
+            if (deathSource != null) deathSource.Died -= OnDied;
         }
 
         void ApplyStats()
@@ -148,6 +176,7 @@ namespace Razef.Player
         IEnumerator DelayThenFire(Vector3 direction, ComputedStats stats, float delay)
         {
             casting = true;
+            pendingCancelled = false;
             int dodgesAtClick = dodges;
             yield return new WaitForSeconds(delay);
             casting = false;
@@ -156,6 +185,7 @@ namespace Razef.Player
                 if (controller != null) direction = controller.AimDirection;
                 Fire(direction, stats);
             }
+            else if (!pendingCancelled) AttackCancelled?.Invoke(); // a dodge or death mid-windup already announced it
         }
 
         void Fire(Vector3 direction, ComputedStats stats)
@@ -193,8 +223,6 @@ namespace Razef.Player
                 SpawnPosition = customSpawn,
                 ShotDirection = shotDirection,
             });
-            Vector3 flashPos = customSpawn ?? transform.position;
-            AttackFlash.Show(flashMaterial, flashPos, direction, stats, weapon != null ? weapon.color : Color.white);
             AttackExecuted?.Invoke(stats.AttackType, stats.AttackCooldown);
         }
 

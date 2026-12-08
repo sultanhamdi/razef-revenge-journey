@@ -146,21 +146,6 @@ namespace Razef.Tests
         }
 
         [Test]
-        public void SwordSlashVfx_OrientedForwardToCoverAttackArc()
-        {
-            var prefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Game/Prefabs/VFX/VFX_SwordSlash_Clean.prefab");
-            Assert.IsNotNull(prefab, "VFX_SwordSlash_Clean prefab must exist.");
-
-            // The mesh Circle.005 has its crescent rotated ~83 degrees relative to particle axes.
-            // SwordSlashBaseRotation provides this offset so the visible slash sweeps forward (+Z) across the 90 deg attack cone.
-            Assert.AreEqual(83f, PlayerWeaponVisual.SwordSlashBaseRotation.eulerAngles.y, 1f, "Sword slash base rotation must orient forward across attack arc.");
-
-            var ps = prefab.GetComponent<ParticleSystem>();
-            Assert.IsNotNull(ps);
-            Assert.AreEqual(2.2f, ps.main.startSize.constant, 0.1f, "Particle start size should match sword reach radius without overshooting.");
-        }
-
-        [Test]
         public void SwordDualWield_EquipsSecondSwordAndSwingsBothWeapons()
         {
             var go = new GameObject("Player_Test");
@@ -196,38 +181,6 @@ namespace Razef.Tests
 
             Assert.AreNotEqual(Quaternion.identity, mainRot, "Main hand must rotate during swing.");
             Assert.AreNotEqual(Quaternion.identity, offRot, "Off hand must rotate during dual-wield swing.");
-
-            Object.DestroyImmediate(go);
-        }
-
-        [Test]
-        public void HammerRadialVfx_ScalesToMatchAoERadius_AndDoublesForEarthquake()
-        {
-            var go = new GameObject("Player_Test");
-            var combat = go.AddComponent<PlayerCombat>();
-            var visual = go.AddComponent<PlayerWeaponVisual>();
-            visual.Init();
-
-            var hammerDef = UnityEditor.AssetDatabase.LoadAssetAtPath<Razef.Stats.WeaponDefinition>("Assets/_Game/Data/Weapons/Weapon_Hammer.asset");
-            var eqBuff = UnityEditor.AssetDatabase.LoadAssetAtPath<Razef.Stats.BuffDefinition>("Assets/_Game/Data/Buffs/Buff_Earthquake.asset");
-            Assert.IsNotNull(hammerDef, "Weapon_Hammer asset must exist.");
-            Assert.IsNotNull(eqBuff, "Buff_Earthquake asset must exist.");
-
-            var build = new Razef.Progression.PlayerBuild(hammerDef);
-            combat.Initialize(build);
-
-            // Base hammer: AoERadius = 3.5m, VFX scale should be 2.0 (covers 3.5m ground radius)
-            float baseAoe = build.Stats.AoERadius;
-            Assert.AreEqual(3.5f, baseAoe, 0.01f, "Base hammer AoE radius must be 3.5m per GDD.");
-            float baseScale = baseAoe * (2.0f / 3.5f);
-            Assert.AreEqual(2.0f, baseScale, 0.01f, "Base hammer VFX scale must be 2.0.");
-
-            // Earthquake buff: AoERadius = 7.0m (+100% AoE, 2x radius), VFX scale should be 4.0
-            build.AddBuff(eqBuff);
-            float eqAoe = build.Stats.AoERadius;
-            Assert.AreEqual(7.0f, eqAoe, 0.01f, "Earthquake buff must double AoE radius to 7.0m per GDD.");
-            float eqScale = eqAoe * (2.0f / 3.5f);
-            Assert.AreEqual(4.0f, eqScale, 0.01f, "Earthquake hammer VFX scale must be 4.0.");
 
             Object.DestroyImmediate(go);
         }
