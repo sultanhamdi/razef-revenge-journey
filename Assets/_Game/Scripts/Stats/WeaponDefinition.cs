@@ -31,6 +31,8 @@ namespace Razef.Stats
         public float hitStop;
         [Tooltip("Camera shake (m) when a swing lands, over 0.15 s. 0 = none (only the hammer).")]
         public float hitShake;
+        [Tooltip("Held in the left hand (the bow, spec 2026-12-08 pose busur §2.2): ArmPose keeps it upright and draws the string with the right hand.")]
+        public bool heldInLeftHand;
 
         [Header("Attack shape")]
         public float projectileSpeed;

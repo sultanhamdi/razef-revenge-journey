@@ -178,7 +178,7 @@ namespace Razef.Editor
                 float aoe = 0f, float castDelay = 0f, float knockback = 0f, float projectileSpeed = 0f,
                 float arc = 0f, float pierceWidth = 0f, float spread = 0f, bool unarmed = false, string[] buffIds = null,
                 string attackVfx = null, string hitVfx = null, string projectileAsset = null,
-                float windup = 0f, int anim = 0, float hitStop = 0f, float hitShake = 0f)
+                float windup = 0f, int anim = 0, float hitStop = 0f, float hitShake = 0f, bool leftHand = false)
             {
                 var path = $"{WeaponDir}/Weapon_{asset}.asset";
                 var w = BuilderUtil.LoadOrCreate<WeaponDefinition>(path, overwrite, out _);
@@ -204,6 +204,7 @@ namespace Razef.Editor
                 w.attackAnimation = anim;
                 w.hitStop = hitStop; // spec 2026-12-08 konfirmasi kena §3.4
                 w.hitShake = hitShake;
+                w.heldInLeftHand = leftHand; // spec 2026-12-08 pose busur §2.2
                 GameObject ResolveVfx(string pathOrName)
                 {
                     if (string.IsNullOrEmpty(pathOrName)) return null;
@@ -250,7 +251,7 @@ namespace Razef.Editor
                 attackVfx: null,
                 hitVfx: "Assets/Free Slash VFX/Prefabs/Impact.prefab",
                 projectileAsset: "Assets/_Game/Prefabs/Projectiles/ArrowProjectile.prefab",
-                windup: 0.10f, anim: 1);
+                windup: 0.10f, anim: 1, leftHand: true);
             Weapon("spear", "Spear", "Tombak", new Color(0.95f, 0.55f, 0.20f), AttackType.Pierce,
                 damage: 18f, cooldown: 0.8f, range: 4.5f, move: -0.05f, defense: 0f, pierceWidth: 1f,
                 buffIds: new[] { "phalanx_stance", "long_reach", "lightning_thrust" },

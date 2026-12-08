@@ -29,6 +29,7 @@ MonoBehaviour:
   attackAnimation: 2
   hitStop: 0.09
   hitShake: 0.08
+  heldInLeftHand: 0
   projectileSpeed: 0
   arcAngle: 0
   pierceWidth: 0

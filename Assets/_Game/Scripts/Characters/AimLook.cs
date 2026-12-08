@@ -84,6 +84,13 @@ namespace Razef.Characters
             posed = true;
         }
 
+        /// <summary>Another pose script (ArmPose) turned the spine after this one: remember the result, so a frame the
+        /// Animator doesn't pose again is still recognised and the twist isn't added twice.</summary>
+        public void SpineChanged()
+        {
+            if (posed && spine.Length > 0) lastWritten = spine[0].localRotation;
+        }
+
         /// <summary>How far the hips face away from <paramref name="forward"/> around the vertical (degrees, + = right),
         /// from the line between the thighs.</summary>
         public static float HipYaw(Vector3 leftThigh, Vector3 rightThigh, Vector3 forward)

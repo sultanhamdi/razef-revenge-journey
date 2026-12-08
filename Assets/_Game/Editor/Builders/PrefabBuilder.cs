@@ -187,6 +187,7 @@ namespace Razef.Editor
             var model = CharacterBuilder.AddModel(root, "player", 2f, Razef.Stats.PlayerBase.MoveSpeed);
             model.animator.gameObject.AddComponent<Razef.Characters.AimLook>();
             model.animator.gameObject.AddComponent<Razef.Characters.TurnInPlace>();
+            model.animator.gameObject.AddComponent<Razef.Characters.ArmPose>(); // spec 2026-12-08 pose busur
             new GameObject("Chest").transform.SetParent(root.transform, false);
             root.transform.Find("Chest").localPosition = new Vector3(0f, 1.2f, 0f);
 

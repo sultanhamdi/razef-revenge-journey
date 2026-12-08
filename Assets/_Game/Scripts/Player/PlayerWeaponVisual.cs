@@ -47,6 +47,11 @@ namespace Razef.Player
         WeaponTrail mainTrail, offTrail;
 
         public Material TrailMaterial => trailMaterial;
+        /// <summary>The held model's resting place in its mount (the weapon's hold offset and rotation).</summary>
+        public Vector3 HoldPosition => baseWeaponPos;
+        public Quaternion HoldRotation => baseWeaponRot;
+
+        Razef.Characters.ArmPose armPose;
 
         static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
         static readonly int ColorId = Shader.PropertyToID("_Color");
@@ -229,7 +234,8 @@ namespace Razef.Player
 
             if (weapon.visualPrefab != null)
             {
-                currentMainVisual = Instantiate(weapon.visualPrefab, mainHandMount);
+                // The bow sits in the left hand, where ArmPose keeps it upright (spec 2026-12-08 pose busur §2.2).
+                currentMainVisual = Instantiate(weapon.visualPrefab, weapon.heldInLeftHand ? offHandMount : mainHandMount);
                 currentMainVisual.transform.localPosition = weapon.holdOffset;
                 currentMainVisual.transform.localEulerAngles = weapon.holdRotation;
                 currentMainVisual.transform.localScale = weapon.holdScale != Vector3.zero ? weapon.holdScale : Vector3.one;
@@ -331,6 +337,13 @@ namespace Razef.Player
         /// <summary>Length scale of the spear's thrust beam (built for 4.5 m) so that, starting at the spear tip
         /// <paramref name="tipForward"/> m ahead, it still ends at the Range.</summary>
         public static float SpearReachScale(float range, float tipForward) => Mathf.Max(0.2f, (range - tipForward) / 4.5f);
+
+        /// <summary>Where the nocked arrow leaves the bow (ArmPose), when the bow is held.</summary>
+        Vector3? ArrowSpawn()
+        {
+            if (armPose == null) armPose = GetComponentInChildren<Razef.Characters.ArmPose>();
+            return armPose != null ? armPose.ArrowSpawn : null;
+        }
 
         public bool HasActiveBuff(string buffId)
         {
@@ -502,6 +515,8 @@ namespace Razef.Player
             }
             if (attackType == AttackType.Projectile)
             {
+                var fromBow = ArrowSpawn();
+                if (fromBow.HasValue) return fromBow.Value;
                 return mainHandMount != null ? mainHandMount.position + aimDirection * 0.3f : transform.position + Vector3.up * 1.2f + aimDirection * 0.7f;
             }
             return transform.position + Vector3.up * 1.2f + aimDirection * 0.7f;
@@ -775,7 +790,7 @@ namespace Razef.Player
             }
             else if (attackType == AttackType.Projectile)
             {
-                spawnPos = mainHandMount != null ? mainHandMount.position + aimDir * 0.3f : spawnPos;
+                spawnPos = ArrowSpawn() ?? (mainHandMount != null ? mainHandMount.position + aimDir * 0.3f : spawnPos);
             }
             else if (attackType == AttackType.Pierce)
             {
