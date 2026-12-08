@@ -15,6 +15,8 @@ namespace Razef.UI
         public PauseMenuView pauseMenu;
         public InteractPromptView interactPrompt;
         public HitFeedbackView hitFeedback;
+        [Tooltip("Crosshair hit marker (spec 2026-12-08 konfirmasi kena §3.2), under the crosshair.")]
+        public HitMarkerView hitMarker;
 
         GameManager game;
 
@@ -35,6 +37,7 @@ namespace Razef.UI
             };
             hud.Bind(gm);
             if (hitFeedback != null) hitFeedback.Bind(gm);
+            if (hitMarker != null) hitMarker.Bind(gm);
             interactPrompt.Bind(gm);
             choicePanel.Bind(Modals);
             endScreen.Bind(Modals);

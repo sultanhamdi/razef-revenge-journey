@@ -18,6 +18,15 @@ namespace Razef.AI
         const float ShotAnimation = 0.6f;
         static readonly int EmissionColor = Shader.PropertyToID("_EmissionColor");
         static readonly Color Telegraph = new Color(0.75f, 0.75f, 0.75f);
+        /// <summary>The attack glow (melee windup, telegraphed shot, feint).</summary>
+        public static Color TelegraphColor => Telegraph;
+        /// <summary>Seconds a hit flash takes to fade from white (spec 2026-12-08 konfirmasi kena §3.3).</summary>
+        public const float FlashLife = 0.1f;
+
+        /// <summary>Body emission: white for a fresh hit (<paramref name="flash"/> 1), fading to the telegraph glow if
+        /// one is on, otherwise to black, so a flash never switches a telegraph off.</summary>
+        public static Color GlowColor(bool telegraph, float flash) =>
+            Color.Lerp(telegraph ? Telegraph : Color.black, Color.white, Mathf.Clamp01(flash));
 
         [Tooltip("Renderers that glow during a melee windup (their materials need the _EMISSION keyword).")]
         public Renderer[] bodies = new Renderer[0];
@@ -26,6 +35,11 @@ namespace Razef.AI
         Health target;
         MaterialPropertyBlock block;
         CharacterAnimator animator;
+        Health health;
+        bool glowing;
+
+        /// <summary>Seconds left of the current hit flash.</summary>
+        public float FlashRemaining { get; private set; }
 
         public bool IsBusy { get; private set; }
         public float LastAttackTime { get; private set; } = float.NegativeInfinity;
@@ -34,7 +48,41 @@ namespace Razef.AI
         {
             target = player;
             animator = GetComponent<CharacterAnimator>();
+            var own = GetComponent<Health>();
+            if (own != health)
+            {
+                if (health != null) { health.Damaged -= OnDamaged; health.Died -= OnDied; }
+                health = own;
+                if (health != null) { health.Damaged += OnDamaged; health.Died += OnDied; }
+            }
             SetGlow(false);
+        }
+
+        void OnDestroy()
+        {
+            if (health != null) { health.Damaged -= OnDamaged; health.Died -= OnDied; }
+        }
+
+        // EnemyBrain detaches the model as a corpse and destroys this object right after: a flash left on would keep
+        // the corpse white for good, so a killing blow drops it (the crosshair's kill marker carries that hit).
+        void OnDied(Health _)
+        {
+            FlashRemaining = 0f;
+            ApplyGlow();
+        }
+
+        void OnDamaged(DamageInfo _, float dealt)
+        {
+            if (dealt <= 0f) return;
+            FlashRemaining = FlashLife;
+            ApplyGlow();
+        }
+
+        void Update()
+        {
+            if (FlashRemaining <= 0f) return;
+            FlashRemaining = Mathf.Max(0f, FlashRemaining - Time.deltaTime);
+            ApplyGlow();
         }
 
         public void StartMelee(float windup, float range, float damage, float multiplier, bool backstab)
@@ -198,12 +246,20 @@ namespace Razef.AI
 
         void SetGlow(bool on)
         {
+            glowing = on;
+            ApplyGlow();
+        }
+
+        void ApplyGlow()
+        {
+            if (bodies == null) return;
             block ??= new MaterialPropertyBlock();
+            Color c = GlowColor(glowing, FlashRemaining / FlashLife);
             foreach (var body in bodies)
             {
                 if (body == null) continue;
                 body.GetPropertyBlock(block);
-                block.SetColor(EmissionColor, on ? Telegraph : Color.black);
+                block.SetColor(EmissionColor, c);
                 body.SetPropertyBlock(block);
             }
         }

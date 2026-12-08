@@ -23,6 +23,9 @@ namespace Razef.Player
         PlayerController dodgeSource;
         Health deathSource;
         bool pendingCancelled; // the pending windup's AttackCancelled has been raised
+        HitStop hitStop;
+        int swings;          // attacks fired so far: the hammer shakes the camera once per swing, not once per enemy
+        int lastShakenSwing = -1;
 
         /// <summary>A delayed hit lands only if the player is alive, not dodging, and hasn't dodged since the click.</summary>
         public static bool HitLands(bool dead, bool dodging, int dodgesAtClick, int dodgesNow) =>
@@ -49,6 +52,8 @@ namespace Razef.Player
             aimHeld && !dead && (type == AttackType.Projectile || type == AttackType.MagicProjectile);
 
         public event Action<float> DamageDealt;
+        /// <summary>Every hit that dealt damage, with its target and whether it killed (spec 2026-12-08 konfirmasi kena).</summary>
+        public event Action<HitInfo> HitLanded;
         public event Action<WeaponDefinition> WeaponEquipped;
         public event Action<AttackType, float> AttackStarted;
         public event Action<AttackType, float> AttackExecuted;
@@ -62,8 +67,19 @@ namespace Razef.Player
             controller = GetComponent<PlayerController>();
             input = GetComponent<PlayerInputReader>();
             visual = GetComponent<PlayerWeaponVisual>();
+            if (!TryGetComponent(out hitStop)) hitStop = gameObject.AddComponent<HitStop>();
             WatchDodges();
         }
+
+        /// <summary>A hit that dealt <paramref name="dealt"/> to <paramref name="target"/> with <paramref name="weapon"/>;
+        /// call right after the damage, so <see cref="HitInfo.Killed"/> reads the target's state after it.</summary>
+        public static HitInfo MakeHit(Health target, float dealt, WeaponDefinition weapon) => new HitInfo
+        {
+            Target = target,
+            Dealt = dealt,
+            Killed = target != null && target.IsDead,
+            Weapon = weapon,
+        };
 
         void WatchDodges()
         {
@@ -197,6 +213,7 @@ namespace Razef.Player
                 : projectilePrefab;
 
             var hitVfx = weapon != null ? weapon.hitVfxPrefab : null;
+            int swing = ++swings;
 
             if (visual == null) visual = GetComponent<PlayerWeaponVisual>();
             Vector3? customSpawn = visual != null ? visual.GetAttackOrigin(direction, stats.AttackType) : null;
@@ -219,18 +236,44 @@ namespace Razef.Player
                 Team = Team.Player,
                 ProjectilePrefab = proj,
                 HitVfxPrefab = hitVfx,
-                OnDamageDealt = OnDamageDealt,
+                OnDamageDealt = (target, dealt) => OnDamageDealt(target, dealt, weapon, swing),
                 SpawnPosition = customSpawn,
                 ShotDirection = shotDirection,
             });
             AttackExecuted?.Invoke(stats.AttackType, stats.AttackCooldown);
         }
 
-        void OnDamageDealt(float amount)
+        void OnDamageDealt(Health target, float amount, WeaponDefinition weapon, int swing)
         {
+            var hit = MakeHit(target, amount, weapon);
             DamageDealt?.Invoke(amount);
             if (Build.Stats.Lifesteal > 0f) health.Heal(amount * Build.Stats.Lifesteal);
+            if (weapon != null) HitWeight(target, weapon, swing);
+            HitLanded?.Invoke(hit);
         }
+
+        /// <summary>Melee weight (spec 2026-12-08 konfirmasi kena §3.4–3.5): the player's and the target's animations
+        /// pause for the weapon's hit-stop, and the hammer shakes the camera once per swing.</summary>
+        void HitWeight(Health target, WeaponDefinition weapon, int swing)
+        {
+            if (weapon.hitStop > 0f && hitStop != null)
+            {
+                hitStop.Freeze(ModelAnimator(gameObject), weapon.hitStop);
+                if (target != null) hitStop.Freeze(ModelAnimator(target.gameObject), weapon.hitStop);
+            }
+            if (weapon.hitShake > 0f && swing != lastShakenSwing)
+            {
+                lastShakenSwing = swing;
+                var cam = controller != null && controller.AimCamera != null ? controller.AimCamera : Camera.main;
+                if (cam != null && cam.TryGetComponent<Razef.Core.CameraFollow>(out var follow))
+                    follow.Shake(weapon.hitShake, HitShakeDuration);
+            }
+        }
+
+        public const float HitShakeDuration = 0.15f;
+
+        static Animator ModelAnimator(GameObject go) =>
+            go.TryGetComponent<Razef.Characters.CharacterAnimator>(out var c) && c.animator != null ? c.animator : go.GetComponentInChildren<Animator>();
 
         public PlayerSnapshot GetSnapshot()
         {

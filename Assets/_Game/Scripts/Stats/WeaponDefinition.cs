@@ -27,6 +27,10 @@ namespace Razef.Stats
         public float windup;
         [Tooltip("Player attack clip: 0 = slash (Attack01), 1 = thrust (Attack02Start), 2 = ground slam (Attack04).")]
         public int attackAnimation;
+        [Tooltip("Melee hit-stop (s): the player's and the hit enemies' animations pause this long when a swing lands. 0 = none.")]
+        public float hitStop;
+        [Tooltip("Camera shake (m) when a swing lands, over 0.15 s. 0 = none (only the hammer).")]
+        public float hitShake;
 
         [Header("Attack shape")]
         public float projectileSpeed;

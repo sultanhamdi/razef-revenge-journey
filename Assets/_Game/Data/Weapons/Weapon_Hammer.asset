@@ -27,6 +27,8 @@ MonoBehaviour:
   knockback: 8
   windup: 0.35
   attackAnimation: 2
+  hitStop: 0.09
+  hitShake: 0.08
   projectileSpeed: 0
   arcAngle: 0
   pierceWidth: 0

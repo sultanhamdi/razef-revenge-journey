@@ -16,7 +16,8 @@ namespace Razef.Combat
         public Team Team;
         public Projectile ProjectilePrefab;
         public GameObject HitVfxPrefab;
-        public Action<float> OnDamageDealt;
+        /// <summary>(target, damage actually applied)</summary>
+        public Action<Health, float> OnDamageDealt;
         public Vector3? SpawnPosition;
         /// <summary>3D direction for projectiles (the player's crosshair shot); melee shapes keep using the flat
         /// <see cref="Direction"/>. When set, projectiles keep its pitch.</summary>
@@ -142,7 +143,7 @@ namespace Razef.Combat
             });
             if (dealt > 0f)
             {
-                r.OnDamageDealt?.Invoke(dealt);
+                r.OnDamageDealt?.Invoke(target, dealt);
                 if (r.HitVfxPrefab != null)
                 {
                     Vector3 hitPos = target.transform.position + Vector3.up * 1f;
