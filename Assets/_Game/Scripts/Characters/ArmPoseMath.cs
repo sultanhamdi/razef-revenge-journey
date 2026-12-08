@@ -83,6 +83,27 @@ namespace Razef.Characters
         public static bool IsDone(float elapsed, float windup) => elapsed > End(windup) + Recover;
     }
 
+    /// <summary>The spear thrust's timeline (fix 2026-12-08): the thrust clip points the blade at the floor, so ArmPose
+    /// turns the spear level toward the aim. Weight 0..1: ramps in over the first part of the windup, holds through the
+    /// hit (the VFX leaves the tip there) and a moment after, then hands back to the clip.</summary>
+    public static class SpearThrust
+    {
+        public const float RampFraction = 0.5f, Hold = 0.15f, Recover = 0.2f;
+        const float MinWindup = 0.05f;
+
+        public static float Weight(float elapsed, float windup)
+        {
+            if (elapsed < 0f) return 0f;
+            float w = Mathf.Max(windup, MinWindup);
+            float rampIn = w * RampFraction;
+            if (elapsed < rampIn) return elapsed / rampIn;
+            if (elapsed <= w + Hold) return 1f;
+            return Mathf.Clamp01(1f - (elapsed - w - Hold) / Recover);
+        }
+
+        public static bool IsDone(float elapsed, float windup) => elapsed > Mathf.Max(windup, MinWindup) + Hold + Recover;
+    }
+
     /// <summary>How far the bow is raised and its string drawn (spec 2026-12-08 pose busur §2.2), both 0..1. Aiming
     /// raises the bow and draws and holds the string; a click draws it fully by the release; the release snaps the string
     /// straight and, after a moment of slack, aiming draws the next arrow. The bow stays up for a while after a shot.</summary>

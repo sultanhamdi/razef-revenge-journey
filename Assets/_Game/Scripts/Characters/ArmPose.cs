@@ -48,6 +48,7 @@ namespace Razef.Characters
 
         readonly BowDraw bow = new BowDraw();
         float slashElapsed = -1f, slashWindup;
+        float spearElapsed = -1f, spearWindup;
 
         GameObject boundVisual;
         bool bowReady;
@@ -112,6 +113,7 @@ namespace Razef.Characters
         {
             bow.OnCancelled();
             slashElapsed = -1f;
+            spearElapsed = -1f;
         }
 
         void OnAttackStarted(AttackType type, float cooldown)
@@ -125,6 +127,11 @@ namespace Razef.Characters
                 slashElapsed = 0f;
                 slashWindup = windup;
             }
+            else if (type == AttackType.Pierce)
+            {
+                spearElapsed = 0f;
+                spearWindup = windup;
+            }
         }
 
         void OnAttackExecuted(AttackType type, float cooldown)
@@ -136,6 +143,7 @@ namespace Razef.Characters
         {
             bow.OnCancelled();
             if (slashElapsed >= 0f) slashElapsed = Mathf.Max(slashElapsed, SwordSlash.End(slashWindup));
+            if (spearElapsed >= 0f) spearElapsed = Mathf.Max(spearElapsed, Mathf.Max(spearWindup, 0.05f) + SpearThrust.Hold);
         }
 
         void LateUpdate()
@@ -162,12 +170,13 @@ namespace Razef.Characters
             }
 
             if (slashElapsed >= 0f) PoseSlash(dt, held);
+            if (spearElapsed >= 0f) PoseSpear(dt, held);
             posed = Posing;
             lastWritten = rUpper.localRotation;
         }
 
         /// <summary>This frame moved the arms (and maybe twisted the spine).</summary>
-        bool Posing => (bowReady && Weapon != null && Weapon.heldInLeftHand && bow.Raise * life > 0f) || slashElapsed >= 0f;
+        bool Posing => (bowReady && Weapon != null && Weapon.heldInLeftHand && bow.Raise * life > 0f) || slashElapsed >= 0f || spearElapsed >= 0f;
 
         // ---------- bow ----------
 
@@ -200,13 +209,16 @@ namespace Razef.Characters
                 TwoBoneIK.Solve(rUpper, rLower, rHand, drawHand, rUpper.position + right * 0.35f + up * 0.05f - flat * 0.2f, raise);
             }
 
-            // The bow: upright in the left hand, its front toward the aim when raised, canted forward at the side when not.
+            // The bow: at rest in its right-hand hold (it swings with the hand), raised it moves to the left hand,
+            // upright with its front toward the aim.
             var bowT = boundVisual.transform;
-            bowT.position = lHand.position;
-            Vector3 raisedUp = Quaternion.AngleAxis(-BowCant, aim) * Vector3.ProjectOnPlane(up, aim).normalized;
-            Quaternion raised = Facing(aim, raisedUp);
-            Quaternion lowered = Facing(flat, (up * Mathf.Cos(15f * Mathf.Deg2Rad) + flat * Mathf.Sin(15f * Mathf.Deg2Rad)).normalized);
-            bowT.rotation = Quaternion.Slerp(lowered, raised, raise);
+            bowT.SetLocalPositionAndRotation(visual.HoldPosition, visual.HoldRotation);
+            if (raise > 0f)
+            {
+                Vector3 raisedUp = Quaternion.AngleAxis(-BowCant, aim) * Vector3.ProjectOnPlane(up, aim).normalized;
+                Quaternion raised = Facing(aim, raisedUp);
+                bowT.SetPositionAndRotation(Vector3.Lerp(bowT.position, lHand.position, raise), Quaternion.Slerp(bowT.rotation, raised, raise));
+            }
 
             Vector3 top = bowT.TransformPoint(bowTipTop), bottom = bowT.TransformPoint(bowTipBottom);
             float draw = bow.Draw * raise;
@@ -348,6 +360,24 @@ namespace Razef.Characters
             if (blade.sqrMagnitude < 1e-6f) return;
             Vector3 want = (dir + up * 0.15f).normalized;
             held.transform.rotation = Quaternion.Slerp(Quaternion.identity, Quaternion.FromToRotation(blade, want), w) * held.transform.rotation;
+        }
+
+        // ---------- spear ----------
+
+        /// <summary>The thrust clip points the blade at the floor: turn the spear level toward the aim, about its grip.</summary>
+        void PoseSpear(float dt, GameObject held)
+        {
+            spearElapsed += dt;
+            if (held == null || visual == null) { spearElapsed = -1f; return; }
+            held.transform.SetLocalPositionAndRotation(visual.HoldPosition, visual.HoldRotation);
+            if (SpearThrust.IsDone(spearElapsed, spearWindup)) { spearElapsed = -1f; return; }
+            float w = SpearThrust.Weight(spearElapsed, spearWindup) * life;
+            var tip = held.GetComponentInChildren<WeaponTrail>();
+            if (tip == null || w <= 0f) return;
+            Vector3 blade = tip.transform.position - held.transform.position;
+            Vector3 flat = Vector3.ProjectOnPlane(player.AimForward, Vector3.up);
+            if (blade.sqrMagnitude < 1e-6f || flat.sqrMagnitude < 1e-6f) return;
+            held.transform.rotation = Quaternion.Slerp(Quaternion.identity, Quaternion.FromToRotation(blade, flat.normalized), w) * held.transform.rotation;
         }
 
         static float Smooth(float t) => t * t * (3f - 2f * t);

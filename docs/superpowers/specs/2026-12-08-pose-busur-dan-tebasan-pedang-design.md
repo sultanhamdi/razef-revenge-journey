@@ -74,3 +74,12 @@ Project tidak punya animasi memanah atau tebasan menyamping, dan tidak ada waktu
   - saat pause, dada dan tangan busur diam (0,00° selama 20 frame).
 - Urutan `LateUpdate`: `AimLook` (0) → `TurnInPlace` (50) → `ArmPose` (60). Animator tetap menulis ulang tulang walaupun `timeScale` 0, jadi `ArmPose` menulis pose setiap frame, juga saat pause. `AimLook.SpineChanged()` memberi tahu `AimLook` bahwa punggung sudah diputar lagi, supaya `AimLook` tidak menganggapnya pose animasi baru.
 - **Batasan:** dari kamera tepat di belakang bahu, pegangan dan ujung bawah busur tetap tertutup badan. Yang terlihat hanya ujung atas busur dan talinya di kanan tudung. Sudut lebih besar membuat lengan terpelintir. Solusi penuhnya adalah animasi memanah sungguhan (aset baru), di luar pekerjaan ini.
+
+## 5. Perbaikan setelah dicoba Sultan (2026-12-08)
+- **Busur saat tidak menyerang:**
+  - Masalah: sebelumnya busur tetap di tangan kiri dengan rotasi dunia yang tetap (tegak, condong 15°). Saat lari ke samping, tangan berayun tapi busur tidak, jadi terlihat melayang.
+  - Sekarang: saat diam atau jalan, busur ada di pegangan lama di tangan kanan (`holdOffset`/`holdRotation`) dan ikut gerak tangan. Saat membidik atau menembak, `ArmPose` memindahkan busur ke tangan kiri seiring angkat (0..1). Saat diturunkan, busur kembali ke tangan kanan. Pose turun di §2.2 (tegak di sisi kiri, condong 15°) tidak dipakai lagi.
+- **Tusukan tombak:**
+  - Masalah: klip tusukan (`Attack02Start`, klip tongkat) mengarahkan bilah serong ke lantai. Ujung tombak saat kena ada 0,2 m di atas lantai, jadi VFX ikut muncul di situ dan terlihat mengarah ke bawah.
+  - Sekarang: `ArmPose` meluruskan tombak ke arah bidik (mendatar) dengan memutarnya di pegangan (`SpearThrust`). Bobotnya naik selama 50% pertama ancang-ancang, penuh sampai 0,15 s setelah hantaman, lalu kembali ke klip dalam 0,2 s. Dodge langsung masuk ke fase kembali. VFX sekarang keluar dari ujung setinggi ±1,0 m.
+- **Teks HUD rusak** (huruf hilang, angka HP acak) bukan dari kode. Penyebabnya file font TMP (`*SDF.asset`) di-`git restore` saat Editor terbuka, sehingga cache glyph TMP di memori basi. Huruf baru gagal ditambahkan ke atlas dan huruf lama diambil dari posisi yang salah. Perbaikannya: kosongkan data font (`ClearFontAssetData`) di Editor. Pencegahannya: jangan me-restore file font saat Unity terbuka, cukup jangan di-`git add`.

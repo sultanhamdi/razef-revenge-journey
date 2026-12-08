@@ -108,6 +108,23 @@ namespace Razef.Tests
             Assert.IsTrue(SwordSlash.IsDone(end + SwordSlash.Recover + 0.01f, w));
         }
 
+        // ---------- spear thrust ----------
+
+        [Test]
+        public void SpearThrust_LevelsTheSpearBeforeTheHit_HoldsThrough_ThenLetsGo()
+        {
+            const float w = 0.2f;
+            Assert.AreEqual(0f, SpearThrust.Weight(-0.01f, w));
+            Assert.AreEqual(0.5f, SpearThrust.Weight(w * SpearThrust.RampFraction * 0.5f, w), 1e-3f);
+            Assert.AreEqual(1f, SpearThrust.Weight(w * SpearThrust.RampFraction, w), 1e-3f);
+            Assert.AreEqual(1f, SpearThrust.Weight(w, w), 1e-4f, "level when the hit and the VFX leave the tip");
+            Assert.AreEqual(1f, SpearThrust.Weight(w + SpearThrust.Hold, w), 1e-4f);
+            Assert.AreEqual(0.5f, SpearThrust.Weight(w + SpearThrust.Hold + SpearThrust.Recover * 0.5f, w), 1e-3f);
+            Assert.AreEqual(0f, SpearThrust.Weight(w + SpearThrust.Hold + SpearThrust.Recover + 0.01f, w));
+            Assert.IsFalse(SpearThrust.IsDone(w + SpearThrust.Hold, w));
+            Assert.IsTrue(SpearThrust.IsDone(w + SpearThrust.Hold + SpearThrust.Recover + 0.01f, w));
+        }
+
         // ---------- bow draw ----------
 
         static void Run(BowDraw bow, float seconds, bool aiming)

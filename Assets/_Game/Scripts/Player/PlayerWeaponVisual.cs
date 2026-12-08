@@ -234,8 +234,8 @@ namespace Razef.Player
 
             if (weapon.visualPrefab != null)
             {
-                // The bow sits in the left hand, where ArmPose keeps it upright (spec 2026-12-08 pose busur §2.2).
-                currentMainVisual = Instantiate(weapon.visualPrefab, weapon.heldInLeftHand ? offHandMount : mainHandMount);
+                // Every weapon rests in the right hand; ArmPose moves the bow to the left hand while it is raised.
+                currentMainVisual = Instantiate(weapon.visualPrefab, mainHandMount);
                 currentMainVisual.transform.localPosition = weapon.holdOffset;
                 currentMainVisual.transform.localEulerAngles = weapon.holdRotation;
                 currentMainVisual.transform.localScale = weapon.holdScale != Vector3.zero ? weapon.holdScale : Vector3.one;
