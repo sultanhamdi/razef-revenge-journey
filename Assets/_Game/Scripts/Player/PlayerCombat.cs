@@ -18,11 +18,10 @@ namespace Razef.Player
         PlayerController controller;
         PlayerInputReader input;
         PlayerWeaponVisual visual;
-        bool casting;
+        readonly PendingAttack pending = new PendingAttack();
         int dodges;   // dodges started so far: a dodge during a windup cancels its hit
         PlayerController dodgeSource;
         Health deathSource;
-        bool pendingCancelled; // the pending windup's AttackCancelled has been raised
         HitStop hitStop;
         int swings;          // attacks fired so far: the hammer shakes the camera once per swing, not once per enemy
         int lastShakenSwing = -1;
@@ -109,14 +108,12 @@ namespace Razef.Player
         /// <summary>The pending hit is lost (HitLands): drop its swing trail now, not at the impact time. Once per windup.</summary>
         void CancelPending()
         {
-            if (!casting || pendingCancelled) return;
-            pendingCancelled = true;
-            AttackCancelled?.Invoke();
+            if (pending.Cancel()) AttackCancelled?.Invoke();
         }
 
         void OnDisable()
         {
-            casting = false;
+            pending.Reset();
         }
 
         public void Initialize(PlayerBuild build)
@@ -151,6 +148,8 @@ namespace Razef.Player
         {
             if (health != null) health.SetMax(Build.Stats.MaxHP);
             if (controller != null) controller.MoveSpeed = Build.Stats.MoveSpeed;
+            // A weapon picked at the altar mid-windup: the old swing's hit (and its VFX) is dropped.
+            if (pending.OnWeaponChanged(Build.Weapon)) AttackCancelled?.Invoke();
             WeaponEquipped?.Invoke(Build.Weapon);
         }
 
@@ -165,7 +164,7 @@ namespace Razef.Player
 
         public bool TryAttack(Vector3 direction)
         {
-            if (Build == null || health.IsDead || casting || AttackCooldownRemaining > 0f) return false;
+            if (Build == null || health.IsDead || pending.Active || AttackCooldownRemaining > 0f) return false;
             direction.y = 0f;
             if (direction.sqrMagnitude < 1e-6f) direction = transform.forward;
             else direction.Normalize();
@@ -191,17 +190,19 @@ namespace Razef.Player
 
         IEnumerator DelayThenFire(Vector3 direction, ComputedStats stats, float delay)
         {
-            casting = true;
-            pendingCancelled = false;
-            int dodgesAtClick = dodges;
+            pending.Begin(Build.Weapon, dodges);
             yield return new WaitForSeconds(delay);
-            casting = false;
-            if (HitLands(health.IsDead, controller != null && controller.IsDodging, dodgesAtClick, dodges))
+            switch (pending.End(health.IsDead, controller != null && controller.IsDodging, dodges, Build.Weapon))
             {
-                if (controller != null) direction = controller.AimDirection;
-                Fire(direction, stats);
+                case WindupEnd.Fire:
+                    if (controller != null) direction = controller.AimDirection;
+                    Fire(direction, stats);
+                    break;
+                case WindupEnd.Cancelled:
+                    AttackCancelled?.Invoke();
+                    break;
+                // AlreadyCancelled: a dodge, death or new weapon mid-windup already announced it.
             }
-            else if (!pendingCancelled) AttackCancelled?.Invoke(); // a dodge or death mid-windup already announced it
         }
 
         void Fire(Vector3 direction, ComputedStats stats)

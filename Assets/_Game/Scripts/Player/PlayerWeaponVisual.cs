@@ -152,8 +152,8 @@ namespace Razef.Player
                 combat.CastStarted += OnCastStarted;
                 combat.AttackStarted -= OnAttackStarted;
                 combat.AttackStarted += OnAttackStarted;
-                combat.AttackCancelled -= StopTrails;
-                combat.AttackCancelled += StopTrails;
+                combat.AttackCancelled -= OnAttackCancelled;
+                combat.AttackCancelled += OnAttackCancelled;
 
                 if (combat.Build != null && combat.Build.Weapon != null)
                 {
@@ -171,7 +171,7 @@ namespace Razef.Player
                 combat.AttackExecuted -= OnAttackExecuted;
                 combat.CastStarted -= OnCastStarted;
                 combat.AttackStarted -= OnAttackStarted;
-                combat.AttackCancelled -= StopTrails;
+                combat.AttackCancelled -= OnAttackCancelled;
             }
         }
 
@@ -308,6 +308,18 @@ namespace Razef.Player
             var color = TrailColor();
             if (mainTrail != null) mainTrail.Swing(windup, color);
             if (offTrail != null) offTrail.Swing(windup, color);
+        }
+
+        /// <summary>The pending hit was dropped (dodge, death, new weapon): no trail, and the staff stops charging.</summary>
+        void OnAttackCancelled()
+        {
+            StopTrails();
+            if (isStaffCasting)
+            {
+                isStaffCasting = false;
+                if (currentMainVisual != null) currentMainVisual.transform.SetLocalPositionAndRotation(baseWeaponPos, baseWeaponRot);
+            }
+            ClearCastVfx();
         }
 
         void StopTrails()
