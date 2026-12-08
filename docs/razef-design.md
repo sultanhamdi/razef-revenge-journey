@@ -20,6 +20,7 @@ Dokumen ini mencatat **semua keputusan desain dan detail implementasi** prototyp
 | Shift (gamepad B) | **Dodge/dash** [Asumsi] |
 | Space (gamepad A) | **Loncat** [Asumsi] |
 | E | Interaksi dengan Altar |
+| Q (gamepad RB) | **Tukar senjata** dengan senjata cadangan [2026-12-09] |
 | 1–4 / klik | Memilih kartu di panel MathGate (←/→ + Enter juga bisa, ↓ ke tombol Tetap Tangan Kosong) |
 | F1 | Toggle AI Debug Mode |
 | Esc | Jeda (pause). Di sub-halaman pause: kembali ke halaman utama pause |
@@ -123,8 +124,18 @@ Range Palu adalah radius area 360°. Radius ini yang diperbesar oleh buff Earthq
 | MathGate, memegang senjata | **2 senjata lain** (acak, bukan senjata saat ini) + **2 buff** acak milik senjata saat ini |
 | MathGate, tangan kosong | 4 senjata acak + tombol "Tetap Tangan Kosong" |
 
-- **Ganti senjata = semua buff senjata lama hilang** [Asumsi]. Senjata baru mulai dari stat dasarnya.
-- Buff yang **berupa efek khusus** (Spread Shot, Homing Missile, Lightweight Alloy) **tidak ditawarkan lagi** kalau sudah dimiliki, karena mengambilnya lagi hanya menambah penalti. Buff berbasis angka boleh muncul dan ditumpuk lagi. Setiap senjata hanya punya maksimal 1 buff efek khusus, jadi selalu tersisa minimal 2 buff untuk ditawarkan.
+- **Dua slot senjata** (2026-12-09, [spec](superpowers/specs/2026-12-09-tumpukan-buff-dan-slot-senjata-design.md), keputusan Sultan). Sebelumnya ganti senjata = semua buff senjata lama hilang.
+  - Player punya slot **pegang** dan slot **cadangan**, dan tiap slot menyimpan senjata beserta buff-nya sendiri.
+  - Memilih senjata baru saat memegang senjata: senjata yang dipegang (dengan buffnya) pindah ke cadangan, senjata baru dipegang tanpa buff. Kalau cadangan sudah terisi, cadangan lama dibuang beserta buffnya. Tinju tidak pernah disimpan.
+  - MathGate tidak pernah menawarkan senjata yang dipegang atau yang di cadangan. Buff yang ditawarkan selalu untuk senjata yang dipegang.
+  - **Q (gamepad RB)** menukar senjata dipegang ↔ cadangan, langsung:
+    - serangan yang sedang ancang-ancang batal;
+    - jeda serangan tetap berjalan;
+    - jeda antar-tukar 0,3 s [Asumsi];
+    - tidak bisa saat mati atau pause;
+    - persentase HP dijaga, misalnya 50/100 → 35/70 dengan Bloodthirsty [Asumsi];
+    - AI musuh langsung membaca stat senjata baru.
+- Buff yang **berupa efek khusus** (Spread Shot, Homing Missile, Lightweight Alloy) **tidak ditawarkan lagi** kalau sudah dimiliki, karena mengambilnya lagi hanya menambah penalti. Buff berbasis angka boleh muncul dan ditumpuk lagi, **tapi melemah** (2026-12-09, keputusan Sultan): ambil ke-k bekerja dengan kekuatan 0,5^(k−1), yaitu 100%, 50%, 25%, dan seterusnya. Modifier tambah (Defense, Lifesteal, jeda cast) dikali kekuatan itu, misalnya Defense −50 → −25 → −12,5. Modifier kali dipangkatkan, misalnya ×2,2 → ×1,48 → ×1,22. Penalti ikut melemah, jadi ulangan tetap pertukaran yang adil. Total sebuah buff tidak pernah melebihi efek pertamanya dua kali (×2,2 paling banyak ×4,84). Contoh: Berserker Smash ×5 dulu membuat damage Palu 1.546, sekarang ±138. Pengambilan pertama tetap persis angka GDD. Kartu buff ulangan bertuliskan `BUFF · PEDANG · TUMPUKAN 2 (50%)`. Setiap senjata hanya punya maksimal 1 buff efek khusus, jadi selalu tersisa minimal 2 buff untuk ditawarkan.
 
 ### 5.2 Daftar buff (GDD §3.2)
 
@@ -156,7 +167,7 @@ Di panel, angka yang sama tampil sebagai baris bergaya: **ANCAMAN BERIKUTNYA** (
 ### 5.4 Tampilan kartu
 Semua isi kartu **rata tengah**, dari atas ke bawah: angka romawi I–IV (hijau), huruf pertama nama di dalam belah ketupat, nama (Cinzel), jenis (`SENJATA BARU` atau `BUFF · <SENJATA>`), keuntungan, trade-off (**merah karat**), garis pemisah, lalu **stat yang berubah satu per baris**: `Label lama → baru`, hijau kalau membaik dan merah kalau memburuk.
 
-- Kartu senjata: keuntungannya "Ganti senjata" ("Ambil senjata ini" kalau tangan kosong). Trade-off "Buff lama hilang" hanya muncul kalau build sekarang memang punya buff [Asumsi].
+- Kartu senjata: keuntungannya "Ganti senjata · Pedang disimpan" ("Ambil senjata ini" kalau tangan kosong). Trade-off "Cadangan Panah dibuang" hanya muncul kalau slot cadangan terisi (2026-12-09).
 - Kartu yang di-hover atau dipilih keyboard naik 6 px, garis dalamnya hijau, dan ada glow lembut.
 - Safe Room berjudul **PILIH SENJATA** / CHOOSE YOUR WEAPON (3 kartu + tombol "Tetap Tangan Kosong"); MathGate berjudul **MATHGATE** (4 kartu + baris ancaman).
 - Di bawah judul ada **narasi petualangan** (dua baris, miring) [Asumsi, dipilih user]:
@@ -311,7 +322,7 @@ Gaya **"Lab Alkemis Malam"**: panel kaca gelap berbingkai kuningan dengan stud �
   - **Pengaturan:** **Bahasa** (Indonesia/English, baris pertama), Layar (Jendela/Layar Penuh), Resolusi, Kualitas Grafis (pemilih ‹ ›), Volume Utama/Musik/Efek (slider 0–100%, lihat §16), **Sensitivitas Kamera** (slider 0–100%, default 50% = 1×; 0% = 0,25×, 100% = 2×; `razef.lookSensitivity`), AI Debug (F1) saat mulai. Setiap perubahan langsung diterapkan dan disimpan di PlayerPrefs (`razef.*`). Layar penuh dan Resolusi disembunyikan di WebGL. Resolusi tersimpan yang tidak tersedia lagi (misalnya pindah monitor) diganti resolusi saat ini.
   - **Kredit:** nama dan NRP anggota tim (Sultan Hamdi Jailani Daulay 5054241013, Ferri Adi Prasetya 5054241019, Wijdan Razefi Al Hawwari 5054241044). Sub-judul: "ETS Gim Cerdas · Razef's Revenge Journey". Baris lisensi font tidak ditampilkan lagi (lisensi OFL tetap ada di `Art/Fonts`).
 - **Crosshair:** belah ketupat emas kecil di atas belah ketupat gelap, tepat di tengah layar. Disembunyikan saat menu terbuka.
-- **HUD:** panel kiri atas berisi bar HP (bingkai kuningan, isi merah, teks `HP` dan angka), bar dodge hijau tipis, senjata (belah ketupat berwarna senjata + nama), dan daftar buff. Panel kanan atas berisi `LEVEL n / 5` dan `MUSUH · n` (hanya saat combat).
+- **HUD:** panel kiri atas berisi bar HP (bingkai kuningan, isi merah, teks `HP` dan angka), bar dodge hijau tipis, senjata (belah ketupat berwarna senjata + nama), daftar buff, dan sejak 2026-12-09 baris `Q · Cadangan: Panah (+2 buff)` kalau ada senjata cadangan. Panel kanan atas berisi `LEVEL n / 5` dan `MUSUH · n` (hanya saat combat).
 - **Panel pilihan** (Safe Room dan MathGate): lihat §5.4.
 - **Jeda** (Esc): **Lanjutkan · Cara Main · Pengaturan · Ulang Run · Menu Utama · Keluar**, ditambah baris status `Level N / 5 · Senjata + buff… · mm:ss` dan petunjuk "ESC · KEMBALI". Esc di sub-halaman kembali ke halaman utama pause; Esc di halaman utama melanjutkan game. Keluar disembunyikan di WebGL.
 - **Game Over:** vignette merah, judul besar dengan glow merah, satu epitaf acak (misalnya "Ramuan terakhir pun tak cukup, Razef."), tabel **Level / Waktu / Kill / Build**, dan tombol **Coba Lagi** / **Menu Utama**.
@@ -748,5 +759,9 @@ Jadi build melee yang memukul keras akan didorong menjauh, build ranged diserang
 - **2026-12-08**: langkah 5 perbaikan senjata: pose busur dan tebasan pedang prosedural ([spec](superpowers/specs/2026-12-08-pose-busur-dan-tebasan-pedang-design.md)), tanpa aset baru. Busur di tangan kiri, tegak, dengan tali yang ditarik dan anak panah di tali. Pedang menebas menyamping. Saat dicek dari kamera, busur tertutup tudung dan bahu, jadi lengan diluruskan, badan diberi kuda-kuda pemanah 60°, dan busur dimiringkan 45°. Pose juga sempat bergeser saat pause (Animator tetap menulis tulang di `timeScale` 0), jadi `ArmPose` kini menulis pose setiap frame. Total tes: 602.
 - **2026-12-08**: perbaikan setelah langkah 5 dicoba. Busur yang tidak dipakai menyerang kembali ke tangan kanan, karena sebelumnya terlihat melayang di tangan kiri saat jalan menyamping. Tombak diluruskan selama tusukan, karena sebelumnya VFX-nya muncul di dekat lantai. Teks HUD yang rusak berasal dari file font TMP yang di-`git restore` saat Editor terbuka. Data font dikosongkan, dan sejak sekarang file font tidak di-restore saat Unity terbuka. Total tes: 603.
 - **2026-12-08**: langkah 6 perbaikan senjata: tiga sisa kecil dari langkah 3. (1) Serangan yang batal karena dodge atau mati kini juga mematikan efek cast tongkat dan mengembalikan pose tongkat; sebelumnya kilau cast tetap menyala. (2) Kalau senjata diganti di altar saat ancang-ancang, serangan lama dibatalkan; sebelumnya hantamannya tetap keluar memakai prefab senjata baru dengan tipe serangan lama. Buff baru pada senjata yang sama tidak membatalkan serangan. (3) Logika ancang-ancang dipindah ke kelas `PendingAttack` (kapan serangan jadi, kapan pembatalan diumumkan, hanya sekali), sehingga bisa dites di EditMode. Total tes: 612.
+- **2026-12-09**: stat player dan senjata ([spec](superpowers/specs/2026-12-09-tumpukan-buff-dan-slot-senjata-design.md)).
+  - Buff yang sama yang diambil berulang kini melemah (setengah dari ulangan sebelumnya), karena tumpukan penuh bisa menghasilkan damage 1.546 dari Palu atau radius Earthquake 28 m.
+  - Slot senjata kedua: senjata lama tersimpan beserta buffnya dan bisa ditukar dengan Q / RB.
+  - Total tes: 628.
 - **2026-12-01**: peningkatan combat musuh dan DDA (§7.5): Shooter telegraph + bidikan prediksi, Flanker patience + retreat, Vanguard bergeser di cincin, jeda token squad, `DifficultyDirector`.
 - **2026-12-01**: playtest: musuh berbondong-bondong dan "cuma menang damage". Ditambah Squad Tactician (§7.6): taktik tim (Press/Pincer/Suppress & Advance/Bait & Punish/Regroup), peran dan slot posisi, masuk bertahap, membaca opening player, feint Flanker, burst suppress Shooter, cincin peran. DDA kini mengatur skill squad; rentang damage ±15% → ±5%. Total tes: 497.

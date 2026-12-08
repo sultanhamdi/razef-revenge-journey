@@ -46,6 +46,26 @@ namespace Razef.Player
         /// <summary>Aim mode (hold right click with a ranged weapon): the camera zooms over the shoulder.</summary>
         public bool IsAiming => Build != null && input != null && health != null && CanAim(input.AimZoomHeld, Build.Stats.AttackType, health.IsDead);
 
+        /// <summary>Seconds between two weapon swaps, so a held-down key doesn't flicker the model [Asumsi].</summary>
+        public const float SwapGap = 0.3f;
+
+        public static bool CanSwap(bool hasReserve, bool dead, float swapCooldown) => hasReserve && !dead && swapCooldown <= 0f;
+
+        float swapCooldown;
+        bool swapping;
+
+        /// <summary>Takes the reserve weapon in hand (Q / RB). The attack cooldown keeps running, a windup is dropped
+        /// (<see cref="PendingAttack"/>), and HP keeps its share of the new Max HP.</summary>
+        public bool TrySwap()
+        {
+            if (Build == null || health == null || !CanSwap(Build.HasReserve, health.IsDead, swapCooldown)) return false;
+            swapping = true;
+            try { Build.Swap(); }
+            finally { swapping = false; }
+            swapCooldown = SwapGap;
+            return true;
+        }
+
         /// <summary>Only ranged weapons (Panah, Tongkat) aim, and never while dead.</summary>
         public static bool CanAim(bool aimHeld, AttackType type, bool dead) =>
             aimHeld && !dead && (type == AttackType.Projectile || type == AttackType.MagicProjectile);
@@ -146,7 +166,11 @@ namespace Razef.Player
 
         void ApplyStats()
         {
-            if (health != null) health.SetMax(Build.Stats.MaxHP);
+            if (health != null)
+            {
+                if (swapping) health.SetMaxKeepingPercent(Build.Stats.MaxHP);
+                else health.SetMax(Build.Stats.MaxHP);
+            }
             if (controller != null) controller.MoveSpeed = Build.Stats.MoveSpeed;
             // A weapon picked at the altar mid-windup: the old swing's hit (and its VFX) is dropped.
             if (pending.OnWeaponChanged(Build.Weapon)) AttackCancelled?.Invoke();
@@ -158,6 +182,8 @@ namespace Razef.Player
             float dt = Time.deltaTime;
             if (dt <= 0f) return;
             AttackCooldownRemaining = Mathf.Max(0f, AttackCooldownRemaining - dt);
+            swapCooldown = Mathf.Max(0f, swapCooldown - dt);
+            if (Build != null && input.SwapPressed) TrySwap();
             if (Build != null && input.AttackHeld && !controller.IsDodging)
                 TryAttack(controller.AimDirection);
         }

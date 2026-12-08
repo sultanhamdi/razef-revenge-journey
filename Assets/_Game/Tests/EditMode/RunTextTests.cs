@@ -59,14 +59,42 @@ namespace Razef.Tests
 
             var sword = new PlayerBuild(config.fists);
             sword.Equip(LoadWeapon("sword"));
-            Assert.AreEqual("Ganti senjata", RunText.CardBenefit(spear, sword));
-            Assert.AreEqual("", RunText.CardTradeoff(spear, sword), "nothing is lost without buffs");
-            sword.AddBuff(LoadBuff("heavy_blade"));
-            Assert.AreEqual("Buff lama hilang", RunText.CardTradeoff(spear, sword));
+            Assert.AreEqual("Ganti senjata · Pedang disimpan", RunText.CardBenefit(spear, sword));
+            Assert.AreEqual("", RunText.CardTradeoff(spear, sword), "nothing is lost with an empty reserve");
+            sword.Equip(LoadWeapon("bow"));
+            Assert.AreEqual("Ganti senjata · Panah disimpan", RunText.CardBenefit(spear, sword));
+            Assert.AreEqual("Cadangan Pedang dibuang", RunText.CardTradeoff(spear, sword));
+            sword.Swap();
 
             Assert.AreEqual("BUFF · PEDANG", RunText.CardKind(heavy, sword));
+            sword.AddBuff(LoadBuff("heavy_blade"));
+            Assert.AreEqual("BUFF · PEDANG · TUMPUKAN 2 (50%)", RunText.CardKind(heavy, sword));
+            sword.AddBuff(LoadBuff("heavy_blade"));
+            Assert.AreEqual("BUFF · PEDANG · TUMPUKAN 3 (25%)", RunText.CardKind(heavy, sword));
             Assert.AreEqual(heavy.Buff.benefitText, RunText.CardBenefit(heavy, sword));
             Assert.AreEqual(heavy.Buff.tradeoffText, RunText.CardTradeoff(heavy, sword));
+        }
+
+        // Spec 2026-12-09 §3.2: the HUD line under the held weapon, only with a reserve.
+        [Test]
+        public void ReserveLine_IdAndEn()
+        {
+            var build = new PlayerBuild(LoadConfig().fists);
+            Assert.AreEqual("", RunText.ReserveLine(build));
+            build.Equip(LoadWeapon("sword"));
+            Assert.AreEqual("", RunText.ReserveLine(build));
+            build.AddBuff(LoadBuff("heavy_blade"));
+            build.Equip(LoadWeapon("bow"));
+            Assert.AreEqual("Q · Cadangan: Pedang (+1 buff)", RunText.ReserveLine(build));
+            build.Swap();
+            Assert.AreEqual("Q · Cadangan: Panah", RunText.ReserveLine(build));
+            build.AddBuff(LoadBuff("dual_wield"));
+            build.Swap();
+            Assert.AreEqual("Q · Cadangan: Pedang (+2 buff)", RunText.ReserveLine(build));
+            Razef.Localization.Loc.Set(Razef.Localization.Language.En);
+            Assert.AreEqual("Q · Reserve: Sword (+2 buffs)", RunText.ReserveLine(build));
+            build.Swap();
+            Assert.AreEqual("Q · Reserve: Bow", RunText.ReserveLine(build));
         }
 
         [Test]
@@ -108,10 +136,15 @@ namespace Razef.Tests
             Assert.AreEqual("Take this weapon", RunText.CardBenefit(spear, unarmed));
             var sword = new PlayerBuild(config.fists);
             sword.Equip(LoadWeapon("sword"));
-            Assert.AreEqual("Switch weapon", RunText.CardBenefit(spear, sword));
-            sword.AddBuff(LoadBuff("heavy_blade"));
-            Assert.AreEqual("Old buffs are lost", RunText.CardTradeoff(spear, sword));
+            Assert.AreEqual("Switch weapon · Sword kept", RunText.CardBenefit(spear, sword));
+            sword.Equip(LoadWeapon("bow"));
+            Assert.AreEqual("Reserve Sword is dropped", RunText.CardTradeoff(spear, sword));
+            sword.Swap();
             Assert.AreEqual("BUFF · SWORD", RunText.CardKind(heavy, sword));
+            sword.AddBuff(LoadBuff("heavy_blade"));
+            Assert.AreEqual("BUFF · SWORD · STACK 2 (50%)", RunText.CardKind(heavy, sword));
+            sword.AddBuff(LoadBuff("heavy_blade"));
+            Assert.AreEqual("BUFF · SWORD · STACK 3 (25%)", RunText.CardKind(heavy, sword));
             Assert.AreEqual("Damage ×1.7", RunText.CardBenefit(heavy, sword));
             Assert.AreEqual("Move ×0.75", RunText.CardTradeoff(heavy, sword));
             Assert.AreEqual("Heavy Blade", heavy.DisplayName);

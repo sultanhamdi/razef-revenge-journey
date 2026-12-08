@@ -205,6 +205,10 @@ namespace Razef.Editor
             hud.buffsText = Text(t, panel.transform, "Buffs", "", t.bodyFont, 23f, t.text, TextAlignmentOptions.TopLeft);
             hud.buffsText.lineSpacing = -6f;
 
+            // The reserve weapon and its swap key (spec 2026-12-09 slot senjata), hidden without one.
+            hud.reserveText = Text(t, panel.transform, "Reserve", "", t.bodyFont, 21f, t.muted, TextAlignmentOptions.TopLeft);
+            hud.reserveText.gameObject.SetActive(false);
+
             // Top-right: level and enemies left.
             var info = Panel(t, go.transform, "Level", studs: false);
             info.raycastTarget = false;

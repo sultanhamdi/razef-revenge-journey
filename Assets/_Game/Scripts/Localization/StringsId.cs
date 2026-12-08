@@ -88,8 +88,12 @@ namespace Razef.Localization
             ["card.newweapon"] = "SENJATA BARU",
             ["card.buff"] = "BUFF · {0}",
             ["card.take"] = "Ambil senjata ini",
-            ["card.switch"] = "Ganti senjata",
-            ["card.oldbuffs"] = "Buff lama hilang",
+            ["card.switch"] = "Ganti senjata · {0} disimpan",
+            ["card.dropreserve"] = "Cadangan {0} dibuang",
+            ["card.buff.stack"] = "BUFF · {0} · TUMPUKAN {1} ({2}%)",
+            ["hud.reserve"] = "Q · Cadangan: {0}",
+            ["hud.reserve.buff1"] = "Q · Cadangan: {0} (+1 buff)",
+            ["hud.reserve.buffs"] = "Q · Cadangan: {0} (+{1} buff)",
             ["prompt.altar"] = "ALTAR GRIMOIRE",
 
             // HUD + run status
