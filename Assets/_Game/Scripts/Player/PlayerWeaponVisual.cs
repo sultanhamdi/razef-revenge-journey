@@ -340,7 +340,7 @@ namespace Razef.Player
             pGo.transform.localPosition = Vector3.zero;
             pGo.transform.localRotation = Quaternion.identity;
 
-            var ps = pGo.AddComponent<ParticleSystem>();
+            var ps = NewParticleSystem(pGo);
             var psr = pGo.GetComponent<ParticleSystemRenderer>();
 
             Material pMat = buffParticleMaterial;
@@ -542,7 +542,7 @@ namespace Razef.Player
                 activeCastVfx.transform.localPosition = Vector3.up * 1.2f;
             }
 
-            var ps = activeCastVfx.AddComponent<ParticleSystem>();
+            var ps = NewParticleSystem(activeCastVfx);
             var psr = activeCastVfx.GetComponent<ParticleSystemRenderer>();
             Material pMat = GetParticleMaterial();
             if (pMat != null) psr.material = pMat;
@@ -579,13 +579,22 @@ namespace Razef.Player
             }
         }
 
+        /// <summary>Adds a particle system that is stopped and empty. A new one plays at once (playOnAwake), and
+        /// setting <c>main.duration</c> on a playing system logs a warning and is ignored.</summary>
+        static ParticleSystem NewParticleSystem(GameObject go)
+        {
+            var ps = go.AddComponent<ParticleSystem>();
+            ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+            return ps;
+        }
+
         void SpawnMagicMuzzleVfx(Vector3 position, Vector3 direction)
         {
             var vfxGo = new GameObject("StaffMuzzleBurst");
             vfxGo.transform.position = position;
             vfxGo.transform.rotation = Quaternion.LookRotation(direction);
 
-            var ps = vfxGo.AddComponent<ParticleSystem>();
+            var ps = NewParticleSystem(vfxGo);
             var psr = vfxGo.GetComponent<ParticleSystemRenderer>();
             Material pMat = GetParticleMaterial();
             if (pMat != null) psr.material = pMat;
