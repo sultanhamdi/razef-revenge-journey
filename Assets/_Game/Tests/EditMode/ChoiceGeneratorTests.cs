@@ -91,6 +91,22 @@ namespace Razef.Tests
             Assert.IsTrue(offered);
         }
 
+        // Spec 2026-12-09 §3.2: never offer a weapon the player already carries, held or in reserve.
+        [Test]
+        public void MathGate_NeverOffersTheReserveWeapon()
+        {
+            var build = Build("sword");
+            build.Equip(LoadWeapon("bow"));
+            for (int seed = 0; seed < Seeds; seed++)
+            {
+                var weapons = ChoiceGenerator.ForMathGate(build, Armed(), new System.Random(seed))
+                    .Where(o => o.Kind == ChoiceKind.NewWeapon).Select(o => o.Weapon.id).ToList();
+                Assert.AreEqual(2, weapons.Count);
+                CollectionAssert.DoesNotContain(weapons, "bow");
+                CollectionAssert.DoesNotContain(weapons, "sword");
+            }
+        }
+
         [Test]
         public void Preview_NewWeapon_DropsBuffs()
         {

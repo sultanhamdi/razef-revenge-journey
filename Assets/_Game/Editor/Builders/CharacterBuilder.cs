@@ -39,6 +39,9 @@ namespace Razef.Editor
             /// <summary>Set for the player only: it faces the camera, so it also runs back and sideways (2D blend).</summary>
             public Move[] Moves;
             public Clip[] Attacks;
+            /// <summary>Player only (spec 2026-12-06 §3.2): per attack clip, the normalized time it starts at (skipping
+            /// the idle lead-in) and the time the hand or weapon reaches the target. Empty: start at 0, fit to the duration.</summary>
+            public float[] AttackStart, AttackImpact;
         }
 
         /// <summary>One run clip of the player's camera-facing locomotion; its direction and timing are measured from its
@@ -82,7 +85,9 @@ namespace Razef.Editor
                             new Move(K(GiantRun + "ForwardLeft")), new Move(K(GiantRun + "ForwardRight")),
                             new Move(K(GiantRun + "ForwardRight"), reverse: true), new Move(K(GiantRun + "ForwardLeft"), reverse: true),
                         },
-                        Attacks = new[] { W("Attack01"), W("Attack02Start") }, // melee, ranged (CharacterAnimator.MeleeAttack/RangedAttack)
+                        // WeaponDefinition.attackAnimation: 0 slash (fists, sword), 1 thrust (spear, bow, staff), 2 ground slam (hammer).
+                        Attacks = new[] { W("Attack01"), W("Attack02Start"), W("Attack04") },
+                        AttackStart = new[] { 0.25f, 0.55f, 0f }, AttackImpact = new[] { 0.53f, 0.90f, 0.48f },
                         JumpUp = W("JumpUp"), JumpAir = W("JumpAir"), JumpEnd = W("JumpEnd"), DodgePose = W("JumpUp"),
                         Hit = W("GetHit"), Die = W("Die"),
                     };
@@ -151,6 +156,8 @@ namespace Razef.Editor
             driver.animator = animator;
             driver.runSpeed = runSpeed;
             driver.attackClipLengths = attacks.Select(c => c.length).ToArray();
+            driver.attackStart = art.AttackStart ?? new float[0];
+            driver.attackImpact = art.AttackImpact ?? new float[0];
             return driver;
         }
 
@@ -353,6 +360,7 @@ namespace Razef.Editor
                 enter.AddCondition(AnimatorConditionMode.Equals, i, "AttackIndex");
                 enter.AddCondition(AnimatorConditionMode.IfNot, 0, "Dead");
                 Quick(enter, 0.06f);
+                if (art.AttackStart != null && i < art.AttackStart.Length) enter.offset = art.AttackStart[i];
                 enter.canTransitionToSelf = true;
                 Back(attack, rest);
             }

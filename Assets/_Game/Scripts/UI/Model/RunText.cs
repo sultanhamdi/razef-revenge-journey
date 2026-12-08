@@ -4,6 +4,7 @@ using Razef.Core;
 using Razef.Levels;
 using Razef.Localization;
 using Razef.Progression;
+using Razef.Stats;
 using UnityEngine;
 
 namespace Razef.UI
@@ -33,24 +34,41 @@ namespace Razef.UI
         public static string PauseStatus(int levelIndex, string weapon, IReadOnlyList<string> buffs, float seconds) =>
             Level(levelIndex) + Separator + Build(weapon, buffs) + Separator + Clock(seconds);
 
+        /// <summary>HUD line under the held weapon (spec 2026-12-09 §3.2): <c>Q · Cadangan: Pedang (+2 buff)</c>, or "" without a
+        /// reserve.</summary>
+        public static string ReserveLine(PlayerBuild build)
+        {
+            if (build == null || !build.HasReserve) return "";
+            string name = Loc.WeaponName(build.ReserveWeapon);
+            int buffs = build.ReserveBuffs.Count;
+            return buffs == 0 ? Loc.T("hud.reserve", name)
+                : buffs == 1 ? Loc.T("hud.reserve.buff1", name)
+                : Loc.T("hud.reserve.buffs", name, buffs);
+        }
+
         public static string Roman(int index) => index >= 0 && index < Numerals.Length ? Numerals[index] : (index + 1).ToString();
 
-        public static string CardKind(ChoiceOption option, PlayerBuild build) =>
-            option.Kind == ChoiceKind.Buff
-                ? Loc.T("card.buff", Loc.WeaponName(build.Weapon).ToUpperInvariant())
-                : Loc.T("card.newweapon");
+        /// <summary>A buff already owned says which copy it would be and how strong (spec 2026-12-09 §3.1).</summary>
+        public static string CardKind(ChoiceOption option, PlayerBuild build)
+        {
+            if (option.Kind != ChoiceKind.Buff) return Loc.T("card.newweapon");
+            string weapon = Loc.WeaponName(build.Weapon).ToUpperInvariant();
+            int owned = build.TimesOwned(option.Buff);
+            if (owned == 0) return Loc.T("card.buff", weapon);
+            return Loc.T("card.buff.stack", weapon, owned + 1, Loc.Number(StatCalculator.RepeatStrength(owned) * 100f));
+        }
 
         public static string CardBenefit(ChoiceOption option, PlayerBuild build) => option.Kind switch
         {
             ChoiceKind.Buff => Loc.BuffBenefit(option.Buff),
-            _ => Loc.T(build.IsUnarmed ? "card.take" : "card.switch"),
+            _ => build.IsUnarmed ? Loc.T("card.take") : Loc.T("card.switch", Loc.WeaponName(build.Weapon)),
         };
 
-        /// <summary>A new weapon's cost is the current buffs; with none (or unarmed) there is nothing to lose.</summary>
+        /// <summary>A new weapon's cost is the reserve weapon (the held one takes its slot); an empty reserve loses nothing.</summary>
         public static string CardTradeoff(ChoiceOption option, PlayerBuild build) => option.Kind switch
         {
             ChoiceKind.Buff => Loc.BuffTradeoff(option.Buff),
-            _ => build.IsUnarmed || build.Buffs.Count == 0 ? "" : Loc.T("card.oldbuffs"),
+            _ => build.IsUnarmed || !build.HasReserve ? "" : Loc.T("card.dropreserve", Loc.WeaponName(build.ReserveWeapon)),
         };
 
         /// <summary>One line per changed stat: <c>Label lama → baru</c>, better in <paramref name="better"/>.</summary>

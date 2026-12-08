@@ -14,8 +14,26 @@ namespace Razef.Stats
         public const float MinDefense = -1f;
         public const float MaxDefense = 0.75f;
 
+        /// <summary>Strength of the (<paramref name="repeat"/>+1)-th copy of the same buff (spec 2026-12-09 §3.1).</summary>
+        public static float RepeatStrength(int repeat) => Mathf.Pow(RepeatFalloff, Mathf.Max(0, repeat));
+
+        /// <summary>Each repeat of a buff works at this fraction of the copy before it (spec 2026-12-09 §3.1).</summary>
+        public const float RepeatFalloff = 0.5f;
+
         public static ComputedStats Compute(WeaponDefinition weapon, IReadOnlyList<BuffDefinition> buffs)
         {
+            // The same buff taken again: Add scales by the copy's strength, Multiply is raised to it (×2,2 → ×1,48 → …).
+            var strengths = new float[buffs != null ? buffs.Count : 0];
+            var seen = new Dictionary<BuffDefinition, int>();
+            for (int i = 0; i < strengths.Length; i++)
+            {
+                var buff = buffs[i];
+                if (buff == null) continue;
+                seen.TryGetValue(buff, out int copies);
+                strengths[i] = RepeatStrength(copies);
+                seen[buff] = copies + 1;
+            }
+
             float Eval(StatType stat, float baseValue)
             {
                 float value = baseValue;
@@ -24,17 +42,19 @@ namespace Razef.Stats
                 float product = 1f;
                 if (buffs != null)
                 {
-                    foreach (var buff in buffs)
+                    for (int i = 0; i < buffs.Count; i++)
                     {
+                        var buff = buffs[i];
                         if (buff == null || buff.modifiers == null) continue;
+                        float strength = strengths[i];
                         foreach (var mod in buff.modifiers)
                         {
                             if (mod.stat != stat) continue;
                             switch (mod.op)
                             {
-                                case ModifierOp.Add: value += mod.value; break;
+                                case ModifierOp.Add: value += mod.value * strength; break;
                                 case ModifierOp.Set: hasSet = true; setValue = mod.value; break;
-                                case ModifierOp.Multiply: product *= mod.value; break;
+                                case ModifierOp.Multiply: product *= Mathf.Pow(mod.value, strength); break;
                             }
                         }
                     }

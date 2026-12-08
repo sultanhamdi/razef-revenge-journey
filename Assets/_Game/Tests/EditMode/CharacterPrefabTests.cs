@@ -181,6 +181,55 @@ namespace Razef.Tests
                 "dying lets go of an attack in progress");
         }
 
+        /// <summary>Spec 2026-12-06 §3.2: the clip reaches its impact frame exactly when the windup ends.</summary>
+        [Test]
+        public void SpeedToImpact_MatchesTheWindup()
+        {
+            Assert.AreEqual(2.333f, CharacterAnimator.SpeedToImpact(1f, 0.25f, 0.53f, 0.12f), 0.01f, "sword");
+            Assert.AreEqual(1.828f, CharacterAnimator.SpeedToImpact(1.333f, 0f, 0.48f, 0.35f), 0.01f, "hammer");
+            Assert.AreEqual(1.167f, CharacterAnimator.SpeedToImpact(0.667f, 0.55f, 0.90f, 0.2f), 0.01f, "spear");
+        }
+
+        [Test]
+        public void SpeedToImpact_ClampsAndHandlesZero()
+        {
+            Assert.AreEqual(3f, CharacterAnimator.SpeedToImpact(1f, 0.25f, 0.53f, 0.05f), 1e-4f, "too short: capped, impact slightly late");
+            Assert.AreEqual(3f, CharacterAnimator.SpeedToImpact(1f, 0.25f, 0.53f, 0f), 1e-4f, "no windup: no division by zero");
+            Assert.AreEqual(0.5f, CharacterAnimator.SpeedToImpact(1f, 0.25f, 0.53f, 5f), 1e-4f, "too long: floor");
+        }
+
+        [Test]
+        public void Player_HasThreeAttackClipsStartingAtTheirWindup()
+        {
+            var anim = PrefabOf("player").GetComponent<CharacterAnimator>();
+            var controller = (AnimatorController)anim.animator.runtimeAnimatorController;
+            var upper = controller.layers[1].stateMachine;
+            string[] clips = { "Attack01", "Attack02Start", "Attack04" };
+            float[] starts = { 0.25f, 0.55f, 0f };
+            for (int i = 0; i < clips.Length; i++)
+            {
+                var state = upper.states.Select(s => s.state).FirstOrDefault(s => s.name == "Attack" + i);
+                Assert.IsNotNull(state, "Attack" + i);
+                Assert.AreEqual(clips[i], state.motion.name, "Attack" + i + " clip");
+                var enter = upper.anyStateTransitions.Single(t => t.destinationState == state);
+                Assert.AreEqual(starts[i], enter.offset, 1e-4f, "Attack" + i + " starts past its idle lead-in");
+            }
+            Assert.AreEqual(3, anim.attackClipLengths.Length);
+            CollectionAssert.AreEqual(new[] { 0.25f, 0.55f, 0f }, anim.attackStart);
+            CollectionAssert.AreEqual(new[] { 0.53f, 0.90f, 0.48f }, anim.attackImpact);
+        }
+
+        /// <summary>Enemies keep their old timing: no start or impact fractions, transitions start at the clip's beginning.</summary>
+        [TestCase("vanguard")] [TestCase("shooter")] [TestCase("dragon")]
+        public void Enemy_AttacksStartAtTheBeginning(string id)
+        {
+            var anim = PrefabOf(id).GetComponent<CharacterAnimator>();
+            Assert.AreEqual(0, anim.attackImpact.Length, id);
+            var controller = (AnimatorController)anim.animator.runtimeAnimatorController;
+            foreach (var t in controller.layers.SelectMany(l => l.stateMachine.anyStateTransitions).Where(t => t.destinationState != null && t.destinationState.name.StartsWith("Attack")))
+                Assert.AreEqual(0f, t.offset, 1e-4f, id);
+        }
+
         [Test]
         public void Player_ChestFollowsTheCamera()
         {

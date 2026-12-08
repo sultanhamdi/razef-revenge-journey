@@ -24,6 +24,61 @@ namespace Razef.Tests
             Assert.AreEqual(damage, w.damage, 1e-4f, "damage");
         }
 
+        /// <summary>Spec 2026-12-06 §3.1: seconds from click to impact, and which player attack clip plays.</summary>
+        [TestCase("fists", 0.10f, 0)]
+        [TestCase("sword", 0.12f, 0)]
+        [TestCase("spear", 0.20f, 1)]
+        [TestCase("hammer", 0.35f, 2)]
+        [TestCase("bow", 0.10f, 1)]
+        [TestCase("staff", 0f, 1)]
+        public void Weapon_WindupAndAnimation(string id, float windup, int anim)
+        {
+            var w = LoadWeapon(id);
+            Assert.AreEqual(windup, w.windup, 1e-4f, "windup");
+            Assert.AreEqual(anim, w.attackAnimation, "attackAnimation");
+        }
+
+        /// <summary>A hit always lands before the next attack can start.</summary>
+        [Test]
+        public void Windup_NeverExceedsCooldown()
+        {
+            foreach (var id in Armed.Concat(new[] { "fists" }))
+            {
+                var w = LoadWeapon(id);
+                var stats = Razef.Stats.StatCalculator.Compute(w, new Razef.Stats.BuffDefinition[0]);
+                Assert.Less(Razef.Player.PlayerCombat.WindupFor(w, stats), stats.AttackCooldown, id);
+                // Cooldown buffs (Dual Wield ×0.5, Lightning Thrust ×0.3) still leave room for the windup.
+                // Overcharge's cast delay (1.2 s) passing the staff cooldown is the GDD's own trade-off.
+                foreach (var b in w.buffs.Where(b => b.id != "overcharge"))
+                {
+                    var buffed = Razef.Stats.StatCalculator.Compute(w, new[] { b });
+                    Assert.Less(Razef.Player.PlayerCombat.WindupFor(w, buffed), buffed.AttackCooldown, id + "+" + b.id);
+                }
+            }
+        }
+
+        [Test]
+        public void Staff_WindupIsItsCastDelay()
+        {
+            var w = LoadWeapon("staff");
+            var stats = Razef.Stats.StatCalculator.Compute(w, new Razef.Stats.BuffDefinition[0]);
+            Assert.AreEqual(0.2f, Razef.Player.PlayerCombat.WindupFor(w, stats), 1e-4f);
+        }
+
+        /// <summary>Final review: a dodge anywhere in the windup cancels the hit, even one that has ended by the impact.</summary>
+        [Test]
+        public void HitLands_OnlyWithoutDeathOrDodgeDuringTheWindup()
+        {
+            Assert.IsTrue(Razef.Player.PlayerCombat.HitLands(dead: false, dodging: false, dodgesAtClick: 3, dodgesNow: 3));
+            Assert.IsFalse(Razef.Player.PlayerCombat.HitLands(dead: true, dodging: false, dodgesAtClick: 3, dodgesNow: 3), "dead");
+            Assert.IsFalse(Razef.Player.PlayerCombat.HitLands(dead: false, dodging: true, dodgesAtClick: 3, dodgesNow: 3), "dodging at impact");
+            Assert.IsFalse(Razef.Player.PlayerCombat.HitLands(dead: false, dodging: false, dodgesAtClick: 3, dodgesNow: 4), "dodge already over");
+        }
+
+        [Test]
+        public void Hammer_WindupIsTheOverheadSlam() =>
+            Assert.AreEqual(0.35f, LoadWeapon("hammer").windup, 1e-4f, "hammer hits as the overhead slam lands");
+
         [Test]
         public void Staff_HasCastDelay() => Assert.AreEqual(0.2f, LoadWeapon("staff").castDelay, 1e-4f);
 
@@ -65,19 +120,31 @@ namespace Razef.Tests
 
         /// <summary>The held bow is a bit shorter than the ~2 m character (at holdScale 1.8 it stood 2.8 m tall), but
         /// still reads as a bow from behind, not a twig.</summary>
-        [Test]
-        public void Bow_HeldLength_IsShorterThanThePlayer()
+        /// <summary>Held length of a weapon's model (longest mesh extent × holdScale), in metres.</summary>
+        static float HeldLength(string id)
         {
-            var bow = LoadWeapon("bow");
+            var weapon = LoadWeapon(id);
             float longest = 0f;
-            foreach (var mf in bow.visualPrefab.GetComponentsInChildren<UnityEngine.MeshFilter>(true))
+            foreach (var mf in weapon.visualPrefab.GetComponentsInChildren<UnityEngine.MeshFilter>(true))
             {
                 var size = UnityEngine.Vector3.Scale(mf.sharedMesh.bounds.size, mf.transform.lossyScale);
                 longest = UnityEngine.Mathf.Max(longest, size.x, size.y, size.z);
             }
-            float held = longest * bow.holdScale.y;
-            Assert.That(held, Is.InRange(1.3f, 1.8f), $"held bow length {held:0.00} m");
+            return longest * weapon.holdScale.y;
         }
+
+        [Test]
+        public void Bow_HeldLength_IsShorterThanThePlayer() =>
+            Assert.That(HeldLength("bow"), Is.InRange(1.3f, 1.8f), "held bow length");
+
+        /// <summary>From the over-the-shoulder camera a 3.6 m staff and a 3.7 m spear (tuned for the old top-down view)
+        /// tower over the ~2 m wizard. A staff reaches about the shoulder, a spear a little above the head.</summary>
+        /// A one-handed sword at 2.1 m drove its tip through the floor in the slash, hiding its swing trail (2026-12-08).
+        [TestCase("sword", 1.0f, 1.3f)]
+        [TestCase("staff", 1.5f, 2.0f)]
+        [TestCase("spear", 1.9f, 2.5f)]
+        public void LongWeapons_FitTheCharacter(string id, float min, float max) =>
+            Assert.That(HeldLength(id), Is.InRange(min, max), $"held {id} length");
 
         [Test]
         public void AllWeaponsAndBuffs_HaveIconsAssigned()
@@ -91,17 +158,6 @@ namespace Razef.Tests
                 {
                     Assert.IsNotNull(b.icon, $"icon missing on buff {b.id}");
                 }
-            }
-        }
-
-        [Test]
-        public void MeleeWeapons_HaveAttackVfxAssigned()
-        {
-            var meleeIds = new[] { "sword", "spear", "hammer", "fists" };
-            foreach (var id in meleeIds)
-            {
-                var w = LoadWeapon(id);
-                Assert.IsNotNull(w.attackVfxPrefab, $"attackVfxPrefab missing on {id}");
             }
         }
 

@@ -51,6 +51,7 @@ namespace Razef.Editor
 
                 ui.hitFeedback = BuildHitFeedback(t, root.transform); // first: the HUD draws on top of the red edge
                 ui.hud = BuildHud(t, root.transform);
+                ui.hitMarker = BuildHitMarker(t, ui.hud.crosshair.transform);
                 ui.interactPrompt = BuildPrompt(t, root.transform);
                 ui.choicePanel = BuildChoicePanel(t, root.transform);
                 ui.endScreen = BuildEndScreen(t, root.transform);
@@ -104,6 +105,38 @@ namespace Razef.Editor
         }
 
         // ---------- HUD ----------
+
+        /// <summary>Spec 2026-12-08 konfirmasi kena §3.2: four short ticks on the diagonals round the crosshair (an X with
+        /// the centre left open), pale for a hit and red for a kill. Under the crosshair, so a menu hides it too.</summary>
+        static HitMarkerView BuildHitMarker(UiTheme t, Transform crosshair)
+        {
+            var go = Rect("HitMarker", crosshair, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f));
+            ((RectTransform)go.transform).sizeDelta = Vector2.zero;
+            var view = go.AddComponent<HitMarkerView>();
+            view.ticks = new Image[4];
+            for (int i = 0; i < 4; i++)
+            {
+                float angle = 45f + 90f * i; // clockwise from up: NE, SE, SW, NW
+                float rad = angle * Mathf.Deg2Rad;
+                var tick = Img(go.transform, "Tick", null, t.menuOn);
+                tick.raycastTarget = false;
+                var rt = tick.rectTransform;
+                rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0.5f, 0.5f);
+                rt.sizeDelta = new Vector2(3f, 10f);
+                rt.anchoredPosition = new Vector2(Mathf.Sin(rad), Mathf.Cos(rad)) * 16f;
+                rt.localRotation = Quaternion.Euler(0f, 0f, -angle);
+                // Dark rim, like the crosshair's dark diamond: the pale tick reads on pale stone and on an enemy's
+                // white hit flash. Fades with the tick (useGraphicAlpha).
+                var rim = tick.gameObject.AddComponent<Outline>();
+                rim.effectColor = new Color(0f, 0f, 0f, 0.6f);
+                rim.effectDistance = new Vector2(1.2f, -1.2f);
+                rim.useGraphicAlpha = true;
+                view.ticks[i] = tick;
+            }
+            view.normalColor = t.menuOn;
+            view.killColor = t.danger;
+            return view;
+        }
 
         static HUDView BuildHud(UiTheme t, Transform parent)
         {
@@ -171,6 +204,10 @@ namespace Razef.Editor
 
             hud.buffsText = Text(t, panel.transform, "Buffs", "", t.bodyFont, 23f, t.text, TextAlignmentOptions.TopLeft);
             hud.buffsText.lineSpacing = -6f;
+
+            // The reserve weapon and its swap key (spec 2026-12-09 slot senjata), hidden without one.
+            hud.reserveText = Text(t, panel.transform, "Reserve", "", t.bodyFont, 21f, t.muted, TextAlignmentOptions.TopLeft);
+            hud.reserveText.gameObject.SetActive(false);
 
             // Top-right: level and enemies left.
             var info = Panel(t, go.transform, "Level", studs: false);

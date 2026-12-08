@@ -87,8 +87,12 @@ namespace Razef.Localization
             ["card.newweapon"] = "NEW WEAPON",
             ["card.buff"] = "BUFF · {0}",
             ["card.take"] = "Take this weapon",
-            ["card.switch"] = "Switch weapon",
-            ["card.oldbuffs"] = "Old buffs are lost",
+            ["card.switch"] = "Switch weapon · {0} kept",
+            ["card.dropreserve"] = "Reserve {0} is dropped",
+            ["card.buff.stack"] = "BUFF · {0} · STACK {1} ({2}%)",
+            ["hud.reserve"] = "Q · Reserve: {0}",
+            ["hud.reserve.buff1"] = "Q · Reserve: {0} (+1 buff)",
+            ["hud.reserve.buffs"] = "Q · Reserve: {0} (+{1} buffs)",
             ["prompt.altar"] = "GRIMOIRE ALTAR",
 
             // HUD + run status

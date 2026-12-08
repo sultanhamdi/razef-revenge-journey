@@ -15,7 +15,8 @@ namespace Razef.Combat
         public float HomingAngle;
         public float Knockback;
         public GameObject Instigator;
-        public Action<float> OnDamageDealt;
+        /// <summary>(target, damage actually applied)</summary>
+        public Action<Health, float> OnDamageDealt;
         /// <summary>The player's shots fly along the crosshair in 3D; enemy bolts are levelled (false).</summary>
         public bool KeepPitch;
     }
@@ -118,7 +119,7 @@ namespace Razef.Combat
                 Instigator = spec.Instigator,
                 Knockback = spec.Knockback,
             });
-            if (dealt > 0f) spec.OnDamageDealt?.Invoke(dealt);
+            if (dealt > 0f) spec.OnDamageDealt?.Invoke(health, dealt);
             if (spec.Knockback > 0f && health.TryGetComponent<IKnockbackReceiver>(out var receiver))
                 receiver.ApplyKnockback(health.transform.position - transform.position, spec.Knockback);
         }

@@ -183,11 +183,11 @@ namespace Razef.Editor
             root.AddComponent<PlayerController>();
             var combat = root.AddComponent<PlayerCombat>();
             combat.projectilePrefab = AssetDatabase.LoadAssetAtPath<GameObject>(PlayerProjectilePath).GetComponent<Projectile>();
-            combat.flashMaterial = GreyboxMaterials.Get("AttackFlash", Color.white, transparent: true);
 
             var model = CharacterBuilder.AddModel(root, "player", 2f, Razef.Stats.PlayerBase.MoveSpeed);
             model.animator.gameObject.AddComponent<Razef.Characters.AimLook>();
             model.animator.gameObject.AddComponent<Razef.Characters.TurnInPlace>();
+            model.animator.gameObject.AddComponent<Razef.Characters.ArmPose>(); // spec 2026-12-08 pose busur
             new GameObject("Chest").transform.SetParent(root.transform, false);
             root.transform.Find("Chest").localPosition = new Vector3(0f, 1.2f, 0f);
 
@@ -198,6 +198,11 @@ namespace Razef.Editor
             var so = new SerializedObject(visual);
             so.FindProperty("mainHandMount").objectReferenceValue = mountR;
             so.FindProperty("offHandMount").objectReferenceValue = mountL;
+            // URP particles for the buff and cast effects: a build has no AssetDatabase, and Shader.Find may be stripped.
+            so.FindProperty("buffParticleMaterial").objectReferenceValue =
+                AssetDatabase.LoadAssetAtPath<Material>(VFXBuilder.VfxMatDir + "/M_VFX_Additive.mat");
+            // Melee swing trails and the hammer's ground ring (spec 2026-12-08).
+            so.FindProperty("trailMaterial").objectReferenceValue = VFXBuilder.EnsureTrailMaterial();
             so.ApplyModifiedPropertiesWithoutUndo();
 
             SetLayerRecursively(root, Layers.Player);
