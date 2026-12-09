@@ -39,6 +39,8 @@ namespace Razef.Levels
         {
             Available = available;
             if (visual != null) visual.SetActive(available);
+            foreach (var collider in GetComponentsInChildren<Collider>(true))
+                collider.enabled = available;
         }
 
         void Update()

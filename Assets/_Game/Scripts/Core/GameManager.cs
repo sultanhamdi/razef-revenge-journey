@@ -156,8 +156,6 @@ namespace Razef.Core
             if (config.dungeonTheme != null)
             {
                 levelManager.BuildConnectedDungeon(config, Player);
-                foreach (var r in levelManager.Rooms)
-                    r.SetDoorsOpen(true); // Doors open for exploration until player steps inside a combat room.
                 BindCurrentRoom(snapCamera: true);
                 TrackNextRoomEntry();
             }
@@ -227,6 +225,9 @@ namespace Razef.Core
 
         void OnNextRoomEntered(LevelRoot _)
         {
+            if (!Flow.DoorShouldBeOpen || trackedNextRoom == null
+                || trackedNextRoom.levelIndex != Flow.LevelIndex + 1)
+                return;
             UntrackNextRoom();
             Flow.OnDoorPassed();
         }
@@ -251,7 +252,17 @@ namespace Razef.Core
         void RefreshDoorAndAltar()
         {
             if (boundLevel == null) return;
-            boundLevel.SetDoorsOpen(Flow.DoorShouldBeOpen);
+            bool open = Flow.DoorShouldBeOpen;
+            boundLevel.SetDoorsOpen(open);
+            if (levelManager.IsConnectedDungeon && Flow.LevelIndex + 1 < levelManager.Rooms.Count)
+            {
+                var nextEntrance = levelManager.Rooms[Flow.LevelIndex + 1].entranceDoor;
+                if (nextEntrance != null)
+                {
+                    if (open) nextEntrance.Open();
+                    else nextEntrance.Close();
+                }
+            }
             if (boundLevel.altar != null) boundLevel.altar.SetAvailable(Flow.AltarAvailable);
         }
 

@@ -52,6 +52,7 @@ namespace Razef.AI
             if (windup > 0f) yield return new WaitForSeconds(windup);
             SetGlow(false);
 
+            PushProps(transform.position, range + MeleeReachAllowance, transform.forward, 4f);
             if (target != null && !target.IsDead)
             {
                 Vector3 to = target.transform.position - transform.position;
@@ -99,6 +100,7 @@ namespace Razef.AI
             if (telegraph != null) telegraph.Hide();
 
             origin = transform.position;
+            PushProps(origin, strike.range, forward, 6f);
             if (strike.vfx != null)
             {
                 var vfx = Instantiate(strike.vfx, origin + Vector3.up * 0.1f, Quaternion.LookRotation(forward));
@@ -159,6 +161,21 @@ namespace Razef.AI
         {
             for (int i = 0; i < Mathf.Max(1, count); i++)
                 FireProjectile(targetPoint, damage, speed, range, (i - (count - 1) * 0.5f) * spreadDeg);
+        }
+
+        void PushProps(Vector3 origin, float range, Vector3 direction, float force)
+        {
+            foreach (var collider in Physics.OverlapSphere(origin + Vector3.up * 0.8f, range,
+                         Layers.Mask(Layers.Obstacle), QueryTriggerInteraction.Ignore))
+            {
+                var prop = collider.GetComponentInParent<DungeonPhysicsProp>();
+                if (prop == null) continue;
+                Vector3 to = collider.bounds.center - origin;
+                to.y = 0f;
+                if (to.magnitude > range || Vector3.Angle(direction, to) > MeleeConeDeg * 0.5f)
+                    continue;
+                prop.Push(to.sqrMagnitude > 1e-4f ? to.normalized : direction, force);
+            }
         }
 
         public void FireProjectile(Vector3 targetPoint, float damage, float speed, float range, float angleOffset = 0f)

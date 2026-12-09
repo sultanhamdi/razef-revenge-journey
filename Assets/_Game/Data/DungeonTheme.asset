@@ -19,37 +19,65 @@ MonoBehaviour:
   archPrefab: {fileID: 6209167704233865800, guid: e8677bde30e06f341b0e897430988f1c, type: 3}
   cornerPillarPrefab: {fileID: 118458008299423567, guid: 1211a8a70ccbf8941b4f049e54df814a, type: 3}
   torchPrefab: {fileID: 561048265046567462, guid: a8ad31da5d47353469f82df604821ab0, type: 3}
+  floorCandlePrefab: {fileID: 135990, guid: b83d1fb4a7e14defb6ab7dd86e0ff3af, type: 3}
+  floorCandlePrefabs:
+  - {fileID: 135990, guid: b83d1fb4a7e14defb6ab7dd86e0ff3af, type: 3}
+  - {fileID: 113102, guid: 502607ad5cbe456193f957ac30014e3a, type: 3}
+  - {fileID: 195364, guid: 57216b0d7e1f41d396ea9e5bb9117953, type: 3}
   doorSlabPrefab: {fileID: 3591644860445115680, guid: a55e8b944b49e774899ecb13192840e5, type: 3}
   stonePillarPrefab: {fileID: 4284281026231544544, guid: d2670d0ea7d6e7f4cb7e6be1a5541d46, type: 3}
   partitionWallPrefab: {fileID: 2886493347970738491, guid: 0e2a0f88f62841f42ae86ae323be43bf, type: 3}
-  alchemyTablePrefab: {fileID: 130168, guid: 1c622154ca804fc7884d0df9b51f903d, type: 3}
+  alchemyTablePrefab: {fileID: 142046, guid: 7898d54b47c340b59a0491e6a61aded1, type: 3}
   bookshelfPrefab: {fileID: 168138, guid: 7ffc0d413ee44a1da7ef41392c80053d, type: 3}
   barrelClusterPrefab: {fileID: 102532, guid: 15fd5903be7b4cd68505a9c33fb0cd77, type: 3}
   altarPrefab: {fileID: 5456616102472573144, guid: 17b7facd553860c47ab6eb38f7fbc256, type: 3}
-  deadEndDecorPrefab: {fileID: 113274, guid: aa299f61244143f084a68a37435cb7c4, type: 3}
+  deadEndDecorPrefab: {fileID: 135990, guid: b83d1fb4a7e14defb6ab7dd86e0ff3af, type: 3}
   trapVfxPrefab: {fileID: 501738789568434331, guid: 9f0ba92196e1d3b4fb8e3a9339f1c155, type: 3}
   corridorWallDecorPrefabs:
   - {fileID: 1246408915105148, guid: dd94f08ffd3dcfc4da7631490bc5c18b, type: 3}
   - {fileID: 1051709096017702, guid: 64825d6cefec54e4cb33751b82e00e74, type: 3}
-  - {fileID: 1674489338907686, guid: ff9a53b324f9aa54a88bbffc8aa95b27, type: 3}
   corridorFloorDecorPrefabs:
   - {fileID: 1074854292403814, guid: c768072ffa1531945b297d97ec55f771, type: 3}
-  - {fileID: 1674489338907686, guid: ff9a53b324f9aa54a88bbffc8aa95b27, type: 3}
-  - {fileID: 113274, guid: aa299f61244143f084a68a37435cb7c4, type: 3}
-  - {fileID: 118522, guid: aebf24aa57894961bfe5b60492dd5bdd, type: 3}
+  - {fileID: 102532, guid: 15fd5903be7b4cd68505a9c33fb0cd77, type: 3}
+  - {fileID: 143220, guid: 8ae5714440a54f42a374a1787987d54f, type: 3}
+  - {fileID: 1204553987453834288, guid: 67d9622741536044c82bf887ef238ab0, type: 3}
   - {fileID: 2873585021969181011, guid: a8a88672087b8864f9276c4537b48bf9, type: 3}
-  spikeTrapPrefab: {fileID: 1498791207746926, guid: b58fdf950bf832348af4bfaa2fd9f743, type: 3}
   roomEdgeDecorPrefabs:
   - {fileID: 171690, guid: b1dddcd355c246b6b4f0139d24727cc3, type: 3}
-  - {fileID: 130168, guid: 1c622154ca804fc7884d0df9b51f903d, type: 3}
-  - {fileID: 138372, guid: 1efd93450a4746d1bf94bff601cf447c, type: 3}
-  - {fileID: 168138, guid: 7ffc0d413ee44a1da7ef41392c80053d, type: 3}
+  - {fileID: 130918, guid: 517e2520ef6b4a098fa2b4d0d98d7a39, type: 3}
+  - {fileID: 182456, guid: 662dc20108624032b4ce7f54157a9ac2, type: 3}
+  - {fileID: 184700, guid: d3f5491481ca44e6a5445d9009794c0c, type: 3}
+  - {fileID: 142046, guid: 7898d54b47c340b59a0491e6a61aded1, type: 3}
+  - {fileID: 169384, guid: 4b15c1d3e1d14381be7a78f4ac797171, type: 3}
+  - {fileID: 138348, guid: 28204d4732d744778287ba981af91906, type: 3}
   - {fileID: 102532, guid: 15fd5903be7b4cd68505a9c33fb0cd77, type: 3}
-  - {fileID: 143216, guid: 8ae5714440a54f42a374a1787987d54f, type: 3}
-  - {fileID: 1204553987453834288, guid: 67d9622741536044c82bf887ef238ab0, type: 3}
-  - {fileID: 6987097985535257434, guid: de679419d4d4947458c372b5b9cdeff6, type: 3}
-  - {fileID: 2873585021969181011, guid: a8a88672087b8864f9276c4537b48bf9, type: 3}
-  - {fileID: 113274, guid: aa299f61244143f084a68a37435cb7c4, type: 3}
+  - {fileID: 127408, guid: 1de99f1c9e134fa8b97f4d761833de57, type: 3}
+  - {fileID: 143220, guid: 8ae5714440a54f42a374a1787987d54f, type: 3}
+  - {fileID: 101712, guid: f145d8a31a7a4126899cac55d3396d94, type: 3}
+  tabletopDecorPrefabs:
+  - {fileID: 168470, guid: 1d040883b4c941fa9ab5cfdcce009a7b, type: 3}
+  - {fileID: 126818, guid: d79ee02934624ec8bdf62b8918e9d8a4, type: 3}
+  - {fileID: 112190, guid: 90453fdc09234512bd43221d2b5f5569, type: 3}
+  - {fileID: 152992, guid: a9c924e80c494a0187ef4b735a3c46b8, type: 3}
+  - {fileID: 191050, guid: b5b903da71f948758cc8f65f59d30edc, type: 3}
+  - {fileID: 161854, guid: 1f97f333a6bf4fba95ee13cc9b3df973, type: 3}
+  - {fileID: 157466, guid: b7861b2ee4d6486d8d0fa7a14cc3939a, type: 3}
+  - {fileID: 162484, guid: b750cae05681454bba80ad81d7252818, type: 3}
+  infernoTowerPrefab: {fileID: 6011134543153825021, guid: 5f32e46cce1350a46903d4e2001add29, type: 3}
+  infernoWellPrefab: {fileID: 7263916615960084168, guid: 665472638cdd3aa408cd365ba0af8ece, type: 3}
+  infernoStairsPrefab: {fileID: 5333399910691698526, guid: ec824a14830595b43bea25b579291d93, type: 3}
+  infernoCliffPrefabs:
+  - {fileID: 426269992015257544, guid: ce350acbeed68a34db38eaf0551ea452, type: 3}
+  - {fileID: 178691644647057692, guid: 258cf905ed725ee449e45d0de78d0605, type: 3}
+  - {fileID: 3008115312500958701, guid: b5f1faf9e937b04409772a8f41ff2ac6, type: 3}
+  infernoColumnPrefab: {fileID: 294096222662239958, guid: be30b18102142cd478a9056b86260054, type: 3}
+  infernoHornPrefab: {fileID: 5585594115290067192, guid: 8b99e714fa9dc6b459da438ec17fd867, type: 3}
+  infernoGrassPrefabs:
+  - {fileID: 1922206658435114659, guid: 4803056ce7a6c874a8d21072ebf38e6d, type: 3}
+  - {fileID: 2933303413991874928, guid: 14fecc2e00953cf4db4c710dcbd61915, type: 3}
+  - {fileID: 6395525820883754169, guid: eaa70692d0171574f9ffeaa524dc2b7e, type: 3}
+  - {fileID: 7633012141949809314, guid: e873531ef7ff81846bb9bc6c44f83aed, type: 3}
+  spikeTrapPrefab: {fileID: 1498791207746926, guid: b58fdf950bf832348af4bfaa2fd9f743, type: 3}
   swingTrapPrefab: {fileID: 1661269787379778, guid: ea052a89f68cccb4bb2bac3cdd6ac57c, type: 3}
   spearTrapPrefab: {fileID: 1484773449001454, guid: 52885593799113a428a7ed330ad57782, type: 3}
   bladeTrapPrefab: {fileID: 1863951177994420, guid: 56ba4d3d8b4cefa43b3711410ea1ecd0, type: 3}

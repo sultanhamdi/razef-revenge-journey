@@ -88,7 +88,8 @@ namespace Razef.Tests
 
         [Test] public void Distance_HitPullsInWithPadding() => Assert.AreEqual(2.8f, CameraMath.AllowedDistance(4.5f, 3f, true), 1e-4f);
 
-        [Test] public void Distance_NeverBelowMinimum() => Assert.AreEqual(0.6f, CameraMath.AllowedDistance(4.5f, 0.1f, true), 1e-4f);
+        [Test] public void Distance_CloseHitNeverPushesCameraThroughWall() =>
+            Assert.AreEqual(0f, CameraMath.AllowedDistance(4.5f, 0.1f, true), 1e-4f);
 
         [Test] public void NextDistance_SnapsIn() => Assert.AreEqual(2f, CameraMath.NextDistance(4.5f, 2f, 0.02f, 0.15f));
 
@@ -128,9 +129,10 @@ namespace Razef.Tests
                 Assert.AreEqual(-35f, follow.minPitch, "min pitch");
                 Assert.AreEqual(60f, follow.maxPitch, "max pitch");
                 Assert.AreEqual(0.25f, follow.collisionRadius, "collision radius");
-                Assert.AreEqual(0.15f, follow.recoverTime, "recover time");
+                Assert.AreEqual(0.28f, follow.recoverTime, "camera recovers smoothly after clearing an obstruction");
                 Assert.AreEqual(0.3f, follow.minHeight, "never below the floor");
-                Assert.AreEqual(1 << Razef.Core.Layers.Obstacle, CameraFollow.CollisionMask, "only walls and big obstacles push the camera in");
+                Assert.AreEqual(Razef.Core.Layers.Mask(Razef.Core.Layers.Obstacle, Razef.Core.Layers.Enemy),
+                    CameraFollow.CollisionMask, "walls, collidable props, and enemies push the camera in");
             }
             finally { Object.DestroyImmediate(go); }
         }

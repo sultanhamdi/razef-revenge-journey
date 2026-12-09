@@ -45,6 +45,8 @@ namespace Razef.Tests
             var fists = LoadWeapon("fists");
             Assert.IsTrue(fists.isUnarmed);
             Assert.AreEqual(0, fists.buffs.Length);
+            Assert.AreEqual(270f, fists.offHandRotation.y, 1e-4f,
+                "the left claw turns inward instead of pointing away from the player");
             foreach (var id in Armed) Assert.IsFalse(LoadWeapon(id).isUnarmed, id);
         }
 

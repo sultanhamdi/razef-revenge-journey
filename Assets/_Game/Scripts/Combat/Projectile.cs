@@ -28,6 +28,10 @@ namespace Razef.Combat
         const float HomingTurnRate = Mathf.PI * 2f; // 360°/s
 
         public GameObject impactVfxPrefab;
+        public bool illuminateWhileFlying;
+        public Color flightLightColor = new Color(0.55f, 0.3f, 1f);
+        public float flightLightRange = 5f;
+        public float flightLightIntensity = 2.2f;
 
         ProjectileSpec spec;
         Vector3 direction;
@@ -35,6 +39,7 @@ namespace Razef.Combat
         bool launched;
         int targetMask;
         int blockMask;
+        Light flightLight;
 
         public void Launch(Vector3 position, Vector3 dir, ProjectileSpec projectileSpec)
         {
@@ -42,9 +47,36 @@ namespace Razef.Combat
             if (!spec.KeepPitch) dir.y = 0f;
             direction = dir.sqrMagnitude > 1e-6f ? dir.normalized : Vector3.forward;
             transform.SetPositionAndRotation(position, Quaternion.LookRotation(direction));
+            if (illuminateWhileFlying)
+                ConfigureFlightLight();
             targetMask = Layers.Mask(spec.Team == Team.Player ? Layers.Enemy : Layers.Player);
-            blockMask = targetMask | Layers.Mask(Layers.Obstacle);
+            blockMask = targetMask | Layers.Mask(Layers.Obstacle, Layers.Default);
             launched = true;
+        }
+
+        void ConfigureFlightLight()
+        {
+            if (flightLight == null)
+                flightLight = GetComponentInChildren<Light>(true);
+
+            if (flightLight == null)
+            {
+                var lightObject = new GameObject("FlightLight");
+                lightObject.transform.SetParent(transform, false);
+                flightLight = lightObject.AddComponent<Light>();
+            }
+            else
+            {
+                flightLight.transform.SetParent(transform, false);
+            }
+
+            flightLight.transform.localPosition = Vector3.zero;
+            flightLight.type = LightType.Point;
+            flightLight.color = flightLightColor;
+            flightLight.range = flightLightRange;
+            flightLight.intensity = flightLightIntensity;
+            flightLight.shadows = LightShadows.None;
+            flightLight.enabled = true;
         }
 
         void Update()
@@ -87,6 +119,9 @@ namespace Razef.Combat
             {
                 var health = collider.GetComponentInParent<Health>();
                 if (health != null && health.team != spec.Team) Deal(health);
+                var prop = collider.GetComponentInParent<DungeonPhysicsProp>();
+                if (prop != null)
+                    prop.ApplyImpact(transform.position, direction * Mathf.Clamp(spec.Damage * 0.6f, 2f, 12f));
                 SpawnImpactVfx(transform.position, direction.sqrMagnitude > 1e-6f ? Quaternion.LookRotation(direction) : transform.rotation);
             }
             Destroy(gameObject);
@@ -95,6 +130,8 @@ namespace Razef.Combat
         void Explode()
         {
             SpawnImpactVfx(transform.position, Quaternion.identity);
+            DungeonPhysicsProp.ApplyRadialImpulse(transform.position, spec.ExplosionRadius,
+                Mathf.Clamp(spec.Damage * 2.2f, 18f, 54f));
 
             // Measured from slightly behind the impact point so a blast against a wall doesn't start inside it.
             Vector3 center = transform.position - direction * (Radius + 0.1f);

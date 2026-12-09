@@ -23,7 +23,7 @@ namespace Razef.Editor
         public static string DressingPath(string levelAsset) => $"{DressingDir}/{levelAsset}_Dressing.prefab";
 
         // Room interior: x −13..13, z −10..10. Walls 3 high, 1 thick. Door in the north wall, 3 wide.
-        const float HalfX = 13f, HalfZ = 10f, WallHeight = 3f, ObstacleHeight = 2f, DoorWidth = 3f;
+        const float HalfX = 13f, HalfZ = 10f, WallHeight = 3f, DoorHeight = 12f, ObstacleHeight = 2f, DoorWidth = 3f;
         const float CoverOffset = 1.2f, MinCoverSide = 1.2f, MinCoverSpacing = 0.8f;
         static readonly Vector3 PlayerSpawn = new Vector3(0f, 0f, -8f);
         static readonly Vector3[] DefaultPatrol = { new Vector3(-10, 0, -6), new Vector3(10, 0, -6), new Vector3(10, 0, 7), new Vector3(-10, 0, 7) };
@@ -127,35 +127,41 @@ namespace Razef.Editor
             theme.archPrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/DungeonModularPack/Prefabs/Arch_A.prefab");
             theme.cornerPillarPrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/DungeonModularPack/Prefabs/Pillar_A.prefab");
             theme.torchPrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/DungeonModularPack/Prefabs/Torch_A.prefab");
+            theme.floorCandlePrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Multistory Dungeons 2/Prefabs/Props/Candles_01.prefab");
+            theme.floorCandlePrefabs = new[]
+            {
+                AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Multistory Dungeons 2/Prefabs/Props/Candles_01.prefab"),
+                AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Multistory Dungeons 2/Prefabs/Props/Candles_02.prefab"),
+                AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Multistory Dungeons 2/Prefabs/Props/Candles_03.prefab"),
+            };
             theme.doorSlabPrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/DungeonModularPack/Prefabs/Wall_A.prefab");
 
             theme.stonePillarPrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/DungeonModularPack/Prefabs/Pillar_B.prefab");
             theme.partitionWallPrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/DungeonModularPack/Prefabs/Wall_C.prefab");
-            theme.alchemyTablePrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Multistory Dungeons 2/Prefabs/Props/Furniture/Table_Preset_01.prefab");
+            theme.alchemyTablePrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Multistory Dungeons 2/Prefabs/Props/Furniture/Table_01.prefab");
             theme.bookshelfPrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Multistory Dungeons 2/Prefabs/Props/Furniture/Cupboard_Preset_01.prefab");
             theme.barrelClusterPrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Multistory Dungeons 2/Prefabs/Props/Barrels_Preset_01.prefab");
 
             theme.altarPrefab = altarPrefab;
-            theme.deadEndDecorPrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Multistory Dungeons 2/Prefabs/Props/Candlestick_Floor_01_Lit.prefab");
+            theme.deadEndDecorPrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Multistory Dungeons 2/Prefabs/Props/Candles_01.prefab");
             theme.trapVfxPrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Game/Prefabs/VFX/FX_FirePool.prefab");
             theme.corridorWallDecorPrefabs = new[]
             {
                 AssetDatabase.LoadAssetAtPath<GameObject>("Assets/AurynSky/Dungeon Pack/Prefabs/Blue/BannerHangingBlue.prefab"),
                 AssetDatabase.LoadAssetAtPath<GameObject>("Assets/AurynSky/Dungeon Pack/Prefabs/General/ChainD.prefab"),
-                AssetDatabase.LoadAssetAtPath<GameObject>("Assets/AurynSky/Dungeon Pack/Prefabs/General/SkullOpenD.prefab"),
             };
             theme.corridorFloorDecorPrefabs = new[]
             {
                 AssetDatabase.LoadAssetAtPath<GameObject>("Assets/AurynSky/Dungeon Pack/Prefabs/General/BarrelD.prefab"),
-                AssetDatabase.LoadAssetAtPath<GameObject>("Assets/AurynSky/Dungeon Pack/Prefabs/General/SkullOpenD.prefab"),
-                AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Multistory Dungeons 2/Prefabs/Props/Candlestick_Floor_01_Lit.prefab"),
-                AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Multistory Dungeons 2/Prefabs/Props/Candlestick_Floor_02_Lit.prefab"),
+                AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Multistory Dungeons 2/Prefabs/Props/Barrels_Preset_01.prefab"),
+                AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Multistory Dungeons 2/Prefabs/Props/Treasure_Chest_01.prefab"),
+                AssetDatabase.LoadAssetAtPath<GameObject>("Assets/ithappy/Inferno_World_Free/Prefabs/Props/Vase_001.prefab"),
                 AssetDatabase.LoadAssetAtPath<GameObject>("Assets/ithappy/Inferno_World_Free/Prefabs/Rocks/StoneSmall_005.prefab"),
             };
             theme.roomEdgeDecorPrefabs = new[]
             {
                 AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Multistory Dungeons 2/Prefabs/Props/Furniture/Shelf_Preset_01.prefab"),
-                AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Multistory Dungeons 2/Prefabs/Props/Furniture/Table_Preset_01.prefab"),
+                AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Multistory Dungeons 2/Prefabs/Props/Furniture/Table_01.prefab"),
                 AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Multistory Dungeons 2/Prefabs/Props/Furniture/Chair_01.prefab"),
                 AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Multistory Dungeons 2/Prefabs/Props/Furniture/Cupboard_Preset_01.prefab"),
                 AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Multistory Dungeons 2/Prefabs/Props/Barrels_Preset_01.prefab"),
@@ -163,7 +169,17 @@ namespace Razef.Editor
                 AssetDatabase.LoadAssetAtPath<GameObject>("Assets/ithappy/Inferno_World_Free/Prefabs/Props/Vase_001.prefab"),
                 AssetDatabase.LoadAssetAtPath<GameObject>("Assets/ithappy/Inferno_World_Free/Prefabs/Rocks/StoneSmall_002.prefab"),
                 AssetDatabase.LoadAssetAtPath<GameObject>("Assets/ithappy/Inferno_World_Free/Prefabs/Rocks/StoneSmall_005.prefab"),
-                AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Multistory Dungeons 2/Prefabs/Props/Candlestick_Floor_01_Lit.prefab"),
+            };
+            theme.tabletopDecorPrefabs = new[]
+            {
+                AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Multistory Dungeons 2/Prefabs/Props/Books And Alchemy/Books_Preset_01.prefab"),
+                AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Multistory Dungeons 2/Prefabs/Props/Books And Alchemy/Book_02.prefab"),
+                AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Multistory Dungeons 2/Prefabs/Props/Books And Alchemy/Scroll_01.prefab"),
+                AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Multistory Dungeons 2/Prefabs/Props/Books And Alchemy/Glass_Jar_01.prefab"),
+                AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Multistory Dungeons 2/Prefabs/Props/Books And Alchemy/Flask_01.prefab"),
+                AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Multistory Dungeons 2/Prefabs/Props/Books And Alchemy/Potion_01.prefab"),
+                AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Multistory Dungeons 2/Prefabs/Props/Books And Alchemy/Mortar_01.prefab"),
+                AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Multistory Dungeons 2/Prefabs/Props/Books And Alchemy/Retort_Preset_01.prefab"),
             };
             theme.spikeTrapPrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/AurynSky/Dungeon Pack/Prefabs/Traps/SpikeTrapD.prefab");
             theme.swingTrapPrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/AurynSky/Dungeon Pack/Prefabs/Traps/SwingTrapD.prefab");
@@ -318,16 +334,17 @@ namespace Razef.Editor
             var doorRoot = Child(parent, "ExitDoor", new Vector3(0f, 0f, HalfZ + 0.5f) * roomScale);
             doorRoot.localScale = Vector3.one * roomScale; // the panel's slide and pass zone are door-local, so they scale too
             var door = doorRoot.gameObject.AddComponent<Door>();
-            var panel = Wall(doorRoot, "Panel", new Vector3(0f, WallHeight / 2f, 0f), new Vector3(DoorWidth, WallHeight, 0.5f),
+            var panel = Wall(doorRoot, "Panel", new Vector3(0f, DoorHeight / 2f, 0f), new Vector3(DoorWidth, DoorHeight, 0.5f),
                 GreyboxMaterials.Get("Door", new Color(0.62f, 0.62f, 0.66f)));
             // The cube keeps blocking the doorway (Obstacle layer); a dungeon wall slab is what the player sees, sliding
-            // into the floor with it. Wall_A is 4×4×0.2 with its pivot at the bottom-left; the panel is scaled 3×3×0.5.
+            // into the floor with it. Wall_A is 4×4×0.2 with its pivot at the bottom-left.
             panel.GetComponent<Renderer>().enabled = false;
             var slab = Prop(DoorSlab, panel.transform, "Slab");
             slab.transform.localPosition = new Vector3(-0.5f, -0.5f, 0f);
-            slab.transform.localScale = new Vector3(DoorWidth / 4f / DoorWidth, WallHeight / 4f / WallHeight, 0.5f / 0.2f / 0.5f);
+            slab.transform.localScale = new Vector3(0.25f, 0.25f, 5f);
             door.panel = panel.transform;
             door.startOpen = startOpen;
+            door.openOffset = new Vector3(0f, -DoorHeight - 0.1f, 0f);
             door.passZone = new Bounds(new Vector3(0f, 1f, 1.5f), new Vector3(DoorWidth, 2f, 1.5f));
             AddCorridorCap(doorRoot);
             return door;
@@ -340,14 +357,21 @@ namespace Razef.Editor
         {
             var old = doorRoot.Find("CorridorCap");
             if (old != null) Object.DestroyImmediate(old.gameObject);
-            var cap = Child(doorRoot, "CorridorCap", new Vector3(0f, 2f, 3.25f));
+            var cap = Child(doorRoot, "CorridorCap", new Vector3(0f, DoorHeight * 0.5f, 3.25f));
             cap.gameObject.layer = Layers.Obstacle;
-            cap.gameObject.AddComponent<BoxCollider>().size = new Vector3(DoorWidth + 2f, 4f, 0.5f);
+            cap.gameObject.AddComponent<BoxCollider>().size = new Vector3(DoorWidth + 2f, DoorHeight, 0.5f);
         }
 
         static Altar BuildAltar(Transform parent)
         {
             var altar = Child(parent, "Altar", Vector3.zero).gameObject.AddComponent<Altar>();
+            altar.gameObject.layer = Layers.Obstacle;
+            var collider = altar.gameObject.AddComponent<BoxCollider>();
+            collider.center = new Vector3(0f, 0.95f, 0.14f);
+            collider.size = new Vector3(3.2f, 1.9f, 1.25f);
+            var navModifier = altar.gameObject.AddComponent<NavMeshModifier>();
+            navModifier.overrideArea = true;
+            navModifier.area = 1;
             var visual = Child(altar.transform, "Visual", Vector3.zero).gameObject;
             // GDD §6.4: a wooden lectern holding a giant open grimoire, flanked by candelabra, golden light rising.
             // Keep the altar orientation consistent with the Safe Room base design.

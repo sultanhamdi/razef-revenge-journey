@@ -28,7 +28,7 @@ namespace Razef.Core
         [Tooltip("Radius of the sphere cast that keeps the camera in front of walls.")]
         public float collisionRadius = 0.25f;
         [Tooltip("Seconds to ease back out after a wall stops blocking (pulling in is instant).")]
-        public float recoverTime = 0.15f;
+        public float recoverTime = 0.28f;
         [Tooltip("Smoothing of the pivot following the player.")]
         public float positionSmoothTime = 0.05f;
         [Tooltip("The camera never dips below this height above the player's feet (it ignores the floor collider).")]
@@ -77,10 +77,8 @@ namespace Razef.Core
         /// <summary>0 = normal view, 1 = fully zoomed into aim mode.</summary>
         public float AimBlend => aimBlend;
 
-        /// <summary>Only walls and big obstacles (the Obstacle layer, which also blocks sight and projectiles) push the
-        /// camera in. Small props on Default (grass, barrels, candles) would pin it to the player's head; OcclusionFader
-        /// hides those instead.</summary>
-        public static int CollisionMask => Layers.Mask(Layers.Obstacle);
+        /// <summary>Walls, collidable props, and enemies push the camera in; the player and floor stay out of the cast.</summary>
+        public static int CollisionMask => Layers.Mask(Layers.Obstacle, Layers.Enemy);
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetStatics() => Sensitivity = 1f;
@@ -164,28 +162,82 @@ namespace Razef.Core
             var rotation = Quaternion.Euler(pitch, yaw, 0f);
             Vector3 right = rotation * Vector3.right;
             float side = Mathf.Lerp(shoulderOffset, aimShoulderOffset, aimBlend);
-            if (side > 0f && Physics.SphereCast(pivot, collisionRadius, right, out var sideHit, side, CollisionMask, QueryTriggerInteraction.Ignore))
-                side = Mathf.Max(0f, sideHit.distance - 0.1f);
-            Vector3 shoulder = pivot + right * side;
-
             Vector3 back = -(rotation * Vector3.forward);
             float length = Mathf.Lerp(armLength, aimArmLength, aimBlend) * zoom;
-            bool hit = Physics.SphereCast(shoulder, collisionRadius, back, out var info, length, CollisionMask, QueryTriggerInteraction.Ignore);
-            float allowed = CameraMath.AllowedDistance(length, info.distance, hit);
+            Vector3 preferredShoulder = pivot + right * side;
+            Vector3[] candidates =
+            {
+                preferredShoulder,
+                pivot - right * side,
+                pivot,
+                target.position + Vector3.up
+            };
+            Vector3 shoulder = candidates[candidates.Length - 1];
+            float allowed = -1f;
+            foreach (var candidate in candidates)
+            {
+                if (Physics.CheckSphere(candidate, collisionRadius, CollisionMask, QueryTriggerInteraction.Ignore))
+                    continue;
+
+                bool blocked = Physics.SphereCast(candidate, collisionRadius, back, out var hit, length,
+                    CollisionMask, QueryTriggerInteraction.Ignore);
+                float candidateDistance = CameraMath.AllowedDistance(length, hit.distance, blocked);
+                if (candidateDistance <= allowed) continue;
+                shoulder = candidate;
+                allowed = candidateDistance;
+                if (!blocked) break;
+            }
+
+            if (allowed < 0f)
+            {
+                shoulder = target.position + Vector3.up;
+                bool blocked = Physics.SphereCast(shoulder, collisionRadius, back, out var hit, length,
+                    CollisionMask, QueryTriggerInteraction.Ignore);
+                allowed = CameraMath.AllowedDistance(length, hit.distance, blocked);
+            }
             distance = snap ? allowed : CameraMath.NextDistance(distance, allowed, dt, recoverTime);
             Vector3 position = shoulder + back * distance;
             position.y = Mathf.Max(position.y, target.position.y + minHeight);
-            // Shake after the wall cast: it only jitters the view, it never moves the camera into a wall's place.
             // Paused (scaled time stopped): hold the last offset instead of jittering.
             if (Time.deltaTime > 0f)
             {
                 shakeLeft = Mathf.Max(0f, shakeLeft - Time.deltaTime);
                 ShakeOffset = shakeLeft > 0f ? Random.insideUnitSphere * (shakeAmplitude * shakeLeft / shakeDuration) : Vector3.zero;
             }
-            transform.SetPositionAndRotation(position + ShakeOffset, rotation);
+            position = ClampToClearance(shoulder, position + ShakeOffset);
+            transform.SetPositionAndRotation(position, rotation);
             if (view == null) view = GetComponent<Camera>();
             if (view != null) view.fieldOfView = Mathf.Lerp(normalFieldOfView, aimFieldOfView, aimBlend);
             placed = true;
+        }
+
+        Vector3 ClampToClearance(Vector3 origin, Vector3 position)
+        {
+            Vector3 offset = position - origin;
+            float length = offset.magnitude;
+            if (length > 1e-4f
+                && Physics.SphereCast(origin, collisionRadius, offset / length, out var hit, length,
+                    CollisionMask, QueryTriggerInteraction.Ignore))
+            {
+                position = origin + offset / length * Mathf.Max(0f, hit.distance - 0.05f);
+            }
+
+            if (!Physics.CheckSphere(position, collisionRadius, CollisionMask, QueryTriggerInteraction.Ignore))
+                return position;
+
+            float clear = 0f;
+            float blocked = 1f;
+            Vector3 path = position - origin;
+            for (int i = 0; i < 10; i++)
+            {
+                float fraction = (clear + blocked) * 0.5f;
+                Vector3 candidate = origin + path * fraction;
+                if (Physics.CheckSphere(candidate, collisionRadius, CollisionMask, QueryTriggerInteraction.Ignore))
+                    blocked = fraction;
+                else
+                    clear = fraction;
+            }
+            return origin + path * clear;
         }
     }
 }
