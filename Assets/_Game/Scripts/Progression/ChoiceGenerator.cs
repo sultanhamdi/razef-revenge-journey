@@ -24,7 +24,7 @@ namespace Razef.Progression
                 return unarmed;
             }
 
-            var others = armed.Where(w => w != build.Weapon).ToList();
+            var others = armed.Where(w => w != build.Weapon && w != build.ReserveWeapon).ToList(); // never one already carried
             var eligibleBuffs = build.Weapon.buffs
                 .Where(b => !(b.isUniqueEffect && build.Buffs.Contains(b)))
                 .ToList();

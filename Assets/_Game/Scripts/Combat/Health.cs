@@ -35,6 +35,14 @@ namespace Razef.Combat
             Current = Mathf.Min(Current, Max);
         }
 
+        /// <summary>Changes Max HP keeping the current share of it (a weapon swap, spec 2026-12-09 §3.2).</summary>
+        public void SetMaxKeepingPercent(float max)
+        {
+            float share = Percent;
+            Max = max;
+            if (!IsDead) Current = share * Max;
+        }
+
         public float ApplyDamage(DamageInfo info)
         {
             if (IsDead || Invulnerable || info.Amount <= 0f) return 0f;

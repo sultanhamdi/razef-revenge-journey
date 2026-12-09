@@ -19,6 +19,8 @@ namespace Razef.UI
         public Image weaponIcon;
         public TMP_Text weaponText;
         public TMP_Text buffsText;
+        [Tooltip("\"Q · Cadangan: Panah\" under the weapon, only with a reserve weapon (spec 2026-12-09).")]
+        public TMP_Text reserveText;
         public RectTransform dodgeFill;
         public TMP_Text levelText;
         public TMP_Text enemiesText;
@@ -49,6 +51,12 @@ namespace Razef.UI
                 weaponSwatch.gameObject.SetActive(icon == null);
             }
             weaponText.text = Loc.WeaponName(build.Weapon);
+            if (reserveText != null)
+            {
+                string reserve = RunText.ReserveLine(build);
+                if (reserveText.text != reserve) reserveText.text = reserve;
+                if (reserveText.gameObject.activeSelf != (reserve.Length > 0)) reserveText.gameObject.SetActive(reserve.Length > 0);
+            }
             string buffs = build.Buffs.Count == 0 ? "" : string.Join("\n", build.Buffs.Select(b => "+ " + Loc.BuffName(b)));
             if (buffsText.text != buffs) buffsText.text = buffs;
             buffsText.gameObject.SetActive(buffs.Length > 0);

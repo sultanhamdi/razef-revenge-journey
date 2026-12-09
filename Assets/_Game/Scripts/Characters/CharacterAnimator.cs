@@ -44,6 +44,10 @@ namespace Razef.Characters
         public float runSpeed = 5f;
         [Tooltip("Length of each attack clip in seconds (index = AttackIndex), to fit an attack to its timing.")]
         public float[] attackClipLengths = { 1f };
+        [Tooltip("Player only: normalized time each attack clip starts at (its Any State transition offset).")]
+        public float[] attackStart = new float[0];
+        [Tooltip("Player only: normalized time the hand or weapon reaches the target in each attack clip.")]
+        public float[] attackImpact = new float[0];
         [Tooltip("How long a dead enemy's model lingers (unscaled seconds).")]
         public float corpseSeconds = 1.8f;
 
@@ -133,6 +137,30 @@ namespace Razef.Characters
             animator.SetTrigger(AttackId);
         }
 
+        /// <summary>Plays attack <paramref name="index"/> so its impact frame lands <paramref name="timeToImpact"/>
+        /// seconds from now (spec 2026-12-06 §3.2). Clips without an impact fraction fall back to <see cref="PlayAttack"/>.</summary>
+        public void PlayAttackAt(int index, float timeToImpact)
+        {
+            if (animator == null || attackClipLengths.Length == 0) return;
+            index = Mathf.Clamp(index, 0, attackClipLengths.Length - 1);
+            if (index >= attackImpact.Length || index >= attackStart.Length)
+            {
+                PlayAttack(index, timeToImpact);
+                return;
+            }
+            animator.SetInteger(AttackIndexId, index);
+            animator.SetFloat(AttackSpeedId, SpeedToImpact(attackClipLengths[index], attackStart[index], attackImpact[index], timeToImpact));
+            animator.SetTrigger(AttackId);
+        }
+
+        /// <summary>Playback speed that carries a clip from <paramref name="start"/> to <paramref name="impact"/>
+        /// (normalized) in <paramref name="timeToImpact"/> seconds, clamped 0.5–3 like <see cref="SpeedToFit"/>.</summary>
+        public static float SpeedToImpact(float clipLength, float start, float impact, float timeToImpact)
+        {
+            if (timeToImpact <= 0f) return 3f;
+            return Mathf.Clamp((impact - start) * clipLength / timeToImpact, 0.5f, 3f);
+        }
+
         public static float SpeedToFit(float clipLength, float duration) =>
             Mathf.Clamp(clipLength / Mathf.Max(duration, 0.05f), 0.5f, 3f);
 
@@ -150,6 +178,13 @@ namespace Razef.Characters
 
         void OnPlayerAttack(AttackType type, float cooldown)
         {
+            var build = combat != null ? combat.Build : null;
+            float windup = build != null ? PlayerCombat.WindupFor(build.Weapon, build.Stats) : 0f;
+            if (build != null && build.Weapon != null && windup > 0f)
+            {
+                PlayAttackAt(build.Weapon.attackAnimation, windup);
+                return;
+            }
             int index = type == AttackType.Projectile || type == AttackType.MagicProjectile ? RangedAttack : MeleeAttack;
             PlayAttack(index, Mathf.Clamp(cooldown * 0.9f, 0.25f, 1.2f));
         }

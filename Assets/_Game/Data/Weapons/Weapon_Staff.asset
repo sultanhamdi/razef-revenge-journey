@@ -25,6 +25,11 @@ MonoBehaviour:
   aoeRadius: 2.5
   castDelay: 0.2
   knockback: 0
+  windup: 0
+  attackAnimation: 1
+  hitStop: 0
+  hitShake: 0
+  heldInLeftHand: 0
   projectileSpeed: 15
   arcAngle: 0
   pierceWidth: 0
@@ -37,7 +42,7 @@ MonoBehaviour:
   visualPrefab: {fileID: 4761580129063501969, guid: cff5dffe00fae3646b02cf6f01cb6514, type: 3}
   holdOffset: {x: 0, y: 0.1, z: 0.15}
   holdRotation: {x: 20, y: 0, z: -10}
-  holdScale: {x: 1.9, y: 1.9, z: 1.9}
+  holdScale: {x: 0.95, y: 0.95, z: 0.95}
   offHandVisualPrefab: {fileID: 0}
   offHandOffset: {x: 0, y: 0, z: 0}
   offHandRotation: {x: 0, y: 0, z: 0}

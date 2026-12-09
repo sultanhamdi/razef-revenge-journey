@@ -18,7 +18,10 @@ namespace Razef.Tests
         public void Multiply_StacksMultiplicatively()
         {
             var heavy = B(Mod(StatType.Damage, ModifierOp.Multiply, 1.7f));
-            Assert.AreEqual(43.35f, Compute(W(damage: 15f), heavy, heavy).Damage, 1e-3f);
+            var other = B(Mod(StatType.Damage, ModifierOp.Multiply, 1.7f));
+            Assert.AreEqual(43.35f, Compute(W(damage: 15f), heavy, other).Damage, 1e-3f, "different buffs multiply in full");
+            // The same buff again is weaker (spec 2026-12-09 §3.1): its second copy is the square root.
+            Assert.AreEqual(15f * 1.7f * UnityEngine.Mathf.Sqrt(1.7f), Compute(W(damage: 15f), heavy, heavy).Damage, 1e-3f);
         }
 
         [Test]

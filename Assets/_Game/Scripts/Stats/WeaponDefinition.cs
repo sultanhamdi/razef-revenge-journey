@@ -23,6 +23,16 @@ namespace Razef.Stats
         public float aoeRadius;
         public float castDelay;
         public float knockback;
+        [Tooltip("Seconds from the click to the impact frame (damage, VFX, sound). The staff uses its cast delay instead.")]
+        public float windup;
+        [Tooltip("Player attack clip: 0 = slash (Attack01), 1 = thrust (Attack02Start), 2 = ground slam (Attack04).")]
+        public int attackAnimation;
+        [Tooltip("Melee hit-stop (s): the player's and the hit enemies' animations pause this long when a swing lands. 0 = none.")]
+        public float hitStop;
+        [Tooltip("Camera shake (m) when a swing lands, over 0.15 s. 0 = none (only the hammer).")]
+        public float hitShake;
+        [Tooltip("Raised in the left hand (the bow, spec 2026-12-08 pose busur §2.2): it rests in the right hand, and while aiming or shooting ArmPose moves it to the left hand, upright, and draws the string with the right hand.")]
+        public bool heldInLeftHand;
 
         [Header("Attack shape")]
         public float projectileSpeed;

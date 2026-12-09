@@ -143,29 +143,46 @@ namespace Razef.Editor
             }
 
             mat.mainTexture = mainTex;
-            if (additive)
-            {
-                mat.SetFloat("_Surface", 1); // Transparent
-                mat.SetFloat("_Blend", 1);   // Additive
-                mat.SetInt("_SrcBlend", (int)UnityEngine.Rendering.BlendMode.SrcAlpha);
-                mat.SetInt("_DstBlend", (int)UnityEngine.Rendering.BlendMode.One);
-                mat.SetInt("_ZWrite", 0);
-                mat.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent;
-            }
-            else
-            {
-                mat.SetFloat("_Surface", 1);
-                mat.SetFloat("_Blend", 0);   // Alpha
-                mat.SetInt("_SrcBlend", (int)UnityEngine.Rendering.BlendMode.SrcAlpha);
-                mat.SetInt("_DstBlend", (int)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
-                mat.SetInt("_ZWrite", 0);
-                mat.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent;
-            }
+            SetBlend(mat, additive);
 
             EditorUtility.SetDirty(mat);
             return mat;
         }
         #endregion
+
+        /// <summary>URP Particles/Unlit transparent blend. Additive is URP's _Blend 2 (One, no premultiply keyword):
+        /// _Blend 1 is premultiply, which without _ALPHAPREMULTIPLY_ON draws every particle as a square.</summary>
+        public static void SetBlend(Material mat, bool additive)
+        {
+            mat.SetFloat("_Surface", 1); // Transparent
+            mat.SetFloat("_Blend", additive ? 2 : 0);
+            mat.SetFloat("_SrcBlend", (int)UnityEngine.Rendering.BlendMode.SrcAlpha);
+            mat.SetFloat("_DstBlend", (int)(additive ? UnityEngine.Rendering.BlendMode.One : UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha));
+            mat.SetFloat("_ZWrite", 0);
+            mat.DisableKeyword("_ALPHAPREMULTIPLY_ON");
+            mat.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+            mat.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent;
+        }
+
+        /// <summary>Solid, alpha-blended URP material for the melee swing trails and the hammer's ground ring
+        /// (spec 2026-12-08). No texture: a soft dot stretched along a trail leaves only a faint blob.</summary>
+        public static Material EnsureTrailMaterial()
+        {
+            BuilderUtil.EnsureFolder(VfxMatDir);
+            string path = $"{VfxMatDir}/M_VFX_Trail.mat";
+            var mat = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (mat == null)
+            {
+                mat = new Material(Shader.Find("Universal Render Pipeline/Particles/Unlit"));
+                AssetDatabase.CreateAsset(mat, path);
+            }
+            mat.SetTexture("_BaseMap", null);
+            mat.SetColor("_BaseColor", Color.white);
+            mat.SetFloat("_Cull", 0); // both faces
+            SetBlend(mat, additive: false);
+            EditorUtility.SetDirty(mat);
+            return mat;
+        }
 
         #region Projectiles
         static void BuildMagicOrbProjectile(Material orbCoreMat, Material addMat)
@@ -362,15 +379,19 @@ namespace Razef.Editor
             SavePrefab(inst, $"{VfxPrefabDir}/VFX_SwordSlash_Clean.prefab");
         }
 
-        static void BuildSpearThrustClean()
+        const string SlashFx = "Assets/Matthew Guz/Slash Effects FREE/Materials/";
+
+        /// <summary>The spear's thrust (Slash Effects FREE). The pack's materials use the Built-in "Particles/Standard
+        /// Unlit" shader, which URP draws magenta or not at all, so the prefab uses URP copies (<see cref="UrpParticleCopy"/>).</summary>
+        public static void BuildSpearThrustClean()
         {
-            var hitMat = AssetDatabase.LoadAssetAtPath<Material>("Assets/Matthew Guz/Slash Effects FREE/Materials/Basic Slash/Hit.mat");
-            var slashMat = AssetDatabase.LoadAssetAtPath<Material>("Assets/Matthew Guz/Slash Effects FREE/Materials/Basic Slash/Slash.mat");
-            var shockwaveMat = AssetDatabase.LoadAssetAtPath<Material>("Assets/Matthew Guz/Slash Effects FREE/Materials/Explosion Slash/Fire Explosion/Fire Shockwave.mat");
+            var hitMat = UrpParticleCopy(AssetDatabase.LoadAssetAtPath<Material>(SlashFx + "Basic Slash/Hit.mat"));
+            var slashMat = UrpParticleCopy(AssetDatabase.LoadAssetAtPath<Material>(SlashFx + "Basic Slash/Slash.mat"));
+            var shockwaveMat = UrpParticleCopy(AssetDatabase.LoadAssetAtPath<Material>(SlashFx + "Explosion Slash/Fire Explosion/Fire Shockwave.mat"));
             if (shockwaveMat == null) shockwaveMat = hitMat;
-            var shinyMat = AssetDatabase.LoadAssetAtPath<Material>("Assets/Matthew Guz/Slash Effects FREE/Materials/Double Slash/Shiny.mat");
+            var shinyMat = UrpParticleCopy(AssetDatabase.LoadAssetAtPath<Material>(SlashFx + "Double Slash/Shiny.mat"));
             if (shinyMat == null) shinyMat = hitMat;
-            var sparksMat = AssetDatabase.LoadAssetAtPath<Material>("Assets/Matthew Guz/Slash Effects FREE/Materials/Explosion Slash/Sparks.mat");
+            var sparksMat = UrpParticleCopy(AssetDatabase.LoadAssetAtPath<Material>(SlashFx + "Explosion Slash/Sparks.mat"));
             if (sparksMat == null) sparksMat = hitMat;
 
             if (hitMat == null) return;
@@ -577,6 +598,36 @@ namespace Razef.Editor
         #endregion
 
         #region Helpers
+        /// <summary>A URP "Particles/Unlit" copy of a Built-in particle material (Particles/Standard Unlit), saved as
+        /// <c>URP_&lt;name&gt;.mat</c> in <see cref="VfxMatDir"/>: same texture, same (HDR) colour, same blend: additive
+        /// when the vendor adds (DstBlend One), alpha otherwise. The vendor material is left untouched. Rebuilt in place.</summary>
+        public static Material UrpParticleCopy(Material vendor)
+        {
+            if (vendor == null) return null;
+            BuilderUtil.EnsureFolder(VfxMatDir);
+            string path = $"{VfxMatDir}/URP_{vendor.name}.mat";
+            var shader = Shader.Find("Universal Render Pipeline/Particles/Unlit");
+            var mat = AssetDatabase.LoadAssetAtPath<Material>(path);
+            bool create = mat == null;
+            if (create) mat = new Material(shader);
+            mat.shader = shader;
+            if (vendor.HasProperty("_MainTex")) mat.SetTexture("_BaseMap", vendor.GetTexture("_MainTex"));
+            if (vendor.HasProperty("_Color")) mat.SetColor("_BaseColor", vendor.GetColor("_Color"));
+            bool additive = vendor.HasProperty("_DstBlend") && Mathf.Approximately(vendor.GetFloat("_DstBlend"), (float)UnityEngine.Rendering.BlendMode.One);
+            mat.SetFloat("_Surface", 1f);
+            mat.SetFloat("_Blend", additive ? 2f : 0f);
+            mat.SetFloat("_SrcBlend", (float)UnityEngine.Rendering.BlendMode.SrcAlpha);
+            mat.SetFloat("_DstBlend", (float)(additive ? UnityEngine.Rendering.BlendMode.One : UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha));
+            mat.SetFloat("_ZWrite", 0f);
+            mat.SetFloat("_Cull", vendor.HasProperty("_Cull") ? vendor.GetFloat("_Cull") : 2f);
+            mat.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+            mat.DisableKeyword("_ALPHAPREMULTIPLY_ON");
+            mat.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent;
+            if (create) AssetDatabase.CreateAsset(mat, path);
+            else EditorUtility.SetDirty(mat);
+            return mat;
+        }
+
         static Gradient CreateFadeGradient(Color start, Color end)
         {
             var grad = new Gradient();

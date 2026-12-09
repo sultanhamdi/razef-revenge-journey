@@ -5,44 +5,77 @@ using Razef.Stats;
 
 namespace Razef.Progression
 {
-    /// <summary>The player's current weapon and the buffs bought for it (design doc §3, §5.1).</summary>
+    /// <summary>The weapon in hand, the one in reserve, and the buffs bought for each (design doc §3, §5.1; spec
+    /// 2026-12-09 slot senjata). Stats always come from the weapon in hand.</summary>
     public sealed class PlayerBuild
     {
-        readonly List<BuffDefinition> buffs = new List<BuffDefinition>();
+        sealed class Loadout
+        {
+            public WeaponDefinition Weapon;
+            public readonly List<BuffDefinition> Buffs = new List<BuffDefinition>();
+        }
 
-        public WeaponDefinition Weapon { get; private set; }
-        public IReadOnlyList<BuffDefinition> Buffs => buffs;
+        Loadout held;
+        Loadout reserve;
+
+        public WeaponDefinition Weapon => held.Weapon;
+        public IReadOnlyList<BuffDefinition> Buffs => held.Buffs;
         public bool IsUnarmed => Weapon.isUnarmed;
         /// <summary>True once the player has held any real weapon (disqualifies the Bare-Hand Run).</summary>
         public bool EverArmed { get; private set; }
         public ComputedStats Stats { get; private set; }
 
+        /// <summary>The weapon kept for a swap (Q / RB), or null.</summary>
+        public WeaponDefinition ReserveWeapon => reserve?.Weapon;
+        public IReadOnlyList<BuffDefinition> ReserveBuffs => reserve != null ? (IReadOnlyList<BuffDefinition>)reserve.Buffs : Array.Empty<BuffDefinition>();
+        public bool HasReserve => reserve != null;
+
         public event Action Changed;
 
         public PlayerBuild(WeaponDefinition fists)
         {
-            Weapon = fists;
+            held = new Loadout { Weapon = fists };
             Recompute();
         }
 
-        /// <summary>Switching weapons discards every buff of the old weapon.</summary>
+        /// <summary>Takes a new weapon in hand. An armed hand's weapon (with its buffs) moves to the reserve, dropping
+        /// the old reserve; fists are never stored. The weapon already held changes nothing; the reserve weapon swaps.</summary>
         public void Equip(WeaponDefinition weapon)
         {
-            Weapon = weapon;
-            buffs.Clear();
+            if (weapon == null || weapon == Weapon) return;
+            if (reserve != null && weapon == reserve.Weapon)
+            {
+                Swap();
+                return;
+            }
+            if (!IsUnarmed && !weapon.isUnarmed) reserve = held;
+            held = new Loadout { Weapon = weapon };
             EverArmed |= !weapon.isUnarmed;
             Recompute();
             Changed?.Invoke();
+        }
+
+        /// <summary>Exchanges the weapon in hand with the reserve. False (and nothing changes) without a reserve.</summary>
+        public bool Swap()
+        {
+            if (reserve == null) return false;
+            (held, reserve) = (reserve, held);
+            Recompute();
+            Changed?.Invoke();
+            return true;
         }
 
         public void AddBuff(BuffDefinition buff)
         {
             if (Weapon.buffs == null || !Weapon.buffs.Contains(buff))
                 throw new ArgumentException($"Buff '{buff.id}' does not belong to weapon '{Weapon.id}'.", nameof(buff));
-            buffs.Add(buff);
+            held.Buffs.Add(buff);
             Recompute();
             Changed?.Invoke();
         }
+
+        /// <summary>How many times the weapon in hand already has <paramref name="buff"/> (its next copy is weaker).</summary>
+        public int TimesOwned(BuffDefinition buff) => held.Buffs.Count(b => b == buff);
 
         public void Apply(ChoiceOption option)
         {
@@ -53,6 +86,6 @@ namespace Razef.Progression
             }
         }
 
-        void Recompute() => Stats = StatCalculator.Compute(Weapon, buffs);
+        void Recompute() => Stats = StatCalculator.Compute(Weapon, held.Buffs);
     }
 }

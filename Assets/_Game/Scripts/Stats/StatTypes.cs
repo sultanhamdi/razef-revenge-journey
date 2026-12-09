@@ -19,7 +19,8 @@ namespace Razef.Stats
         HomingAngle,
     }
 
-    /// <summary>Per stat: all Add, then the last Set, then the product of all Multiply.</summary>
+    /// <summary>Per stat: all Add, then the last Set, then the product of all Multiply. A repeated buff is weaker
+    /// (<see cref="StatCalculator.RepeatStrength"/>).</summary>
     public enum ModifierOp
     {
         Add,
