@@ -21,6 +21,18 @@ namespace Razef.Tests
             }
         }
 
+        /// <summary>The weapon mount sits under a tiny hand bone, so its rest scale is about 90, not 1: the pop scales
+        /// that rest scale and ends exactly on it (a swap once left the weapon at 1% size).</summary>
+        [Test]
+        public void MountScale_IsRelativeToTheRestScale()
+        {
+            var rest = new UnityEngine.Vector3(89.87f, 89.87f, 89.87f);
+            Assert.AreEqual(0f, SwapPop.MountScale(rest, 0f).x, 1e-4f);
+            Assert.AreEqual(89.87f * 1.1f, SwapPop.MountScale(rest, SwapPop.GrowTime).x, 1e-3f);
+            Assert.AreEqual(rest, SwapPop.MountScale(rest, SwapPop.Duration));
+            Assert.AreEqual(rest, SwapPop.MountScale(rest, 10f));
+        }
+
         [Test]
         public void Flash_FadesOut()
         {

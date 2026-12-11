@@ -93,6 +93,8 @@ namespace Razef.Player
         Quaternion baseMainRot;
         Vector3 baseOffPos;
         Quaternion baseOffRot;
+        // The mounts sit under tiny hand bones, so their rest scale is ~90, not 1 (the swap pop scales from it).
+        Vector3 baseMainScale = Vector3.one, baseOffScale = Vector3.one;
 
         Vector3 baseWeaponPos;
         Quaternion baseWeaponRot;
@@ -141,6 +143,11 @@ namespace Razef.Player
             baseMainRot = mainHandMount.localRotation;
             baseOffPos = offHandMount.localPosition;
             baseOffRot = offHandMount.localRotation;
+            if (swapTime < 0f)
+            {
+                baseMainScale = mainHandMount.localScale;
+                baseOffScale = offHandMount.localScale;
+            }
 
             if (combat != null)
             {
@@ -187,22 +194,18 @@ namespace Razef.Player
             ScaleMounts(0f);
         }
 
-        void ScaleMounts(float scale)
+        void ScaleMounts(float t)
         {
-            if (mainHandMount != null) mainHandMount.localScale = Vector3.one * scale;
-            if (offHandMount != null) offHandMount.localScale = Vector3.one * scale;
+            if (mainHandMount != null) mainHandMount.localScale = SwapPop.MountScale(baseMainScale, t);
+            if (offHandMount != null) offHandMount.localScale = SwapPop.MountScale(baseOffScale, t);
         }
 
         void TickSwap()
         {
             if (swapTime < 0f) return;
             swapTime += Time.deltaTime;
-            if (swapTime >= SwapPop.Duration)
-            {
-                swapTime = -1f;
-                ScaleMounts(1f);
-            }
-            else ScaleMounts(SwapPop.Scale(swapTime));
+            ScaleMounts(swapTime);
+            if (swapTime >= SwapPop.Duration) swapTime = -1f;
         }
 
         void EnsureMounts()

@@ -20,6 +20,9 @@ namespace Razef.Player
             return Mathf.Lerp(Peak, 1f, Mathf.SmoothStep(0f, 1f, (t - GrowTime) / (Duration - GrowTime)));
         }
 
+        /// <summary>The weapon mount's scale <paramref name="t"/> s into a swap: its rest scale times <see cref="Scale"/>.</summary>
+        public static Vector3 MountScale(Vector3 rest, float t) => t >= Duration ? rest : rest * Scale(t);
+
         public static float Flash(float t) => t < 0f || t >= Duration ? 0f : 1f - t / Duration;
     }
 }
