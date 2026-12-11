@@ -47,6 +47,8 @@ namespace Razef.UI
         public Sprite vignetteRed;
         public Sprite mote;
         public Sprite white;
+        [Tooltip("A thin ring: the bow's draw around the crosshair (spec 2026-12-11 §1.2).")]
+        public Sprite ring;
         public Sprite alchemist;
 
         [Header("Victory (Fajar Emas)")]

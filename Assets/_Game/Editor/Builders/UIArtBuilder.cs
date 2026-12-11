@@ -52,6 +52,7 @@ namespace Razef.Editor
                 // 9-sliced too: stretched as a Sliced image it becomes the soft glow behind a highlighted card.
                 theme.mote = MakeSprite("mote", 16, 16, Mote, new Vector4(7, 7, 7, 7));
                 theme.white = MakeSprite("white", 4, 4, (x, y) => Color.white);
+                theme.ring = MakeRing();
                 theme.alchemist = ImportSprite($"{ArtDir}/alchemist.png", Vector4.zero, compress: true);
                 theme.rays = MakeSprite("rays", 512, 512, Rays);
                 theme.vignetteGold = MakeSprite("vignette_gold", 256, 256, VignetteGold);
@@ -69,6 +70,29 @@ namespace Razef.Editor
                 AssetDatabase.SaveAssets();
             }
             finally { Object.DestroyImmediate(spec); }
+        }
+
+        /// <summary>Adds only the ring sprite to the existing theme (no fonts or other art rebuilt).</summary>
+        [MenuItem("Razef/Build/UI Art (ring only)")]
+        public static void BuildRing()
+        {
+            BuilderUtil.EnsureFolder(ArtDir);
+            var theme = AssetDatabase.LoadAssetAtPath<UiTheme>(UiTheme.AssetPath);
+            if (theme == null) throw new InvalidOperationException("Run Razef/Build/UI Art first.");
+            theme.ring = MakeRing();
+            EditorUtility.SetDirty(theme);
+            AssetDatabase.SaveAssets();
+        }
+
+        static Sprite MakeRing() => MakeSprite("ring", 64, 64, Ring);
+
+        /// <summary>A white ring 6 px thick touching the edge, anti-aliased on both sides.</summary>
+        static Color Ring(int x, int y)
+        {
+            float dx = x + 0.5f - 32f, dy = y + 0.5f - 32f;
+            float r = Mathf.Sqrt(dx * dx + dy * dy);
+            float outer = Mathf.Clamp01(31.5f - r), inner = Mathf.Clamp01(r - 25.5f);
+            return White(Mathf.Min(outer, inner));
         }
 
         // ---------- pixel recipes ----------

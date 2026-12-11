@@ -121,6 +121,7 @@ Range Palu adalah radius area 360°. Radius ini yang diperbesar oleh buff Earthq
   - Jeda 0,3 s (GDD) dihitung sejak panah dilepas. Menahan tombol melewati jeda langsung menarik panah berikutnya.
   - DPS tarikan penuh ±13,3, spam klik ±8, jadi Panah tidak lagi lebih kuat dari senjata lain meski range-nya tak terbatas.
   - Tarikan batal tanpa tembakan saat dodge, tukar senjata, mati, atau membuka pause/MathGate.
+  - Tanda di layar: cincin di sekeliling crosshair mengisi searah jarum jam selama tali ditarik (warna kuningan). Saat penuh, cincin berubah emas terang dan membesar sebentar (×1,3 → ×1 dalam 0,15 s) [Asumsi]. Cincin hilang begitu panah dilepas atau tarikan batal (`DrawRing`, `HUDView.UpdateDrawRing`).
   - Untuk AI, jangkauan player dengan Panah atau Tongkat dihitung 15 m (`ComputedStats.ProjectileThreatReach`), supaya Vanguard Bait & Punish tidak berjalan 200 m menjauh.
 - **Kombo pedang.**
   - Tebas kanan → tebas kiri → tusukan. Klik berikutnya harus paling lambat 0,6 s setelah jeda serangan habis [Asumsi], kalau terlambat mulai lagi dari hit 1.
@@ -795,3 +796,4 @@ Jadi build melee yang memukul keras akan didorong menjauh, build ranged diserang
 - **2026-12-01**: playtest: musuh berbondong-bondong dan "cuma menang damage". Ditambah Squad Tactician (§7.6): taktik tim (Press/Pincer/Suppress & Advance/Bait & Punish/Regroup), peran dan slot posisi, masuk bertahap, membaca opening player, feint Flanker, burst suppress Shooter, cincin peran. DDA kini mengatur skill squad; rentang damage ±15% → ±5%. Total tes: 497.
 - **2026-12-11**: Range Panah dan Tongkat tak terbatas (proyektil terbang sampai kena musuh/dinding), dibedakan lewat kecepatan: panah 35 m/s, tongkat 12 m/s. Kerugian Spread Shot dan Mana Shield pindah dari Range ke Damage (×0,5 / ×0,6). Lantai menghentikan proyektil (bola api meledak di lantai). Total tes: 635.
 - **2026-12-11**: Panah tahan-lepas (tarik busur), kombo 3 hit Pedang (hit ke-3 tusukan ×1,5), block + stamina untuk senjata melee (klik kanan / LT, guard break), rasa tukar senjata (animasi, suara, kilatan HUD), dan jangkauan AI 15 m untuk senjata proyektil. Total tes: 675.
+- **2026-12-11**: Cincin tarik di crosshair sebagai tanda tarikan busur (mengisi, emas + membesar saat penuh). Total tes: 682.

@@ -32,10 +32,15 @@ namespace Razef.UI
         public RectTransform bossFill;
         [Tooltip("Centre crosshair (spec 2026-11-17 §3.6); GameUI hides it while a menu is open.")]
         public GameObject crosshair;
+        [Tooltip("Fills around the crosshair while the bow is drawn, pops bright when full (spec 2026-12-11 §1.2).")]
+        public UnityEngine.UI.Image drawRing;
+        public UnityEngine.UI.Image drawRingTrack;
+        public Color drawRingColor = new Color(0.66f, 0.54f, 0.29f);
+        public Color drawRingFullColor = new Color(1f, 0.95f, 0.77f);
 
         GameManager game;
         Razef.Player.PlayerCombat boundPlayer;
-        float swappedAt = float.NegativeInfinity, fullFor;
+        float swappedAt = float.NegativeInfinity, fullFor, drawFullAt = -1f;
         Color weaponColor, reserveColor;
 
         /// <summary>Seconds the stamina bar stays after it fills up again.</summary>
@@ -107,6 +112,8 @@ namespace Razef.UI
                 }
             }
 
+            UpdateDrawRing(game.Player);
+
             // The weapon lines flash on a swap (spec 2026-12-11 §4).
             float flash = Razef.Player.SwapPop.Flash(Time.time - swappedAt);
             weaponText.color = Color.Lerp(weaponColor, Color.white, flash);
@@ -126,6 +133,23 @@ namespace Razef.UI
                 string name = Loc.EnemyName(boss.Definition.id, boss.Definition.displayName);
                 if (bossName.text != name) bossName.text = name;
             }
+        }
+
+        /// <summary>The bow's draw around the crosshair: fills while drawing, pops bright once full (spec 2026-12-11 §1.2).</summary>
+        void UpdateDrawRing(Razef.Player.PlayerCombat player)
+        {
+            if (drawRing == null) return;
+            bool drawing = player.IsDrawing;
+            if (drawRing.gameObject.activeSelf != drawing) drawRing.gameObject.SetActive(drawing);
+            if (drawRingTrack != null && drawRingTrack.gameObject.activeSelf != drawing) drawRingTrack.gameObject.SetActive(drawing);
+            if (!drawing) { drawFullAt = -1f; return; }
+            float draw = player.DrawFraction;
+            bool full = DrawRing.IsFull(draw);
+            if (full && drawFullAt < 0f) drawFullAt = Time.time;
+            else if (!full) drawFullAt = -1f;
+            drawRing.fillAmount = DrawRing.Fill(draw);
+            drawRing.color = full ? drawRingFullColor : drawRingColor;
+            drawRing.rectTransform.localScale = Vector3.one * DrawRing.Scale(full ? Time.time - drawFullAt : -1f);
         }
 
         static void SetFill(RectTransform fill, float amount)

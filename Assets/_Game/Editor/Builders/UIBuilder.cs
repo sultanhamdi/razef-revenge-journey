@@ -155,6 +155,23 @@ namespace Razef.Editor
             Place(core.gameObject, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(12f, 12f), new Vector2(0.5f, 0.5f));
             hud.crosshair = crosshair.gameObject;
 
+            // The bow's draw ring (spec 2026-12-11 §1.2): a faint full track and a radial fill on top, hidden until drawing.
+            hud.drawRingTrack = Img(crosshair.transform, "DrawRingTrack", t.ring, UiTheme.WithAlpha(t.ink, 0.6f));
+            hud.drawRingTrack.raycastTarget = false;
+            Place(hud.drawRingTrack.gameObject, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(56f, 56f), new Vector2(0.5f, 0.5f));
+            hud.drawRing = Img(crosshair.transform, "DrawRing", t.ring, t.brass);
+            hud.drawRing.raycastTarget = false;
+            hud.drawRing.type = Image.Type.Filled;
+            hud.drawRing.fillMethod = Image.FillMethod.Radial360;
+            hud.drawRing.fillOrigin = (int)Image.Origin360.Top;
+            hud.drawRing.fillClockwise = true;
+            hud.drawRing.fillAmount = 0f;
+            hud.drawRingColor = t.brassHi;
+            hud.drawRingFullColor = t.goldHi;
+            Place(hud.drawRing.gameObject, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(56f, 56f), new Vector2(0.5f, 0.5f));
+            hud.drawRingTrack.gameObject.SetActive(false);
+            hud.drawRing.gameObject.SetActive(false);
+
             // Top-left: HP, dodge, weapon, buffs in one glass panel that grows with the buff list.
             var panel = Panel(t, go.transform, "Status", studs: false);
             panel.raycastTarget = false;
