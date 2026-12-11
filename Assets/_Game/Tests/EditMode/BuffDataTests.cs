@@ -11,7 +11,7 @@ namespace Razef.Tests
         [TestCase("sword", "bloodthirsty", "MaxHP", 70f, "Lifesteal", 0.05f)]
         [TestCase("sword", "dual_wield", "AttackCooldown", 0.25f, "Defense", -0.30f)]
         [TestCase("sword", "heavy_blade", "Damage", 25.5f, "MoveSpeed", 3.75f)]
-        [TestCase("bow", "spread_shot", "ProjectileCount", 3f, "Range", 7.5f)]
+        [TestCase("bow", "spread_shot", "ProjectileCount", 3f, "Damage", 6f)]
         [TestCase("bow", "sniper_string", "Damage", 30f, "AttackCooldown", 0.48f)]
         [TestCase("bow", "agility_draw", "MoveSpeed", 7.475f, "Damage", 8.4f)]
         [TestCase("spear", "phalanx_stance", "Defense", 0.60f, "MoveSpeed", 2.85f)]
@@ -21,7 +21,7 @@ namespace Razef.Tests
         [TestCase("hammer", "berserker_smash", "Damage", 66f, "Defense", -0.30f)]
         [TestCase("hammer", "lightweight_alloy", "MoveSpeed", 5.0f, "Knockback", 0f)]
         [TestCase("staff", "overcharge", "Damage", 50f, "CastDelay", 1.2f)]
-        [TestCase("staff", "mana_shield", "Defense", 0.50f, "Range", 7.2f)]
+        [TestCase("staff", "mana_shield", "Defense", 0.50f, "Damage", 15f)]
         [TestCase("staff", "homing_missile", "HomingAngle", 45f, "Damage", 15f)]
         public void Buff_ProducesSpecStats(string weaponId, string buffId, string statA, float expectedA, string statB, float expectedB)
         {

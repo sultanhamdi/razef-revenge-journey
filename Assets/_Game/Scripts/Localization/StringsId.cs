@@ -182,7 +182,7 @@ namespace Razef.Localization
             ["buff.long_reach.tradeoff"] = "Jeda serangan ×1,3",
             ["buff.mana_shield.name"] = "Mana Shield",
             ["buff.mana_shield.benefit"] = "Defense +50 poin",
-            ["buff.mana_shield.tradeoff"] = "Range ×0,6",
+            ["buff.mana_shield.tradeoff"] = "Damage ×0,6",
             ["buff.overcharge.name"] = "Overcharge",
             ["buff.overcharge.benefit"] = "Damage ×2,0",
             ["buff.overcharge.tradeoff"] = "Jeda cast +1,0 s",
@@ -194,7 +194,7 @@ namespace Razef.Localization
             ["buff.sniper_string.tradeoff"] = "Jeda serangan ×1,6",
             ["buff.spread_shot.name"] = "Spread Shot",
             ["buff.spread_shot.benefit"] = "3 proyektil",
-            ["buff.spread_shot.tradeoff"] = "Range ×0,5",
+            ["buff.spread_shot.tradeoff"] = "Damage ×0,5",
         };
     }
 }

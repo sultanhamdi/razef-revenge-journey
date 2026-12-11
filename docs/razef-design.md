@@ -104,12 +104,14 @@ HP **terbawa** antar level. Pemulihan HP hanya dari heal 30% per level dan Lifes
 | Senjata | Range | Jeda | Move | Def | Dmg | Cara menyerang |
 |---|---|---|---|---|---|---|
 | **Pedang** | 2,5 | 0,5 s | +0% | +10% | 15 | Mengenai semua musuh dalam busur 90° di depan |
-| **Panah** | 15,0 | 0,3 s | +15% | −15% | 12 | Proyektil (kecepatan 25 [Asumsi]), hilang setelah menempuh jarak Range |
+| **Panah** | Tak terbatas [Tambahan] | 0,3 s | +15% | −15% | 12 | Proyektil cepat (35 m/s [Tambahan]) yang terbang sampai mengenai musuh atau dinding |
 | **Tombak** | 4,5 | 0,8 s | −5% | +0% | 18 | Menembus semua musuh dalam satu garis (lebar 1 unit [Asumsi]) |
 | **Palu** | 3,5 (360°) | 1,5 s | −20% | +20% | 30 | Mengenai semua musuh di sekeliling, dengan knockback (gaya 8 [Asumsi]) |
-| **Tongkat** | 12,0 | 1,0 s | +0% | +0% | 25 | Jeda cast 0,2 s, lalu proyektil (kecepatan 15 [Asumsi]) yang meledak dengan radius 2,5 [Asumsi] |
+| **Tongkat** | Tak terbatas [Tambahan] | 1,0 s | +0% | +0% | 25 | Jeda cast 0,2 s, lalu proyektil lambat (12 m/s [Tambahan]) yang meledak dengan radius 2,5 [Asumsi] saat mengenai musuh atau dinding |
 
 Range Palu adalah radius area 360°. Radius ini yang diperbesar oleh buff Earthquake.
+
+**Range Panah dan Tongkat tak terbatas [Tambahan] (2026-12-11, keputusan Sultan).** GDD memberi Range 15 dan 12. Dengan kamera over-the-shoulder, batas itu terasa seperti tembakan yang hilang di udara, jadi kedua proyektil kini terbang sampai mengenai musuh atau dinding. Keduanya dibedakan lewat kecepatan: panah 35 m/s (cepat dan presisi), bola api tongkat 12 m/s (lambat, bisa dihindari, tapi meledak area). Secara teknis Range keduanya `WeaponDefinition.UnlimitedRange` = 200 m, hanya supaya tembakan ke langit atau menembus lantai tetap hilang. Karena kerugian "Range" tidak berarti lagi, kerugian Spread Shot dan Mana Shield dipindah ke Damage dengan angka yang sama (§5.2).
 
 **Ancang-ancang serangan [Asumsi] (2026-12-06, [spec](superpowers/specs/2026-12-06-animasi-serangan-per-senjata-design.md)).** Damage, VFX, dan suara tidak lagi muncul saat klik, tapi saat tangan atau senjata sampai di sasaran (`WeaponDefinition.windup`): Tinju 0,10 s, Pedang 0,12 s, Tombak 0,20 s, Palu 0,35 s, Panah 0,10 s. Tongkat memakai jeda cast 0,2 s dari GDD sebagai ancang-ancangnya. Jeda serangan tetap dihitung sejak klik, jadi angka GDD tidak berubah. Arah serangan diambil dari crosshair saat hantaman. Serangan batal kalau player mati saat hantaman atau melakukan dodge kapan saja selama ancang-ancang (juga dodge yang sudah selesai sebelum hantaman). Saat game di-pause, hantaman ikut menunggu. Ancang-ancang selalu lebih pendek dari jeda serangan, juga dengan buff Dual Wield (0,25 s) dan Lightning Thrust (0,24 s).
 
@@ -144,7 +146,7 @@ Range Palu adalah radius area 360°. Radius ini yang diperbesar oleh buff Earthq
 | Pedang | Bloodthirsty | Lifesteal +5% | Max HP ×0,7 |
 | Pedang | Dual Wield | Jeda serangan ×0,5 | Defense −40 poin |
 | Pedang | Heavy Blade | Damage ×1,7 | Move ×0,75 |
-| Panah | Spread Shot | 3 proyektil (sebaran 30° [Asumsi]) | Range ×0,5 |
+| Panah | Spread Shot | 3 proyektil (sebaran 30° [Asumsi]) | Damage ×0,5 (GDD: Range ×0,5) |
 | Panah | Sniper String | Damage ×2,5 | Jeda serangan ×1,6 |
 | Panah | Agility Draw | Move ×1,3 | Damage ×0,7 |
 | Tombak | Phalanx Stance | Defense +60 poin | Move ×0,6 |
@@ -154,7 +156,7 @@ Range Palu adalah radius area 360°. Radius ini yang diperbesar oleh buff Earthq
 | Palu | Berserker Smash | Damage ×2,2 | Defense −50 poin |
 | Palu | Lightweight Alloy | Penalti Move −20% Palu dihapus (Move kembali normal) [Interpretasi "+1.0 (Normal)"] | Knockback = 0 |
 | Tongkat | Overcharge | Damage ×2,0 | Jeda cast +1,0 s |
-| Tongkat | Mana Shield | Defense +50 poin | Range ×0,6 |
+| Tongkat | Mana Shield | Defense +50 poin | Damage ×0,6 (GDD: Range ×0,6) |
 | Tongkat | Homing Missile | Proyektil mengejar target dalam sudut 45° | Damage ×0,6 |
 
 ### 5.3 Threat Estimation
@@ -765,3 +767,4 @@ Jadi build melee yang memukul keras akan didorong menjauh, build ranged diserang
   - Total tes: 628.
 - **2026-12-01**: peningkatan combat musuh dan DDA (§7.5): Shooter telegraph + bidikan prediksi, Flanker patience + retreat, Vanguard bergeser di cincin, jeda token squad, `DifficultyDirector`.
 - **2026-12-01**: playtest: musuh berbondong-bondong dan "cuma menang damage". Ditambah Squad Tactician (§7.6): taktik tim (Press/Pincer/Suppress & Advance/Bait & Punish/Regroup), peran dan slot posisi, masuk bertahap, membaca opening player, feint Flanker, burst suppress Shooter, cincin peran. DDA kini mengatur skill squad; rentang damage ±15% → ±5%. Total tes: 497.
+- **2026-12-11**: Range Panah dan Tongkat tak terbatas (proyektil terbang sampai kena musuh/dinding), dibedakan lewat kecepatan: panah 35 m/s, tongkat 12 m/s. Kerugian Spread Shot dan Mana Shield pindah dari Range ke Damage (×0,5 / ×0,6).

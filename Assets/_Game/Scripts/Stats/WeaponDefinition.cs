@@ -15,7 +15,12 @@ namespace Razef.Stats
         public float damage;
         [Tooltip("Seconds between attacks.")]
         public float attackCooldown;
+        [Tooltip("Metres. Melee reach, or how far a shot flies. The bow and the staff use UnlimitedRange.")]
         public float range;
+
+        /// <summary>"Unlimited" range for the bow and the staff (design doc §4): their shots fly until they hit an
+        /// enemy or a wall. A finite cap only so a shot into the sky or through the floor still disappears.</summary>
+        public const float UnlimitedRange = 200f;
         [Tooltip("Fraction added to base move speed, e.g. 0.15 = +15%.")]
         public float movePercent;
         [Tooltip("Defense points as a fraction, e.g. 0.10 = +10%.")]

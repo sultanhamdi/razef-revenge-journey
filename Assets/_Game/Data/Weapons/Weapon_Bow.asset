@@ -19,7 +19,7 @@ MonoBehaviour:
   attackType: 3
   damage: 12
   attackCooldown: 0.3
-  range: 15
+  range: 200
   movePercent: 0.15
   defense: -0.15
   aoeRadius: 0
@@ -30,7 +30,7 @@ MonoBehaviour:
   hitStop: 0
   hitShake: 0
   heldInLeftHand: 1
-  projectileSpeed: 25
+  projectileSpeed: 35
   arcAngle: 0
   pierceWidth: 0
   spreadAngle: 30
