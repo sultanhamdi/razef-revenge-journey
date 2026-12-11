@@ -27,6 +27,15 @@ namespace Razef.Tests
             Assert.AreEqual(0.8f, f.z, 1e-4f);
         }
 
+        /// <summary>Floors (Default layer) stop a shot; the steep sides of Default props don't, as before.</summary>
+        [TestCase(0f, 1f, 0f, true)]       // flat floor
+        [TestCase(0f, 0.8f, 0.6f, true)]   // ramp ~37°
+        [TestCase(0f, 0.5f, 0.866f, false)] // 60° slope: a side, not ground
+        [TestCase(1f, 0f, 0f, false)]      // vertical side of a prop
+        [TestCase(0f, -1f, 0f, false)]     // underside
+        public void GroundSurface_StopsAShot(float x, float y, float z, bool stops) =>
+            Assert.AreEqual(stops, Projectile.IsGround(new Vector3(x, y, z)));
+
         [Test]
         public void EnemyShot_StaysLevel()
         {

@@ -37,6 +37,13 @@ namespace Razef.Combat
         int targetMask;
         int blockMask;
 
+        /// <summary>Floors sit on the Default layer (Obstacle is only walls and cover), so a shot also sweeps
+        /// Default and stops where it meets a surface facing up (design doc §4). The sides of Default props
+        /// still let it through, as before.</summary>
+        public static bool IsGround(Vector3 normal) => normal.y >= 0.6f;
+
+        static readonly int GroundMask = Layers.Mask(Layers.Default);
+
         public void Launch(Vector3 position, Vector3 dir, ProjectileSpec projectileSpec)
         {
             spec = projectileSpec;
@@ -61,7 +68,14 @@ namespace Razef.Combat
             if (spec.HomingAngle > 0f) Steer(dt);
 
             float step = Mathf.Min(spec.Speed * dt, spec.MaxDistance - travelled);
-            if (Physics.SphereCast(transform.position, Radius, direction, out var hit, step, blockMask, QueryTriggerInteraction.Ignore))
+            bool blocked = Physics.SphereCast(transform.position, Radius, direction, out var hit, step, blockMask, QueryTriggerInteraction.Ignore);
+            if (Physics.SphereCast(transform.position, Radius, direction, out var ground, step, GroundMask, QueryTriggerInteraction.Ignore)
+                && IsGround(ground.normal) && (!blocked || ground.distance < hit.distance))
+            {
+                blocked = true;
+                hit = ground;
+            }
+            if (blocked)
             {
                 transform.position += direction * hit.distance;
                 Impact(hit.collider);
