@@ -22,6 +22,9 @@ namespace Razef.UI
         [Tooltip("\"Q · Cadangan: Panah\" under the weapon, only with a reserve weapon (spec 2026-12-09).")]
         public TMP_Text reserveText;
         public RectTransform dodgeFill;
+        [Tooltip("Block stamina (spec 2026-12-11 §2): shown while blocking or refilling, faded out when full.")]
+        public RectTransform staminaFill;
+        public CanvasGroup staminaGroup;
         public TMP_Text levelText;
         public TMP_Text enemiesText;
         public GameObject bossPanel;
@@ -31,8 +34,36 @@ namespace Razef.UI
         public GameObject crosshair;
 
         GameManager game;
+        Razef.Player.PlayerCombat boundPlayer;
+        float swappedAt = float.NegativeInfinity, fullFor;
+        Color weaponColor, reserveColor;
 
-        public void Bind(GameManager gm) => game = gm;
+        /// <summary>Seconds the stamina bar stays after it fills up again.</summary>
+        public const float StaminaLinger = 1f;
+
+        public void Bind(GameManager gm)
+        {
+            game = gm;
+            if (weaponText != null) weaponColor = weaponText.color;
+            if (reserveText != null) reserveColor = reserveText.color;
+            Watch(gm != null ? gm.Player : null);
+        }
+
+        void Watch(Razef.Player.PlayerCombat player)
+        {
+            if (boundPlayer == player) return;
+            if (boundPlayer != null) boundPlayer.Swapped -= OnSwapped;
+            boundPlayer = player;
+            if (boundPlayer != null) boundPlayer.Swapped += OnSwapped;
+        }
+
+        void OnDestroy() => Watch(null);
+
+        void OnSwapped() => swappedAt = Time.time;
+
+        /// <summary>The stamina bar shows while blocking or refilling, and for <see cref="StaminaLinger"/> s after.</summary>
+        public static bool ShowStamina(bool blocking, float percent, float fullFor) =>
+            blocking || percent < 0.999f || fullFor < StaminaLinger;
 
         void LateUpdate()
         {
@@ -62,6 +93,24 @@ namespace Razef.UI
             buffsText.gameObject.SetActive(buffs.Length > 0);
 
             SetFill(dodgeFill, 1f - game.Player.Controller.DodgeCooldownRemaining / PlayerController.DodgeCooldown);
+
+            var block = game.Player.Block;
+            if (block != null && staminaFill != null)
+            {
+                float percent = block.Stamina.Percent;
+                fullFor = percent >= 0.999f && !block.IsBlocking ? fullFor + Time.deltaTime : 0f;
+                SetFill(staminaFill, percent);
+                if (staminaGroup != null)
+                {
+                    float target = ShowStamina(block.IsBlocking, percent, fullFor) ? 1f : 0f;
+                    staminaGroup.alpha = Mathf.MoveTowards(staminaGroup.alpha, target, Time.unscaledDeltaTime * 4f);
+                }
+            }
+
+            // The weapon lines flash on a swap (spec 2026-12-11 §4).
+            float flash = Razef.Player.SwapPop.Flash(Time.time - swappedAt);
+            weaponText.color = Color.Lerp(weaponColor, Color.white, flash);
+            if (reserveText != null) reserveText.color = Color.Lerp(reserveColor, Color.white, flash);
 
             int level = game.Flow.LevelIndex;
             levelText.text = level == 0 ? Loc.T("hud.saferoom") : Loc.T("hud.level", level, GameFlow.FinalLevel);

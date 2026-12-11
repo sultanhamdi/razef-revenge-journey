@@ -23,6 +23,12 @@ namespace Razef.Player
         PlayerController dodgeSource;
         Health deathSource;
         HitStop hitStop;
+        PlayerBlock block;
+        readonly BowShot bow = new BowShot();
+        readonly SwordCombo combo = new SwordCombo();
+        float sinceReady;          // seconds since the attack cooldown ran out (the sword combo's window)
+        bool attackWasHeld;
+        WeaponDefinition lastWeapon;
         int swings;          // attacks fired so far: the hammer shakes the camera once per swing, not once per enemy
         int lastShakenSwing = -1;
 
@@ -38,6 +44,17 @@ namespace Razef.Player
         }
 
         public PlayerBuild Build { get; private set; }
+        /// <summary>The attack being thrown: its windup, clip, combo hit and scaling (spec 2026-12-11).</summary>
+        public AttackPlan CurrentAttack { get; private set; } = AttackPlan.Plain(0f, 0);
+        /// <summary>A windup is running (its hit hasn't landed yet).</summary>
+        public bool AttackPending => pending.Active;
+        /// <summary>The bow's string is being drawn (spec 2026-12-11 §1).</summary>
+        public bool IsDrawing => bow.Drawing;
+        /// <summary>How far the bow is drawn, 0..1.</summary>
+        public float DrawFraction => bow.Draw;
+        /// <summary>The sword combo's last hit (1..3), 0 when it starts over.</summary>
+        public int ComboStep => combo.Step;
+        public PlayerBlock Block => block;
         public float AttackCooldownRemaining { get; private set; }
         public Vector3 LastAttackDirection { get; private set; } = Vector3.forward;
         public Health Health => health;
@@ -63,6 +80,7 @@ namespace Razef.Player
             try { Build.Swap(); }
             finally { swapping = false; }
             swapCooldown = SwapGap;
+            Swapped?.Invoke();
             return true;
         }
 
@@ -79,6 +97,8 @@ namespace Razef.Player
         public event Action<float> CastStarted;
         /// <summary>A delayed hit was dropped (death, or a dodge during its windup).</summary>
         public event Action AttackCancelled;
+        /// <summary>The reserve weapon was taken in hand (spec 2026-12-11 §4).</summary>
+        public event Action Swapped;
 
         void Awake()
         {
@@ -87,6 +107,7 @@ namespace Razef.Player
             input = GetComponent<PlayerInputReader>();
             visual = GetComponent<PlayerWeaponVisual>();
             if (!TryGetComponent(out hitStop)) hitStop = gameObject.AddComponent<HitStop>();
+            if (!TryGetComponent(out block)) block = gameObject.AddComponent<PlayerBlock>();
             WatchDodges();
         }
 
@@ -120,20 +141,33 @@ namespace Razef.Player
         {
             dodges++;
             CancelPending();
+            bow.Cancel();
+            combo.Reset();
         }
 
         // Death stops time (end screen), so the windup never reaches its impact: cancel now (review I1).
-        void OnDied(Health _) => CancelPending();
+        void OnDied(Health _)
+        {
+            CancelPending();
+            bow.Cancel();
+            combo.Reset();
+        }
 
         /// <summary>The pending hit is lost (HitLands): drop its swing trail now, not at the impact time. Once per windup.</summary>
         void CancelPending()
         {
-            if (pending.Cancel()) AttackCancelled?.Invoke();
+            if (pending.Cancel())
+            {
+                combo.Reset();
+                AttackCancelled?.Invoke();
+            }
         }
 
         void OnDisable()
         {
             pending.Reset();
+            bow.Cancel();
+            combo.Reset();
         }
 
         public void Initialize(PlayerBuild build)
@@ -149,6 +183,8 @@ namespace Razef.Player
             if (Build != null) Build.Changed -= ApplyStats;
             Build = build;
             Build.Changed += ApplyStats;
+            if (block == null) TryGetComponent(out block);
+            if (block != null) block.Refill();
             if (health != null)
             {
                 health.Initialize(build.Stats.MaxHP);
@@ -174,44 +210,122 @@ namespace Razef.Player
             if (controller != null) controller.MoveSpeed = Build.Stats.MoveSpeed;
             // A weapon picked at the altar mid-windup: the old swing's hit (and its VFX) is dropped.
             if (pending.OnWeaponChanged(Build.Weapon)) AttackCancelled?.Invoke();
+            if (Build.Weapon != lastWeapon)
+            {
+                lastWeapon = Build.Weapon;
+                bow.Cancel();
+                combo.Reset();
+            }
             WeaponEquipped?.Invoke(Build.Weapon);
         }
 
         void Update()
         {
             float dt = Time.deltaTime;
-            if (dt <= 0f) return;
-            AttackCooldownRemaining = Mathf.Max(0f, AttackCooldownRemaining - dt);
+            bool held = input != null && input.AttackHeld;
+            if (dt <= 0f)
+            {
+                // A menu opened mid-draw (pause, MathGate): the arrow is dropped, and a click that closes the menu
+                // doesn't start a new draw (spec 2026-12-11 §1).
+                bow.Cancel();
+                attackWasHeld = held;
+                return;
+            }
+            if (AttackCooldownRemaining > 0f)
+            {
+                AttackCooldownRemaining = Mathf.Max(0f, AttackCooldownRemaining - dt);
+                sinceReady = 0f;
+            }
+            else sinceReady += dt;
             swapCooldown = Mathf.Max(0f, swapCooldown - dt);
             if (Build != null && input.SwapPressed) TrySwap();
-            if (Build != null && input.AttackHeld && !controller.IsDodging)
+            if (Build == null) return;
+
+            attackWasHeld = held;
+            if (Build.Weapon != null && Build.Weapon.heldInLeftHand) UpdateBow(dt, held);
+            else if (held && !controller.IsDodging)
                 TryAttack(controller.AimDirection);
+        }
+
+        /// <summary>Hold to draw, release to shoot (spec 2026-12-11 §1). Holding through the cooldown draws the next arrow.</summary>
+        void UpdateBow(float dt, bool held)
+        {
+            if (bow.Drawing)
+            {
+                if (health.IsDead || controller.IsDodging) bow.Cancel();
+                else if (held) bow.Tick(dt);
+                else FireBow(bow.Release());
+                return;
+            }
+            if (held && CanDraw(health.IsDead, controller.IsDodging, pending.Active, AttackCooldownRemaining)) bow.Begin();
+        }
+
+        public static bool CanDraw(bool dead, bool dodging, bool pendingAttack, float cooldown) =>
+            !dead && !dodging && !pendingAttack && cooldown <= 0f;
+
+        /// <summary>Lets the arrow go with the string drawn <paramref name="draw"/> (0..1): no windup, the draw was it.</summary>
+        public bool FireBow(float draw)
+        {
+            if (Build == null || health.IsDead || pending.Active || AttackCooldownRemaining > 0f) return false;
+            var stats = Build.Stats;
+            var plan = AttackPlan.Plain(0f, Build.Weapon != null ? Build.Weapon.attackAnimation : Razef.Characters.CharacterAnimator.RangedAttack);
+            plan.DamageScale = BowShot.DamageScale(draw);
+            plan.SpeedScale = BowShot.SpeedScale(draw);
+            Begin(controller != null ? controller.AimDirection : transform.forward, stats, plan);
+            return true;
         }
 
         public bool TryAttack(Vector3 direction)
         {
             if (Build == null || health.IsDead || pending.Active || AttackCooldownRemaining > 0f) return false;
+            if (block != null && block.IsBlocking) return false;
+            var stats = Build.Stats;
+            if (Build.Weapon != null && Build.Weapon.heldInLeftHand)
+            {
+                // Scripted checks and a direct call: a full draw.
+                var full = AttackPlan.Plain(0f, Build.Weapon.attackAnimation);
+                Begin(direction, stats, full);
+                return true;
+            }
+            Begin(direction, stats, PlanFor(Build.Weapon, stats));
+            return true;
+        }
+
+        /// <summary>The next attack's plan: the weapon's windup and clip, and for the sword its combo hit (spec 2026-12-11 §3).</summary>
+        AttackPlan PlanFor(WeaponDefinition weapon, ComputedStats stats)
+        {
+            var plan = AttackPlan.Plain(WindupFor(weapon, stats), weapon != null ? weapon.attackAnimation : 0);
+            if (weapon == null || weapon.id != SwordCombo.WeaponId) return plan;
+            plan.ComboStep = combo.Next(sinceReady);
+            if (plan.ComboStep == SwordCombo.Finisher)
+            {
+                plan.Windup = SwordCombo.FinisherWindup;
+                plan.Animation = SwordCombo.FinisherAnimation;
+                plan.DamageScale = SwordCombo.FinisherDamage;
+                plan.KnockbackAdd = SwordCombo.FinisherKnockback;
+                plan.HitStopScale = SwordCombo.FinisherHitStop;
+            }
+            return plan;
+        }
+
+        void Begin(Vector3 direction, ComputedStats stats, AttackPlan plan)
+        {
             direction.y = 0f;
             if (direction.sqrMagnitude < 1e-6f) direction = transform.forward;
             else direction.Normalize();
             LastAttackDirection = direction;
 
-            var stats = Build.Stats;
             AttackCooldownRemaining = stats.AttackCooldown;
+            sinceReady = 0f;
+            CurrentAttack = plan;
+            var shot = plan.Scales ? stats.Scaled(plan.DamageScale, plan.SpeedScale, plan.KnockbackAdd) : stats;
             AttackStarted?.Invoke(stats.AttackType, stats.AttackCooldown);
 
-            float windup = WindupFor(Build.Weapon, stats);
+            float windup = plan.Windup;
             if (stats.AttackType == AttackType.MagicProjectile && windup > 0f)
                 CastStarted?.Invoke(windup);
-            if (windup > 0f)
-            {
-                StartCoroutine(DelayThenFire(direction, stats, windup));
-            }
-            else
-            {
-                Fire(direction, stats);
-            }
-            return true;
+            if (windup > 0f) StartCoroutine(DelayThenFire(direction, shot, windup));
+            else Fire(direction, shot);
         }
 
         IEnumerator DelayThenFire(Vector3 direction, ComputedStats stats, float delay)
@@ -241,6 +355,7 @@ namespace Razef.Player
 
             var hitVfx = weapon != null ? weapon.hitVfxPrefab : null;
             int swing = ++swings;
+            float hitStopScale = CurrentAttack.HitStopScale > 0f ? CurrentAttack.HitStopScale : 1f;
 
             if (visual == null) visual = GetComponent<PlayerWeaponVisual>();
             Vector3? customSpawn = visual != null ? visual.GetAttackOrigin(direction, stats.AttackType) : null;
@@ -263,30 +378,31 @@ namespace Razef.Player
                 Team = Team.Player,
                 ProjectilePrefab = proj,
                 HitVfxPrefab = hitVfx,
-                OnDamageDealt = (target, dealt) => OnDamageDealt(target, dealt, weapon, swing),
+                OnDamageDealt = (target, dealt) => OnDamageDealt(target, dealt, weapon, swing, hitStopScale),
                 SpawnPosition = customSpawn,
                 ShotDirection = shotDirection,
             });
             AttackExecuted?.Invoke(stats.AttackType, stats.AttackCooldown);
         }
 
-        void OnDamageDealt(Health target, float amount, WeaponDefinition weapon, int swing)
+        void OnDamageDealt(Health target, float amount, WeaponDefinition weapon, int swing, float hitStopScale)
         {
             var hit = MakeHit(target, amount, weapon);
             DamageDealt?.Invoke(amount);
             if (Build.Stats.Lifesteal > 0f) health.Heal(amount * Build.Stats.Lifesteal);
-            if (weapon != null) HitWeight(target, weapon, swing);
+            if (weapon != null) HitWeight(target, weapon, swing, hitStopScale);
             HitLanded?.Invoke(hit);
         }
 
         /// <summary>Melee weight (spec 2026-12-08 konfirmasi kena §3.4–3.5): the player's and the target's animations
         /// pause for the weapon's hit-stop, and the hammer shakes the camera once per swing.</summary>
-        void HitWeight(Health target, WeaponDefinition weapon, int swing)
+        void HitWeight(Health target, WeaponDefinition weapon, int swing, float hitStopScale)
         {
             if (weapon.hitStop > 0f && hitStop != null)
             {
-                hitStop.Freeze(ModelAnimator(gameObject), weapon.hitStop);
-                if (target != null) hitStop.Freeze(ModelAnimator(target.gameObject), weapon.hitStop);
+                float hold = weapon.hitStop * hitStopScale;
+                hitStop.Freeze(ModelAnimator(gameObject), hold);
+                if (target != null) hitStop.Freeze(ModelAnimator(target.gameObject), hold);
             }
             if (weapon.hitShake > 0f && swing != lastShakenSwing)
             {

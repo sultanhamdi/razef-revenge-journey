@@ -154,6 +154,8 @@ namespace Razef.Player
                 combat.AttackStarted += OnAttackStarted;
                 combat.AttackCancelled -= OnAttackCancelled;
                 combat.AttackCancelled += OnAttackCancelled;
+                combat.Swapped -= OnSwapped;
+                combat.Swapped += OnSwapped;
 
                 if (combat.Build != null && combat.Build.Weapon != null)
                 {
@@ -172,7 +174,35 @@ namespace Razef.Player
                 combat.CastStarted -= OnCastStarted;
                 combat.AttackStarted -= OnAttackStarted;
                 combat.AttackCancelled -= OnAttackCancelled;
+                combat.Swapped -= OnSwapped;
             }
+        }
+
+        float swapTime = -1f;
+
+        /// <summary>The reserve weapon comes into the hand: it grows in with a small overshoot (spec 2026-12-11 §4).</summary>
+        void OnSwapped()
+        {
+            swapTime = 0f;
+            ScaleMounts(0f);
+        }
+
+        void ScaleMounts(float scale)
+        {
+            if (mainHandMount != null) mainHandMount.localScale = Vector3.one * scale;
+            if (offHandMount != null) offHandMount.localScale = Vector3.one * scale;
+        }
+
+        void TickSwap()
+        {
+            if (swapTime < 0f) return;
+            swapTime += Time.deltaTime;
+            if (swapTime >= SwapPop.Duration)
+            {
+                swapTime = -1f;
+                ScaleMounts(1f);
+            }
+            else ScaleMounts(SwapPop.Scale(swapTime));
         }
 
         void EnsureMounts()
@@ -304,7 +334,7 @@ namespace Razef.Player
         {
             if (mainTrail == null && offTrail == null) return;
             var build = combat != null ? combat.Build : null;
-            float windup = build != null ? PlayerCombat.WindupFor(build.Weapon, build.Stats) : 0f;
+            float windup = build != null ? combat.CurrentAttack.Windup : 0f;
             var color = TrailColor();
             if (mainTrail != null) mainTrail.Swing(windup, color);
             if (offTrail != null) offTrail.Swing(windup, color);
@@ -866,6 +896,7 @@ namespace Razef.Player
 
         void Update()
         {
+            TickSwap();
             // Procedural animation for the staff weapon model
             if (currentMainVisual != null)
             {

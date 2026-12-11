@@ -47,7 +47,7 @@ namespace Razef.Characters
         Quaternion lastWritten;
 
         readonly BowDraw bow = new BowDraw();
-        float slashElapsed = -1f, slashWindup;
+        float slashElapsed = -1f, slashWindup, slashSide = 1f;
         float spearElapsed = -1f, spearWindup;
 
         GameObject boundVisual;
@@ -120,14 +120,17 @@ namespace Razef.Characters
         {
             var weapon = Weapon;
             if (weapon == null) return;
-            float windup = PlayerCombat.WindupFor(weapon, combat.Build.Stats);
+            var plan = combat.CurrentAttack;
+            float windup = plan.Windup;
+            bool thrust = plan.ComboStep == SwordCombo.Finisher; // the sword's finisher thrusts like the spear (spec 2026-12-11 §3)
             if (weapon.heldInLeftHand) bow.OnShotStarted(windup);
-            else if (type == AttackType.MeleeArc && !weapon.isUnarmed)
+            else if (type == AttackType.MeleeArc && !weapon.isUnarmed && !thrust)
             {
                 slashElapsed = 0f;
                 slashWindup = windup;
+                slashSide = plan.ComboStep == 2 ? -1f : 1f; // the second hit slashes back
             }
-            else if (type == AttackType.Pierce)
+            else if (type == AttackType.Pierce || thrust)
             {
                 spearElapsed = 0f;
                 spearWindup = windup;
@@ -182,7 +185,7 @@ namespace Razef.Characters
 
         void PoseBow(float dt, bool alive)
         {
-            bow.Tick(dt, alive && combat.IsAiming);
+            bow.Tick(dt, alive && combat.IsAiming, alive && combat.IsDrawing ? combat.DrawFraction : (float?)null);
             float raise = Smooth(bow.Raise) * life;
             Vector3 up = Vector3.up;
             Vector3 aim = player.AimForward.sqrMagnitude > 1e-6f ? player.AimForward.normalized : player.transform.forward;
@@ -333,7 +336,7 @@ namespace Razef.Characters
                 return;
             }
             float w = SwordSlash.Weight(slashElapsed, slashWindup) * life;
-            float angle = SwordSlash.Angle(slashElapsed, slashWindup);
+            float angle = SwordSlash.Angle(slashElapsed, slashWindup) * slashSide;
             Vector3 up = Vector3.up;
             Vector3 flat = Vector3.ProjectOnPlane(player.AimForward, up);
             flat = flat.sqrMagnitude > 1e-6f ? flat.normalized : player.transform.forward;

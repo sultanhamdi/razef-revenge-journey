@@ -23,7 +23,27 @@ namespace Razef.Stats
 
         public bool IsMelee => AttackType == AttackType.MeleeArc || AttackType == AttackType.Pierce || AttackType == AttackType.Radial;
 
-        /// <summary>How far the attack reaches; for radial attacks that is the AoE radius.</summary>
-        public float Reach => AttackType == AttackType.Radial ? AoERadius : Range;
+        /// <summary>How far the attack reaches, as the AI reads it: the AoE radius for radial attacks, the range for
+        /// melee, and <see cref="ProjectileThreatReach"/> for the bow and staff, whose shots fly 200 m (spec 2026-12-11 §1.1).</summary>
+        public float Reach => AttackType switch
+        {
+            AttackType.Radial => AoERadius,
+            AttackType.Projectile or AttackType.MagicProjectile => ProjectileThreatReach,
+            _ => Range,
+        };
+
+        /// <summary>The bow's GDD range: how far the AI treats a ranged player as dangerous.</summary>
+        public const float ProjectileThreatReach = 15f;
+
+        /// <summary>A copy for one shot or one combo hit (spec 2026-12-11): damage and projectile speed scaled, knockback
+        /// added. The build's own stats stay untouched.</summary>
+        public ComputedStats Scaled(float damageScale, float speedScale, float knockbackAdd)
+        {
+            var copy = (ComputedStats)MemberwiseClone();
+            copy.Damage = Damage * damageScale;
+            copy.ProjectileSpeed = ProjectileSpeed * speedScale;
+            copy.Knockback = Knockback + knockbackAdd;
+            return copy;
+        }
     }
 }

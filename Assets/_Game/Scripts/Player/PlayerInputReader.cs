@@ -23,10 +23,13 @@ namespace Razef.Player
         // The click that makes the browser lock the pointer must not also swing the weapon (LockClickGate).
         readonly Razef.UI.LockClickGate lockClick = new Razef.UI.LockClickGate();
         bool attackHeld;
-        public bool AttackHeld => attackHeld;
+        public bool AttackHeld => debugAttack || attackHeld;
 #else
-        public bool AttackHeld => attack.IsPressed();
+        public bool AttackHeld => debugAttack || attack.IsPressed();
 #endif
+        bool debugAttack;
+        /// <summary>Holds Attack down (scripted Play-mode checks: drawing the bow needs a held button).</summary>
+        public void DebugHoldAttack(bool hold) => debugAttack = hold;
         public bool DodgePressed => dodge.WasPressedThisFrame();
         /// <summary><c>Player/Jump</c> (Space / gamepad A) was pressed this frame.</summary>
         public bool JumpPressed => jump.WasPressedThisFrame();

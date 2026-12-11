@@ -34,6 +34,7 @@ MonoBehaviour:
     squadShareWindow: 0.5
     patrolScore: 0.15
     searchScore: 0.5
+    repositionScore: 0.6
     chaseBase: 0.4
     chaseAggressionWeight: 0.4
     attackScore: 0.9
@@ -54,12 +55,20 @@ MonoBehaviour:
     coverFatigueMultiplier: 0.5
     fleeScore: 0.95
     fleeDistance: 4
+    shotWindup: 0.3
+    suppressCount: 3
+    suppressSpreadDeg: 12
+    suppressDamageScale: 0.6
     flankScore: 0.6
     backstabScore: 0.95
     backstabMinAngle: 90
     flankRadius: 3.5
     flankAngle: 135
     backstabMultiplier: 1.5
+    flankPatience: 3
+    retreatSeconds: 1.2
+    strafeInterval: 1.2
+    strafeStepDeg: 30
     dragonChaseScore: 0.4
     clawScore: 0.8
     clawLowHpBonus: 0.15

@@ -191,6 +191,19 @@ namespace Razef.Editor
             dodge.rectTransform.offsetMin = dodge.rectTransform.offsetMax = Vector2.zero;
             hud.dodgeFill = dodge.rectTransform;
 
+            // Block stamina (spec 2026-12-11 §2): a thin bright bar under the dodge bar, faded out when full.
+            var staminaRow = Rect("Stamina", panel.transform, Vector2.zero, Vector2.one);
+            Size(staminaRow, 6f);
+            Backdrop(staminaRow.transform, "Track", t.white, UiTheme.WithAlpha(t.brass, 0.3f));
+            var stamina = Img(staminaRow.transform, "Fill", t.white, t.brassHi);
+            stamina.rectTransform.anchorMin = Vector2.zero;
+            stamina.rectTransform.anchorMax = Vector2.one;
+            stamina.rectTransform.offsetMin = stamina.rectTransform.offsetMax = Vector2.zero;
+            hud.staminaFill = stamina.rectTransform;
+            hud.staminaGroup = staminaRow.gameObject.AddComponent<CanvasGroup>();
+            hud.staminaGroup.alpha = 0f;
+            hud.staminaGroup.interactable = hud.staminaGroup.blocksRaycasts = false;
+
             var weaponRow = Rect("Weapon", panel.transform, Vector2.zero, Vector2.one);
             Size(weaponRow, 52f);
             hud.weaponSwatch = Diamond(t, weaponRow.transform, 18f, t.brass);

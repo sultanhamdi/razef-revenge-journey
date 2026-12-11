@@ -15,8 +15,8 @@ Dokumen ini mencatat **semua keputusan desain dan detail implementasi** prototyp
 |---|---|
 | WASD | Bergerak relatif kamera (W = ke arah pandang kamera, A/D = geser ke samping, S = mundur) |
 | Mouse | Memutar kamera dan membidik (serangan mengarah ke crosshair di tengah layar) |
-| Klik kanan (tahan) | Mode bidik: kamera zoom ke bahu (hanya Panah dan Tongkat) |
-| Klik kiri | Menyerang |
+| Klik kanan (tahan, gamepad LT) | Panah dan Tongkat: mode bidik, kamera zoom ke bahu. Pedang, Tombak, Palu, Tinju: **block** [2026-12-11] |
+| Klik kiri | Menyerang. Panah: **tahan untuk menarik, lepas untuk menembak** [2026-12-11]. Pedang: klik beruntun = kombo 3 hit |
 | Shift (gamepad B) | **Dodge/dash** [Asumsi] |
 | Space (gamepad A) | **Loncat** [Asumsi] |
 | E | Interaksi dengan Altar |
@@ -112,6 +112,32 @@ HP **terbawa** antar level. Pemulihan HP hanya dari heal 30% per level dan Lifes
 Range Palu adalah radius area 360°. Radius ini yang diperbesar oleh buff Earthquake.
 
 **Range Panah dan Tongkat tak terbatas [Tambahan] (2026-12-11, keputusan Sultan).** GDD memberi Range 15 dan 12. Dengan kamera over-the-shoulder, batas itu terasa seperti tembakan yang hilang di udara, jadi kedua proyektil kini terbang sampai mengenai musuh atau dinding. Keduanya dibedakan lewat kecepatan: panah 35 m/s (cepat dan presisi), bola api tongkat 12 m/s (lambat, bisa dihindari, tapi meledak area). Secara teknis Range keduanya `WeaponDefinition.UnlimitedRange` = 200 m, hanya supaya tembakan ke langit tetap hilang. Lantai juga menghentikan proyektil: selain musuh dan dinding (layer Obstacle), proyektil berhenti di permukaan layer Default yang menghadap ke atas (`Projectile.IsGround`, kemiringan di bawah ±53°). Bola api tongkat meledak di titik itu. Sisi tegak prop di layer Default tetap ditembus seperti sebelumnya. Karena kerugian "Range" tidak berarti lagi, kerugian Spread Shot dan Mana Shield dipindah ke Damage dengan angka yang sama (§5.2).
+
+**Tarik busur, block, kombo, tukar senjata (2026-12-11, keputusan Sultan, [spec](superpowers/specs/2026-12-11-tarik-busur-block-kombo-tukar-design.md)).**
+
+- **Tarik busur (Panah).**
+  - Tahan klik kiri untuk menarik tali, penuh dalam 0,6 s [Asumsi]. Lepas untuk menembak; panah langsung terbang, tanpa ancang-ancang lagi.
+  - Damage = Damage × lerp(0,2; 1; tarikan) dan kecepatan = 35 × lerp(0,5; 1; tarikan) [Asumsi]. Tarikan penuh = angka GDD (12 damage, 35 m/s). Semua buff tetap berlaku.
+  - Jeda 0,3 s (GDD) dihitung sejak panah dilepas. Menahan tombol melewati jeda langsung menarik panah berikutnya.
+  - DPS tarikan penuh ±13,3, spam klik ±8, jadi Panah tidak lagi lebih kuat dari senjata lain meski range-nya tak terbatas.
+  - Tarikan batal tanpa tembakan saat dodge, tukar senjata, mati, atau membuka pause/MathGate.
+  - Untuk AI, jangkauan player dengan Panah atau Tongkat dihitung 15 m (`ComputedStats.ProjectileThreatReach`), supaya Vanguard Bait & Punish tidak berjalan 200 m menjauh.
+- **Kombo pedang.**
+  - Tebas kanan → tebas kiri → tusukan. Klik berikutnya harus paling lambat 0,6 s setelah jeda serangan habis [Asumsi], kalau terlambat mulai lagi dari hit 1.
+  - Hit 1–2 persis GDD (15 damage, busur 90°, jeda 0,5 s).
+  - Hit 3: damage ×1,5, knockback 3, ancang-ancang 0,18 s, hit-stop ×1,5 [Asumsi]. Bentuk kenanya tetap busur 90°.
+  - Kombo mulai dari awal setelah dodge, tukar senjata, ganti senjata di altar, mati, atau serangan batal.
+- **Block (Pedang, Tombak, Palu, Tinju).** Tahan klik kanan / LT. Selama block: tidak bisa menyerang dan jalan ×0,5 [Asumsi]. Dodge menurunkan block.
+  - Pukulan dari depan (±60°) [Asumsi] dikurangi 70% [Asumsi], lalu defense berlaku pada sisanya. Ini berlaku untuk melee, proyektil, dan serangan naga.
+  - Damage area (kolam api, jebakan) dan backstab Flanker tidak bisa di-block.
+  - **Stamina:**
+    - Maks 100. Block yang berhasil memakan damage mentah ×1,5 (Vanguard 15 → 22,5) [Asumsi].
+    - Isi ulang 25/s setelah 1 s tanpa block yang kena, tidak saat block, dan penuh lagi setiap masuk level [Asumsi].
+    - Stamina hanya untuk block; dodge dan serangan tidak memakainya.
+  - **Guard break:** kalau stamina tidak cukup, pukulan itu masuk penuh, stamina 0, dan block terkunci 1,5 s [Asumsi].
+  - Animasi `DefendStart`/`DefendMaintain`/`DefendHit` (pack Wizard) di layer `UpperBody`. Ada percikan VFX hit senjata dan suara logam (`metalPot`); guard break berbunyi `metalLatch`.
+  - Musuh belum bereaksi terhadap block.
+- **Tukar senjata (Q / RB).** Senjata baru membesar dari 0 dengan pantulan kecil (1,1 → 1) dalam 0,3 s (`SwapPop`), baris senjata dan cadangan di HUD berkilat putih, dan suara `drawKnife`.
 
 **Ancang-ancang serangan [Asumsi] (2026-12-06, [spec](superpowers/specs/2026-12-06-animasi-serangan-per-senjata-design.md)).** Damage, VFX, dan suara tidak lagi muncul saat klik, tapi saat tangan atau senjata sampai di sasaran (`WeaponDefinition.windup`): Tinju 0,10 s, Pedang 0,12 s, Tombak 0,20 s, Palu 0,35 s, Panah 0,10 s. Tongkat memakai jeda cast 0,2 s dari GDD sebagai ancang-ancangnya. Jeda serangan tetap dihitung sejak klik, jadi angka GDD tidak berubah. Arah serangan diambil dari crosshair saat hantaman. Serangan batal kalau player mati saat hantaman atau melakukan dodge kapan saja selama ancang-ancang (juga dodge yang sudah selesai sebelum hantaman). Saat game di-pause, hantaman ikut menunggu. Ancang-ancang selalu lebih pendek dari jeda serangan, juga dengan buff Dual Wield (0,25 s) dan Lightning Thrust (0,24 s).
 
@@ -324,7 +350,7 @@ Gaya **"Lab Alkemis Malam"**: panel kaca gelap berbingkai kuningan dengan stud �
   - **Pengaturan:** **Bahasa** (Indonesia/English, baris pertama), Layar (Jendela/Layar Penuh), Resolusi, Kualitas Grafis (pemilih ‹ ›), Volume Utama/Musik/Efek (slider 0–100%, lihat §16), **Sensitivitas Kamera** (slider 0–100%, default 50% = 1×; 0% = 0,25×, 100% = 2×; `razef.lookSensitivity`), AI Debug (F1) saat mulai. Setiap perubahan langsung diterapkan dan disimpan di PlayerPrefs (`razef.*`). Layar penuh dan Resolusi disembunyikan di WebGL. Resolusi tersimpan yang tidak tersedia lagi (misalnya pindah monitor) diganti resolusi saat ini.
   - **Kredit:** nama dan NRP anggota tim (Sultan Hamdi Jailani Daulay 5054241013, Ferri Adi Prasetya 5054241019, Wijdan Razefi Al Hawwari 5054241044). Sub-judul: "ETS Gim Cerdas · Razef's Revenge Journey". Baris lisensi font tidak ditampilkan lagi (lisensi OFL tetap ada di `Art/Fonts`).
 - **Crosshair:** belah ketupat emas kecil di atas belah ketupat gelap, tepat di tengah layar. Disembunyikan saat menu terbuka.
-- **HUD:** panel kiri atas berisi bar HP (bingkai kuningan, isi merah, teks `HP` dan angka), bar dodge hijau tipis, senjata (belah ketupat berwarna senjata + nama), daftar buff, dan sejak 2026-12-09 baris `Q · Cadangan: Panah (+2 buff)` kalau ada senjata cadangan. Panel kanan atas berisi `LEVEL n / 5` dan `MUSUH · n` (hanya saat combat).
+- **HUD:** panel kiri atas berisi bar HP (bingkai kuningan, isi merah, teks `HP` dan angka), bar dodge hijau tipis, bar stamina kuning tipis (sejak 2026-12-11; hanya muncul saat block atau mengisi ulang, hilang 1 s setelah penuh), senjata (belah ketupat berwarna senjata + nama), daftar buff, dan sejak 2026-12-09 baris `Q · Cadangan: Panah (+2 buff)` kalau ada senjata cadangan. Panel kanan atas berisi `LEVEL n / 5` dan `MUSUH · n` (hanya saat combat).
 - **Panel pilihan** (Safe Room dan MathGate): lihat §5.4.
 - **Jeda** (Esc): **Lanjutkan · Cara Main · Pengaturan · Ulang Run · Menu Utama · Keluar**, ditambah baris status `Level N / 5 · Senjata + buff… · mm:ss` dan petunjuk "ESC · KEMBALI". Esc di sub-halaman kembali ke halaman utama pause; Esc di halaman utama melanjutkan game. Keluar disembunyikan di WebGL.
 - **Game Over:** vignette merah, judul besar dengan glow merah, satu epitaf acak (misalnya "Ramuan terakhir pun tak cukup, Razef."), tabel **Level / Waktu / Kill / Build**, dan tombol **Coba Lagi** / **Menu Utama**.
@@ -768,3 +794,4 @@ Jadi build melee yang memukul keras akan didorong menjauh, build ranged diserang
 - **2026-12-01**: peningkatan combat musuh dan DDA (§7.5): Shooter telegraph + bidikan prediksi, Flanker patience + retreat, Vanguard bergeser di cincin, jeda token squad, `DifficultyDirector`.
 - **2026-12-01**: playtest: musuh berbondong-bondong dan "cuma menang damage". Ditambah Squad Tactician (§7.6): taktik tim (Press/Pincer/Suppress & Advance/Bait & Punish/Regroup), peran dan slot posisi, masuk bertahap, membaca opening player, feint Flanker, burst suppress Shooter, cincin peran. DDA kini mengatur skill squad; rentang damage ±15% → ±5%. Total tes: 497.
 - **2026-12-11**: Range Panah dan Tongkat tak terbatas (proyektil terbang sampai kena musuh/dinding), dibedakan lewat kecepatan: panah 35 m/s, tongkat 12 m/s. Kerugian Spread Shot dan Mana Shield pindah dari Range ke Damage (×0,5 / ×0,6). Lantai menghentikan proyektil (bola api meledak di lantai). Total tes: 635.
+- **2026-12-11**: Panah tahan-lepas (tarik busur), kombo 3 hit Pedang (hit ke-3 tusukan ×1,5), block + stamina untuk senjata melee (klik kanan / LT, guard break), rasa tukar senjata (animasi, suara, kilatan HUD), dan jangkauan AI 15 m untuk senjata proyektil. Total tes: 675.

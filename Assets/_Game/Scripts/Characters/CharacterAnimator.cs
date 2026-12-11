@@ -31,6 +31,9 @@ namespace Razef.Characters
         public static readonly int AttackSpeedId = Animator.StringToHash("AttackSpeed");
         public static readonly int HitId = Animator.StringToHash("Hit");
         public static readonly int DeadId = Animator.StringToHash("Dead");
+        /// <summary>Player only (spec 2026-12-11 §2): the guard is up, and a hit was caught on it.</summary>
+        public static readonly int BlockingId = Animator.StringToHash("Blocking");
+        public static readonly int BlockHitId = Animator.StringToHash("BlockHit");
 
         /// <summary>Player attack index 1: shots and spells; 0: everything swung or thrust.</summary>
         public const int MeleeAttack = 0, RangedAttack = 1;
@@ -99,6 +102,7 @@ namespace Razef.Characters
                 animator.SetBool(GroundedId, !ShowAirborne(player.IsGrounded, player.VerticalSpeed, player.AirTime, player.InDodgeHop));
                 animator.SetFloat(VerticalSpeedId, Mathf.Clamp(player.VerticalSpeed / VerticalSpeedScale, -1f, 1f));
                 animator.SetBool(DodgingId, player.IsDodging);
+                if (combat != null && combat.Block != null) animator.SetBool(BlockingId, combat.Block.IsBlocking);
             }
         }
 
@@ -179,19 +183,20 @@ namespace Razef.Characters
         void OnPlayerAttack(AttackType type, float cooldown)
         {
             var build = combat != null ? combat.Build : null;
-            float windup = build != null ? PlayerCombat.WindupFor(build.Weapon, build.Stats) : 0f;
-            if (build != null && build.Weapon != null && windup > 0f)
+            var plan = combat != null ? combat.CurrentAttack : default;
+            if (build != null && build.Weapon != null && plan.Windup > 0f)
             {
-                PlayAttackAt(build.Weapon.attackAnimation, windup);
+                PlayAttackAt(plan.Animation, plan.Windup);
                 return;
             }
             int index = type == AttackType.Projectile || type == AttackType.MagicProjectile ? RangedAttack : MeleeAttack;
             PlayAttack(index, Mathf.Clamp(cooldown * 0.9f, 0.25f, 1.2f));
         }
 
-        void OnDamaged(DamageInfo _, float dealt)
+        void OnDamaged(DamageInfo info, float dealt)
         {
-            if (animator != null && dealt > 0f && health != null && !health.IsDead) animator.SetTrigger(HitId);
+            if (animator == null || dealt <= 0f || health == null || health.IsDead) return;
+            animator.SetTrigger(info.Blocked ? BlockHitId : HitId);
         }
 
         void OnDied(Health _) => Die();

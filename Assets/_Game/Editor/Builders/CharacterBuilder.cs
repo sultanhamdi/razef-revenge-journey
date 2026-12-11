@@ -36,6 +36,8 @@ namespace Razef.Editor
             public Clip Idle, Walk, Run, Hit, Die;
             /// <summary>Player only (spec 2026-11-19 §3.5): rising and falling jump poses, the landing, and the dodge pose.</summary>
             public Clip JumpUp, JumpAir, JumpEnd, DodgePose;
+            /// <summary>Player only (spec 2026-12-11 §2): raising the guard, holding it, and a hit caught on it.</summary>
+            public Clip DefendStart, DefendHold, DefendHit;
             /// <summary>Set for the player only: it faces the camera, so it also runs back and sideways (2D blend).</summary>
             public Move[] Moves;
             public Clip[] Attacks;
@@ -90,6 +92,7 @@ namespace Razef.Editor
                         AttackStart = new[] { 0.25f, 0.55f, 0f }, AttackImpact = new[] { 0.53f, 0.90f, 0.48f },
                         JumpUp = W("JumpUp"), JumpAir = W("JumpAir"), JumpEnd = W("JumpEnd"), DodgePose = W("JumpUp"),
                         Hit = W("GetHit"), Die = W("Die"),
+                        DefendStart = W("DefendStart"), DefendHold = W("DefendMaintain"), DefendHit = W("DefendHit"),
                     };
                 case "vanguard":
                     return golem;
@@ -374,6 +377,8 @@ namespace Razef.Editor
             toHit.canTransitionToSelf = false;
             Back(hit, rest);
 
+            if (actions != sm && art.DefendStart.File != null) Block(ctrl, actions, rest, hit, art);
+
             if (actions != sm)
             {
                 // Dying is full body (base layer): an attack or hit still playing up here lets go at once.
@@ -394,6 +399,49 @@ namespace Razef.Editor
 
             EditorUtility.SetDirty(ctrl);
             return ctrl;
+        }
+
+        /// <summary>The player's guard on the upper-body layer (spec 2026-12-11 §2): Blocking raises it (from rest or a
+        /// hit), BlockStart settles into the looping BlockHold, BlockHit plays a caught hit and goes back to holding, and
+        /// letting go of Blocking returns to rest. Plain transitions, not Any State, so holding doesn't restart the raise.</summary>
+        static void Block(AnimatorController ctrl, AnimatorStateMachine actions, AnimatorState rest, AnimatorState hit, Art art)
+        {
+            ctrl.AddParameter("Blocking", AnimatorControllerParameterType.Bool);
+            ctrl.AddParameter("BlockHit", AnimatorControllerParameterType.Trigger);
+
+            var start = actions.AddState("BlockStart", new Vector3(900, 0));
+            start.motion = LoadClip(art.DefendStart);
+            var hold = actions.AddState("BlockHold", new Vector3(900, 80));
+            hold.motion = Looping(art.DefendHold);
+            var caught = actions.AddState("BlockHit", new Vector3(900, 160));
+            caught.motion = LoadClip(art.DefendHit);
+
+            foreach (var from in new[] { rest, hit })
+            {
+                var raise = from.AddTransition(start);
+                raise.AddCondition(AnimatorConditionMode.If, 0, "Blocking");
+                Quick(raise, 0.08f);
+            }
+            var settle = start.AddTransition(hold);
+            settle.hasExitTime = true;
+            settle.exitTime = 0.9f;
+            settle.duration = 0.1f;
+            var back = caught.AddTransition(hold);
+            back.hasExitTime = true;
+            back.exitTime = 0.85f;
+            back.duration = 0.1f;
+            foreach (var from in new[] { start, hold })
+            {
+                var take = from.AddTransition(caught);
+                take.AddCondition(AnimatorConditionMode.If, 0, "BlockHit");
+                Quick(take, 0.04f);
+            }
+            foreach (var from in new[] { start, hold, caught })
+            {
+                var lower = from.AddTransition(rest);
+                lower.AddCondition(AnimatorConditionMode.IfNot, 0, "Blocking");
+                Quick(lower, 0.12f);
+            }
         }
 
         /// <summary>The player's jump and dodge on the base layer (spec 2026-11-19 §3.5): Airborne blends the rising and

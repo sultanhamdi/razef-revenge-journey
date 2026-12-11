@@ -127,6 +127,7 @@ namespace Razef.Core
                     levelManager.Difficulty = Difficulty.Modifiers;
                     levelManager.SquadTuning = config.squad;
                     Difficulty.BeginRoom(Time.time);
+                    if (Player.Block != null) Player.Block.Refill(); // a fresh guard each level (spec 2026-12-11 §2)
                     LoadLevel(Flow.LevelIndex);
                     break;
                 case RunPhase.Cleared:

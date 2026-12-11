@@ -16,6 +16,8 @@ namespace Razef.Combat
         public bool IsDead { get; private set; }
         public bool Invulnerable { get; set; }
         public Func<float> DefenseProvider { get; set; }
+        /// <summary>Sees every hit first and may change it (the player's block, spec 2026-12-11 §2).</summary>
+        public Func<DamageInfo, DamageInfo> DamageFilter { get; set; }
 
         /// <summary>(hit, damage actually applied)</summary>
         public event Action<DamageInfo, float> Damaged;
@@ -46,6 +48,7 @@ namespace Razef.Combat
         public float ApplyDamage(DamageInfo info)
         {
             if (IsDead || Invulnerable || info.Amount <= 0f) return 0f;
+            if (DamageFilter != null) info = DamageFilter(info);
             float defense = DefenseProvider?.Invoke() ?? 0f;
             float applied = Mathf.Min(Current, DamageMath.DamageTaken(info.Amount, defense));
             Current -= applied;

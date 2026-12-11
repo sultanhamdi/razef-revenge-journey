@@ -2740,8 +2740,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Razef.Runtime::Razef.Characters.CharacterAnimator
   animator: {fileID: 6003773044614320024}
+  runSpeed: 3.5
   attackClipLengths:
   - 1.9666668
+  attackStart: []
+  attackImpact: []
   corpseSeconds: 1.8
 --- !u!114 &1188594386107126209
 MonoBehaviour:

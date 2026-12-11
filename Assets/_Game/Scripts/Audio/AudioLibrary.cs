@@ -28,6 +28,9 @@ namespace Razef.Audio
         public SoundSet footstep = new SoundSet();
         public SoundSet dash = new SoundSet();
         public SoundSet playerHurt = new SoundSet();
+        [Tooltip("A hit caught on the guard (spec 2026-12-11 §2).")] public SoundSet block = new SoundSet();
+        [Tooltip("A hit the stamina couldn't pay for breaks the guard.")] public SoundSet guardBreak = new SoundSet();
+        [Tooltip("The reserve weapon is taken in hand (Q / RB, spec 2026-12-11 §4).")] public SoundSet weaponSwap = new SoundSet();
 
         [Header("Combat")]
         [Tooltip("One per weapon id (fists, sword, bow, spear, hammer, staff).")] public WeaponSound[] attacks = new WeaponSound[0];
@@ -54,6 +57,9 @@ namespace Razef.Audio
             yield return (nameof(footstep), footstep);
             yield return (nameof(dash), dash);
             yield return (nameof(playerHurt), playerHurt);
+            yield return (nameof(block), block);
+            yield return (nameof(guardBreak), guardBreak);
+            yield return (nameof(weaponSwap), weaponSwap);
             yield return (nameof(enemyHit), enemyHit);
             yield return (nameof(enemyDeath), enemyDeath);
             yield return (nameof(doorUnlock), doorUnlock);

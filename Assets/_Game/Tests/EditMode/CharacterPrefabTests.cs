@@ -181,6 +181,41 @@ namespace Razef.Tests
                 "dying lets go of an attack in progress");
         }
 
+        /// <summary>Spec 2026-12-11 §2: the guard rises from rest on Blocking, holds in a loop, plays a caught hit,
+        /// and goes back to rest when Blocking is let go; all on the upper body, so the legs keep walking.</summary>
+        [Test]
+        public void Player_BlocksOnTheUpperBody()
+        {
+            var controller = (AnimatorController)PrefabOf("player").GetComponent<CharacterAnimator>().animator.runtimeAnimatorController;
+            Assert.IsTrue(controller.parameters.Any(p => p.name == "Blocking" && p.type == AnimatorControllerParameterType.Bool), "Blocking");
+            Assert.IsTrue(controller.parameters.Any(p => p.name == "BlockHit" && p.type == AnimatorControllerParameterType.Trigger), "BlockHit");
+            var machine = controller.layers[1].stateMachine;
+            AnimatorState State(string name) => machine.states.Select(s => s.state).First(s => s.name == name);
+            var rest = machine.defaultState;
+            var start = State("BlockStart");
+            var hold = State("BlockHold");
+            var caught = State("BlockHit");
+            Assert.AreEqual("DefendStart", start.motion.name);
+            Assert.AreEqual("DefendMaintain", hold.motion.name);
+            Assert.IsTrue(((AnimationClip)hold.motion).isLooping, "the guard holds");
+            Assert.AreEqual("DefendHit", caught.motion.name);
+            Assert.IsTrue(rest.transitions.Any(t => t.destinationState == start && t.conditions.Any(c => c.parameter == "Blocking")), "raise from rest");
+            Assert.IsTrue(hold.transitions.Any(t => t.destinationState == caught && t.conditions.Any(c => c.parameter == "BlockHit")), "caught hit");
+            foreach (var s in new[] { start, hold, caught })
+                Assert.IsTrue(s.transitions.Any(t => t.destinationState == rest && t.conditions.Any(c => c.parameter == "Blocking" && c.mode == AnimatorConditionMode.IfNot)), $"{s.name} lowers");
+            Assert.IsFalse(machine.anyStateTransitions.Any(t => t.conditions.Any(c => c.parameter == "Blocking")), "no Any State: holding mustn't restart the raise");
+        }
+
+        [Test]
+        public void Enemies_HaveNoBlockParameters()
+        {
+            foreach (var id in new[] { "vanguard", "shooter", "flanker" })
+            {
+                var controller = (AnimatorController)PrefabOf(id).GetComponent<CharacterAnimator>().animator.runtimeAnimatorController;
+                Assert.IsFalse(controller.parameters.Any(p => p.name == "Blocking"), id);
+            }
+        }
+
         /// <summary>Spec 2026-12-06 §3.2: the clip reaches its impact frame exactly when the windup ends.</summary>
         [Test]
         public void SpeedToImpact_MatchesTheWindup()

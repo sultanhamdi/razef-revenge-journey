@@ -47,6 +47,8 @@ namespace Razef.Player
         bool debugJump;
 
         public float MoveSpeed { get; set; } = PlayerBase.MoveSpeed;
+        /// <summary>Multiplies <see cref="MoveSpeed"/>: 0.5 while blocking (spec 2026-12-11 §2).</summary>
+        public float MoveScale { get; set; } = 1f;
         public Vector3 Velocity { get; private set; }
         /// <summary>What the centre crosshair points at (first collider hit, or the ray's end).</summary>
         public Vector3 AimPoint { get; private set; }
@@ -121,7 +123,7 @@ namespace Razef.Player
             {
                 Vector2 m = debugMove ?? (input != null ? input.Move : Vector2.zero);
                 Vector3 direction = CameraMath.CameraRelativeMove(m, ViewYaw);
-                Velocity = direction * MoveSpeed;
+                Velocity = direction * (MoveSpeed * MoveScale);
                 motion = Velocity * dt;
                 if (JumpMath.ShouldDodge(input != null && input.DodgePressed, IsGrounded, DodgeCooldownRemaining, airDashUsed))
                 {

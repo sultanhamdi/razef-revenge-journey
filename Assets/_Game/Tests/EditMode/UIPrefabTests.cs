@@ -43,7 +43,7 @@ namespace Razef.Tests
             Assert.IsNotNull(ui.interactPrompt, "interactPrompt");
 
             var hud = ui.hud;
-            Assert.IsTrue(hud.hpFill && hud.hpText && hud.weaponSwatch && hud.weaponText && hud.buffsText && hud.reserveText && hud.dodgeFill && hud.levelText && hud.enemiesText, "HUD fields");
+            Assert.IsTrue(hud.hpFill && hud.hpText && hud.weaponSwatch && hud.weaponText && hud.buffsText && hud.reserveText && hud.dodgeFill && hud.staminaFill && hud.staminaGroup && hud.levelText && hud.enemiesText, "HUD fields");
 
             Assert.AreEqual(4, ui.choicePanel.cards.Length);
             Assert.IsTrue(ui.choicePanel.cards.All(c => c != null && c.numeral && c.iconLetter && c.iconImage && c.diamondFrame && c.nameText && c.kindText
