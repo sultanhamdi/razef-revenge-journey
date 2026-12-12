@@ -1,10 +1,11 @@
+using Razef.DebugTools;
 using UnityEngine;
 
 namespace Razef.AI
 {
-    /// <summary>Makes the squad's plan readable without F1 (design doc §7.6): a thin ring under each enemy, coloured by
+    /// <summary>Debug-only (F1) visualisation of the squad's plan: a thin ring under each enemy, coloured by
     /// its role (Anchor red, Pincer violet, Support amber, Reserve grey, Regroup blue). The ring pulses wide when the
-    /// role changes and when the enemy first joins the fight, so the player sees the squad reorganise.</summary>
+    /// role changes and when the enemy first joins the fight, so the squad reorganisation is visible in debug mode.</summary>
     [RequireComponent(typeof(EnemyBrain))]
     public class EnemyIntentCue : MonoBehaviour
     {
@@ -50,7 +51,11 @@ namespace Razef.AI
 
         void LateUpdate()
         {
-            if (brain.Definition == null || brain.Health.IsDead) return;
+            if (brain.Definition == null || brain.Health.IsDead)
+            {
+                ring.enabled = false;
+                return;
+            }
             var c = brain.LastContext;
             bool aware = c.IsAware;
             var role = aware ? c.Role : SquadRole.None;
@@ -58,7 +63,7 @@ namespace Razef.AI
             shownRole = role;
             wasAware = aware;
 
-            ring.enabled = role != SquadRole.None;
+            ring.enabled = AIDebugMode.Enabled && role != SquadRole.None;
             if (!ring.enabled) return;
             Color color = ColorOf(role);
             float pulse = Mathf.Clamp01(pulseLeft / PulseSeconds);
