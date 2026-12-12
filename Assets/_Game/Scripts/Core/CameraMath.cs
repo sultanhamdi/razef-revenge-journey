@@ -55,11 +55,12 @@ namespace Razef.Core
         public static float AllowedDistance(float desired, float hitDistance, bool hit, float padding = 0.2f) =>
             hit ? Mathf.Max(0f, Mathf.Min(desired, hitDistance - padding)) : desired;
 
-        /// <summary>Snaps in toward a wall at once (so the camera never clips through it) and eases back out over about
-        /// <paramref name="recoverTime"/>, never past <paramref name="allowed"/>.</summary>
-        public static float NextDistance(float current, float allowed, float dt, float recoverTime)
+        /// <summary>Glides in toward a wall at <paramref name="pullSpeed"/> m/s and eases back out over about
+        /// <paramref name="recoverTime"/>, never past <paramref name="allowed"/>. The pull is faster than the player can
+        /// move, so backing into a wall follows it exactly; only a sudden block (a corner, a pillar) is spread over frames.</summary>
+        public static float NextDistance(float current, float allowed, float dt, float recoverTime, float pullSpeed)
         {
-            if (allowed <= current) return allowed;
+            if (allowed <= current) return Mathf.MoveTowards(current, allowed, pullSpeed * dt);
             float t = recoverTime > 0f ? 1f - Mathf.Exp(-dt / recoverTime) : 1f;
             return Mathf.Min(allowed, current + (allowed - current) * t);
         }

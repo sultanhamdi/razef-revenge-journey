@@ -32,6 +32,30 @@ namespace Razef.Tests
         public void MoveSpeed_CombinesPercentAndMultiplier() =>
             Assert.AreEqual(7.475f, Compute(W(movePercent: 0.15f), B(Mod(StatType.MoveMultiplier, ModifierOp.Multiply, 1.3f))).MoveSpeed, 1e-3f);
 
+        /// <summary>Spec 2026-12-11 §1.1: the bow and staff fly 200 m, but the AI reads 15 m as the player's reach, so
+        /// the Bait &amp; Punish Anchor dances near, not 200 m away.</summary>
+        [Test]
+        public void Reach_ProjectileWeapons_UseTheirThreatReach()
+        {
+            Assert.AreEqual(ComputedStats.ProjectileThreatReach, Compute(LoadWeapon("bow")).Reach, 1e-4f, "bow");
+            Assert.AreEqual(15f, Compute(LoadWeapon("staff")).Reach, 1e-4f, "staff");
+            Assert.AreEqual(2.5f, Compute(LoadWeapon("sword")).Reach, 1e-4f, "sword");
+            Assert.AreEqual(3.5f, Compute(LoadWeapon("hammer")).Reach, 1e-4f, "hammer");
+        }
+
+        /// <summary>A scaled copy for one shot or one combo hit (spec 2026-12-11): the build's stats stay untouched.</summary>
+        [Test]
+        public void Scaled_CopiesWithDamageSpeedAndKnockback()
+        {
+            var bow = Compute(LoadWeapon("bow"));
+            var shot = bow.Scaled(0.2f, 0.5f, 3f);
+            Assert.AreEqual(3.6f, shot.Damage, 1e-4f);
+            Assert.AreEqual(17.5f, shot.ProjectileSpeed, 1e-4f);
+            Assert.AreEqual(bow.Knockback + 3f, shot.Knockback, 1e-4f);
+            Assert.AreEqual(18f, bow.Damage, 1e-4f, "original unchanged");
+            Assert.AreEqual(bow.AttackCooldown, shot.AttackCooldown, 1e-4f);
+        }
+
         [Test]
         public void MaxHP_StartsAtPlayerBase() => Assert.AreEqual(100f, Compute(W()).MaxHP);
 

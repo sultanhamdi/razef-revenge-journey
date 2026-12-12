@@ -30,6 +30,8 @@ namespace Razef.Audio
             game.Player.AttackExecuted += OnAttack;
             game.Player.DamageDealt += OnDamageDealt;
             game.Player.Health.Damaged += OnPlayerDamaged;
+            game.Player.Swapped += OnSwapped;
+            if (game.Player.Block != null) game.Player.Block.GuardBroken += OnGuardBroken;
             if (controller != null) { controller.Dodged += OnDodged; controller.Landed += OnLanded; }
             game.PhaseChanged += OnPhaseChanged;
             if (Lib != null) GameAudio.PlayMusic(Lib.ambience, Lib.ambienceVolume);
@@ -43,6 +45,8 @@ namespace Razef.Audio
                 game.Player.AttackExecuted -= OnAttack;
                 game.Player.DamageDealt -= OnDamageDealt;
                 if (game.Player.Health != null) game.Player.Health.Damaged -= OnPlayerDamaged;
+                game.Player.Swapped -= OnSwapped;
+                if (game.Player.Block != null) game.Player.Block.GuardBroken -= OnGuardBroken;
             }
             if (controller != null) { controller.Dodged -= OnDodged; controller.Landed -= OnLanded; }
             game.PhaseChanged -= OnPhaseChanged;
@@ -50,7 +54,15 @@ namespace Razef.Audio
 
         void OnAttack(AttackType _, float __) { if (Lib != null) GameAudio.Play(Lib.AttackFor(game.Build.Weapon)); }
         void OnDamageDealt(float _) { if (Lib != null) GameAudio.Play(Lib.enemyHit); }
-        void OnPlayerDamaged(DamageInfo _, float dealt) { if (Lib != null && dealt > 0f) GameAudio.Play(Lib.playerHurt); }
+        void OnPlayerDamaged(DamageInfo info, float dealt)
+        {
+            if (Lib == null) return;
+            if (info.Blocked) GameAudio.Play(Lib.block); // a caught hit clangs, even when the guard took it all
+            else if (dealt > 0f) GameAudio.Play(Lib.playerHurt);
+        }
+
+        void OnGuardBroken() { if (Lib != null) GameAudio.Play(Lib.guardBreak); }
+        void OnSwapped() { if (Lib != null) GameAudio.Play(Lib.weaponSwap); }
         /// <summary>Footsteps play while moving on the ground, using the animation's "really in the air" filter
         /// (<see cref="Razef.Characters.CharacterAnimator.ShowAirborne"/>), so a one-frame step off a floor seam doesn't
         /// reset the stride.</summary>

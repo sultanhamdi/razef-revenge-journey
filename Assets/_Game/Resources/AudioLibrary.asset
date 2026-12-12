@@ -43,6 +43,25 @@ MonoBehaviour:
     - {fileID: 8300000, guid: 96ada13c05af6924cac9f85d6d4e1205, type: 3}
     volume: 0.9
     pitchJitter: 0.05
+  block:
+    clips:
+    - {fileID: 8300000, guid: 95ceef2f035d749479defa16b3cd6eee, type: 3}
+    - {fileID: 8300000, guid: b321c769045c8de47ae4fe9794dbf629, type: 3}
+    - {fileID: 8300000, guid: 5581dc762fbd1f64e849282d71baa210, type: 3}
+    volume: 0.8
+    pitchJitter: 0.08
+  guardBreak:
+    clips:
+    - {fileID: 8300000, guid: d3c4f81da8600044097dff28d8f6f375, type: 3}
+    volume: 1
+    pitchJitter: 0.03
+  weaponSwap:
+    clips:
+    - {fileID: 8300000, guid: 8291e758c89a42549985aeb323f32a55, type: 3}
+    - {fileID: 8300000, guid: 33b1743c2e15f934c80c093ea1e63db6, type: 3}
+    - {fileID: 8300000, guid: abb7facab78bf584981b512d0e8b461f, type: 3}
+    volume: 0.7
+    pitchJitter: 0.06
   attacks:
   - weaponId: fists
     sound:

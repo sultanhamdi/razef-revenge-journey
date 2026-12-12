@@ -7,7 +7,7 @@ namespace Razef.Player
     [DefaultExecutionOrder(-100)]
     public class PlayerInputReader : MonoBehaviour
     {
-        InputAction move, look, aimZoom, attack, dodge, jump, interact, toggleDebug, pause, swap;
+        InputAction move, look, aimZoom, attack, dodge, jump, interact, toggleDebug, pause, swap, inventory;
 
         public Vector2 Move => move.ReadValue<Vector2>();
         /// <summary>Raw <c>Player/Look</c>: mouse delta in pixels, or the right stick in -1..1.</summary>
@@ -23,10 +23,13 @@ namespace Razef.Player
         // The click that makes the browser lock the pointer must not also swing the weapon (LockClickGate).
         readonly Razef.UI.LockClickGate lockClick = new Razef.UI.LockClickGate();
         bool attackHeld;
-        public bool AttackHeld => attackHeld;
+        public bool AttackHeld => debugAttack || attackHeld;
 #else
-        public bool AttackHeld => attack.IsPressed();
+        public bool AttackHeld => debugAttack || attack.IsPressed();
 #endif
+        bool debugAttack;
+        /// <summary>Holds Attack down (scripted Play-mode checks: drawing the bow needs a held button).</summary>
+        public void DebugHoldAttack(bool hold) => debugAttack = hold;
         public bool DodgePressed => dodge.WasPressedThisFrame();
         /// <summary><c>Player/Jump</c> (Space / gamepad A) was pressed this frame.</summary>
         public bool JumpPressed => jump.WasPressedThisFrame();
@@ -35,6 +38,8 @@ namespace Razef.Player
         public bool PausePressed => pause.WasPressedThisFrame();
         /// <summary><c>Player/SwapWeapon</c> (Q / gamepad RB) was pressed this frame (spec 2026-12-09 slot senjata).</summary>
         public bool SwapPressed => swap.WasPressedThisFrame();
+        /// <summary><c>Player/Inventory</c> (Tab / gamepad View) was pressed this frame (spec 2026-12-12).</summary>
+        public bool InventoryPressed => inventory.WasPressedThisFrame();
 
         void Awake()
         {
@@ -49,6 +54,7 @@ namespace Razef.Player
             toggleDebug = actions.FindAction("Player/ToggleDebug", true);
             pause = actions.FindAction("Player/Pause", true);
             swap = actions.FindAction("Player/SwapWeapon", true);
+            inventory = actions.FindAction("Player/Inventory", true);
         }
 
         void OnEnable() => InputSystem.actions.FindActionMap("Player", true).Enable();

@@ -32,7 +32,7 @@ namespace Razef.Tests
 
             Assert.AreEqual("bow", build.Weapon.id);
             Assert.AreEqual(0, build.Buffs.Count);
-            Assert.AreEqual(12f, build.Stats.Damage, 1e-4f);
+            Assert.AreEqual(18f, build.Stats.Damage, 1e-4f);
             Assert.IsTrue(build.HasReserve);
             Assert.AreEqual("sword", build.ReserveWeapon.id);
             CollectionAssert.AreEqual(new[] { LoadBuff("heavy_blade") }, build.ReserveBuffs);

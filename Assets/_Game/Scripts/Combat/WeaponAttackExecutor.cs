@@ -22,6 +22,8 @@ namespace Razef.Combat
         /// <summary>3D direction for projectiles (the player's crosshair shot); melee shapes keep using the flat
         /// <see cref="Direction"/>. When set, projectiles keep its pitch.</summary>
         public Vector3? ShotDirection;
+        /// <summary>Seconds a damaged target is staggered (melee only), 0 for none.</summary>
+        public float Stagger;
     }
 
     /// <summary>Performs one attack of any weapon type (design doc §4).</summary>
@@ -200,6 +202,7 @@ namespace Razef.Combat
             }
             if (knockback > 0f && target.TryGetComponent<IKnockbackReceiver>(out var receiver))
                 receiver.ApplyKnockback(pushDirection, knockback);
+            if (r.Stagger > 0f && dealt > 0f && target.TryGetComponent<IStaggerReceiver>(out var off)) off.Stagger(r.Stagger);
         }
     }
 }

@@ -31,6 +31,9 @@ namespace Razef.Characters
         public static readonly int AttackSpeedId = Animator.StringToHash("AttackSpeed");
         public static readonly int HitId = Animator.StringToHash("Hit");
         public static readonly int DeadId = Animator.StringToHash("Dead");
+        /// <summary>Player only (spec 2026-12-11 §2): the guard is up, and a hit was caught on it.</summary>
+        public static readonly int BlockingId = Animator.StringToHash("Blocking");
+        public static readonly int BlockHitId = Animator.StringToHash("BlockHit");
 
         /// <summary>Player attack index 1: shots and spells; 0: everything swung or thrust.</summary>
         public const int MeleeAttack = 0, RangedAttack = 1;
@@ -51,11 +54,18 @@ namespace Razef.Characters
         [Tooltip("How long a dead enemy's model lingers (unscaled seconds).")]
         public float corpseSeconds = 1.8f;
 
+        /// <summary>The slam clip waits here (normalized) with the hammer at its highest while it charges, reached in
+        /// <see cref="ChargeRaise"/> s (spec 2026-12-12 ciri khas §2).</summary>
+        public const float ChargeHold = 0.25f, ChargeRaise = 0.25f;
+        const string UpperBody = "UpperBody";
+
         Health health;
         NavMeshAgent agent;
         PlayerController player;
         CharacterController body;
         PlayerCombat combat;
+        bool charging;
+        float chargeTime;
 
         void Awake()
         {
@@ -99,7 +109,47 @@ namespace Razef.Characters
                 animator.SetBool(GroundedId, !ShowAirborne(player.IsGrounded, player.VerticalSpeed, player.AirTime, player.InDodgeHop));
                 animator.SetFloat(VerticalSpeedId, Mathf.Clamp(player.VerticalSpeed / VerticalSpeedScale, -1f, 1f));
                 animator.SetBool(DodgingId, player.IsDodging);
+                if (combat != null && combat.Block != null) animator.SetBool(BlockingId, combat.Block.IsBlocking);
+                UpdateCharge();
             }
+        }
+
+        int ChargeClip => Mathf.Clamp(combat.Build.Weapon.attackAnimation, 0, attackClipLengths.Length - 1);
+        float ChargeStart(int clip) => clip < attackStart.Length ? attackStart[clip] : 0f;
+
+        /// <summary>Raises the hammer and holds it there while Attack is held; a dropped charge lets the arms go.</summary>
+        void UpdateCharge()
+        {
+            bool now = combat != null && combat.IsCharging;
+            if (now)
+            {
+                int clip = ChargeClip;
+                chargeTime += Time.deltaTime;
+                // Starting, or a hit reaction took the arms: raise (again).
+                if (!charging || (chargeTime > ChargeRaise && !InAttackState(clip)))
+                {
+                    chargeTime = 0f;
+                    animator.SetInteger(AttackIndexId, clip);
+                    animator.SetFloat(AttackSpeedId, (ChargeHold - ChargeStart(clip)) * attackClipLengths[clip] / ChargeRaise);
+                    animator.SetTrigger(AttackId);
+                }
+                else if (chargeTime >= ChargeRaise) animator.SetFloat(AttackSpeedId, 0f);
+            }
+            else if (charging)
+            {
+                animator.ResetTrigger(AttackId);
+                animator.CrossFadeInFixedTime(UpperBody + ".Empty", 0.12f, animator.GetLayerIndex(UpperBody));
+            }
+            charging = now;
+        }
+
+        bool InAttackState(int clip)
+        {
+            int layer = animator.GetLayerIndex(UpperBody);
+            if (layer < 0) return true;
+            string state = "Attack" + clip;
+            return animator.GetCurrentAnimatorStateInfo(layer).IsName(state) ||
+                (animator.IsInTransition(layer) && animator.GetNextAnimatorStateInfo(layer).IsName(state));
         }
 
         /// <summary>Whether the jump pose shows: off the ground and either rising or in the air longer than
@@ -179,19 +229,32 @@ namespace Razef.Characters
         void OnPlayerAttack(AttackType type, float cooldown)
         {
             var build = combat != null ? combat.Build : null;
-            float windup = build != null ? PlayerCombat.WindupFor(build.Weapon, build.Stats) : 0f;
-            if (build != null && build.Weapon != null && windup > 0f)
+            var plan = combat != null ? combat.CurrentAttack : default;
+            if (plan.Charged && charging)
             {
-                PlayAttackAt(build.Weapon.attackAnimation, windup);
+                charging = false;
+                if (InAttackState(plan.Animation))
+                {
+                    // The hammer is already up: let the clip run on, so the head lands at the end of the windup.
+                    float start = ChargeStart(plan.Animation);
+                    float at = Mathf.Lerp(start, ChargeHold, chargeTime / ChargeRaise);
+                    animator.SetFloat(AttackSpeedId, SpeedToImpact(attackClipLengths[plan.Animation], at, attackImpact[plan.Animation], plan.Windup));
+                    return;
+                }
+            }
+            if (build != null && build.Weapon != null && plan.Windup > 0f)
+            {
+                PlayAttackAt(plan.Animation, plan.Windup);
                 return;
             }
             int index = type == AttackType.Projectile || type == AttackType.MagicProjectile ? RangedAttack : MeleeAttack;
             PlayAttack(index, Mathf.Clamp(cooldown * 0.9f, 0.25f, 1.2f));
         }
 
-        void OnDamaged(DamageInfo _, float dealt)
+        void OnDamaged(DamageInfo info, float dealt)
         {
-            if (animator != null && dealt > 0f && health != null && !health.IsDead) animator.SetTrigger(HitId);
+            if (animator == null || dealt <= 0f || health == null || health.IsDead) return;
+            animator.SetTrigger(info.Blocked ? BlockHitId : HitId);
         }
 
         void OnDied(Health _) => Die();

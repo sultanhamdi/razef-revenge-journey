@@ -46,6 +46,14 @@ namespace Razef.UI
                 : Loc.T("hud.reserve.buffs", name, buffs);
         }
 
+        /// <summary>The buffs in the order they were bought, each once with its number of copies (spec 2026-12-12).</summary>
+        public static List<(BuffDefinition Buff, int Count)> BuffStacks(IReadOnlyList<BuffDefinition> buffs) =>
+            buffs.Where(b => b != null).GroupBy(b => b).Select(g => (g.Key, g.Count())).ToList();
+
+        /// <summary><c>Heavy Blade ×2</c>; a single copy has no count.</summary>
+        public static string BuffTitle(BuffDefinition buff, int count) =>
+            count > 1 ? $"{Loc.BuffName(buff)} ×{count}" : Loc.BuffName(buff);
+
         public static string Roman(int index) => index >= 0 && index < Numerals.Length ? Numerals[index] : (index + 1).ToString();
 
         /// <summary>A buff already owned says which copy it would be and how strong (spec 2026-12-09 §3.1).</summary>

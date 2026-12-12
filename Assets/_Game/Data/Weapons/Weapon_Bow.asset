@@ -17,9 +17,9 @@ MonoBehaviour:
   icon: {fileID: 21300000, guid: 53dcfa9d63285bd4bbc34d8fd7b44644, type: 3}
   color: {r: 0.35, g: 0.75, b: 0.35, a: 1}
   attackType: 3
-  damage: 12
-  attackCooldown: 0.3
-  range: 15
+  damage: 18
+  attackCooldown: 0.6
+  range: 200
   movePercent: 0.15
   defense: -0.15
   aoeRadius: 0
@@ -30,7 +30,7 @@ MonoBehaviour:
   hitStop: 0
   hitShake: 0
   heldInLeftHand: 1
-  projectileSpeed: 25
+  projectileSpeed: 35
   arcAngle: 0
   pierceWidth: 0
   spreadAngle: 30

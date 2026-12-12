@@ -36,6 +36,9 @@ namespace Razef.Editor
             Fill(lib.footstep, 0.35f, 0.08f, Range("footstep0", 0, 9));
             Fill(lib.dash, 0.6f, 0.08f, "cloth1", "cloth2", "cloth3", "cloth4");
             Fill(lib.playerHurt, 0.9f, 0.05f, "dropLeather");
+            Fill(lib.block, 0.8f, 0.08f, "metalPot1", "metalPot2", "metalPot3");
+            Fill(lib.guardBreak, 1f, 0.03f, "metalLatch");
+            Fill(lib.weaponSwap, 0.7f, 0.06f, "drawKnife1", "drawKnife2", "drawKnife3");
             Fill(lib.enemyHit, 0.7f, 0.1f, "chop");
             Fill(lib.enemyDeath, 0.8f, 0.05f, "bookPlace1", "bookPlace2", "bookPlace3");
             Fill(lib.doorUnlock, 0.8f, 0f, "metalLatch");

@@ -10,10 +10,10 @@ namespace Razef.Tests
 
         [TestCase("fists", 1.5f, 0.4f, 0f, 0f, 10f)]
         [TestCase("sword", 2.5f, 0.5f, 0f, 0.10f, 15f)]
-        [TestCase("bow", 15f, 0.3f, 0.15f, -0.15f, 12f)]
+        [TestCase("bow", Razef.Stats.WeaponDefinition.UnlimitedRange, 0.6f, 0.15f, -0.15f, 18f)]
         [TestCase("spear", 4.5f, 0.8f, -0.05f, 0f, 18f)]
         [TestCase("hammer", 3.5f, 1.5f, -0.20f, 0.20f, 30f)]
-        [TestCase("staff", 12f, 1.0f, 0f, 0f, 25f)]
+        [TestCase("staff", Razef.Stats.WeaponDefinition.UnlimitedRange, 1.0f, 0f, 0f, 25f)]
         public void Weapon_MatchesSpec(string id, float range, float cooldown, float move, float defense, float damage)
         {
             var w = LoadWeapon(id);
@@ -22,6 +22,17 @@ namespace Razef.Tests
             Assert.AreEqual(move, w.movePercent, 1e-4f, "movePercent");
             Assert.AreEqual(defense, w.defense, 1e-4f, "defense");
             Assert.AreEqual(damage, w.damage, 1e-4f, "damage");
+        }
+
+        /// <summary>Design doc §4: bow and staff shots fly until they hit something (unlimited range), told apart by
+        /// speed: a fast arrow, a slow fireball.</summary>
+        [TestCase("bow", 35f)]
+        [TestCase("staff", 12f)]
+        public void RangedWeapon_UnlimitedRange_OwnSpeed(string id, float speed)
+        {
+            var w = LoadWeapon(id);
+            Assert.AreEqual(Razef.Stats.WeaponDefinition.UnlimitedRange, w.range, 1e-4f, "range");
+            Assert.AreEqual(speed, w.projectileSpeed, 1e-4f, "projectileSpeed");
         }
 
         /// <summary>Spec 2026-12-06 §3.1: seconds from click to impact, and which player attack clip plays.</summary>

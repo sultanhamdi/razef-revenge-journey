@@ -43,6 +43,15 @@ namespace Razef.Tests
             Assert.IsFalse(dodge.bindings.Any(b => b.path == "<Keyboard>/space"), "Space is Jump now");
         }
 
+        /// <summary>Spec 2026-12-12: Tab (View on a gamepad) opens the inventory.</summary>
+        [Test]
+        public void Inventory_IsTabAndSelect()
+        {
+            var inventory = InputSystem.actions.FindAction("Player/Inventory", true);
+            Assert.IsTrue(inventory.bindings.Any(b => b.path == "<Keyboard>/tab"), "Tab");
+            Assert.IsTrue(inventory.bindings.Any(b => b.path == "<Gamepad>/select"), "View");
+        }
+
         [Test]
         public void Jump_IsSpaceAndA()
         {

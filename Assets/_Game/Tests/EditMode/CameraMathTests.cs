@@ -91,14 +91,75 @@ namespace Razef.Tests
         [Test] public void Distance_CloseHitNeverPushesCameraThroughWall() =>
             Assert.AreEqual(0f, CameraMath.AllowedDistance(4.5f, 0.1f, true), 1e-4f);
 
-        [Test] public void NextDistance_SnapsIn() => Assert.AreEqual(2f, CameraMath.NextDistance(4.5f, 2f, 0.02f, 0.15f));
+        [Test] public void NextDistance_FollowsAWallExactlyAtWalkingSpeed() =>
+            Assert.AreEqual(4.4f, CameraMath.NextDistance(4.5f, 4.4f, 0.02f, 0.15f, 20f), 1e-4f, "5 m/s backward = 0.1 m a frame");
+
+        [Test] public void NextDistance_SpreadsASuddenBlockOverFrames()
+        {
+            float d = CameraMath.NextDistance(4.5f, 2f, 0.02f, 0.15f, 20f);
+            Assert.AreEqual(4.1f, d, 1e-4f, "no cut on the first frame");
+            for (int i = 0; i < 7; i++) d = CameraMath.NextDistance(d, 2f, 0.02f, 0.15f, 20f);
+            Assert.AreEqual(2f, d, 1e-4f, "clear of the wall within 0.16 s");
+        }
+
+        /// <summary>Near a wall the camera used to swap shoulders every few frames, and enemies and furniture pushed it
+        /// around (up to 1.9 m in one frame).</summary>
+        [Test]
+        public void CameraRig_KeepsTheRightShoulder_AndIgnoresEnemiesAndPushableProps()
+        {
+            var root = new GameObject("CameraRigScene");
+            try
+            {
+                // Far from anything in the open scene.
+                var origin = new Vector3(5000f, 0f, 5000f);
+                var target = new GameObject("Target").transform;
+                target.SetParent(root.transform);
+                target.position = origin;
+                var follow = new GameObject("Rig").AddComponent<CameraFollow>();
+                follow.transform.SetParent(root.transform);
+                follow.target = target;
+                GameObject Box(string name, int layer, Vector3 at, Vector3 size)
+                {
+                    var go = new GameObject(name) { layer = layer };
+                    go.transform.SetParent(root.transform);
+                    go.transform.position = origin + at;
+                    go.AddComponent<BoxCollider>().size = size;
+                    return go;
+                }
+                Vector3 Placed()
+                {
+                    Physics.SyncTransforms();
+                    follow.SnapToTarget();
+                    return follow.transform.position - origin;
+                }
+
+                var free = Placed();
+                Assert.AreEqual(0.9f, free.x, 1e-3f, "right shoulder in the open");
+
+                Box("Enemy", Layers.Enemy, new Vector3(0.9f, 1f, -2f), new Vector3(1f, 4f, 1f));
+                var prop = Box("Prop", Layers.Obstacle, new Vector3(0.9f, 1f, -1.5f), new Vector3(1f, 4f, 1f));
+                prop.AddComponent<Rigidbody>().isKinematic = true;
+                Assert.Less((Placed() - free).magnitude, 1e-3f, "an enemy and a pushable prop behind the player don't move the camera");
+
+                Box("WallRight", Layers.Obstacle, new Vector3(1.2f, 2f, 0f), new Vector3(1f, 8f, 40f));
+                var beside = Placed();
+                Assert.That(beside.x, Is.InRange(0f, 0.5f), "slides toward the player, never to the left shoulder");
+                Assert.AreEqual(free.z, beside.z, 0.01f, "and keeps its distance along the wall");
+
+                Box("WallBehind", Layers.Obstacle, new Vector3(0f, 2f, -3f), new Vector3(40f, 8f, 1f));
+                var behind = Placed();
+                Assert.That(behind.z, Is.InRange(-2.4f, -1.5f), "stops in front of the wall behind");
+                Assert.That(behind.x, Is.InRange(0f, beside.x), "same shoulder, closer in");
+            }
+            finally { Object.DestroyImmediate(root); }
+        }
 
         [Test] public void NextDistance_EasesOutWithoutOvershoot()
         {
-            float d = CameraMath.NextDistance(2f, 4.5f, 0.02f, 0.15f);
+            float d = CameraMath.NextDistance(2f, 4.5f, 0.02f, 0.15f, 20f);
             Assert.Greater(d, 2f);
             Assert.Less(d, 4.5f);
-            for (int i = 0; i < 200; i++) d = CameraMath.NextDistance(d, 4.5f, 0.02f, 0.15f);
+            for (int i = 0; i < 200; i++) d = CameraMath.NextDistance(d, 4.5f, 0.02f, 0.15f, 20f);
             Assert.AreEqual(4.5f, d, 1e-3f);
         }
 
@@ -131,8 +192,8 @@ namespace Razef.Tests
                 Assert.AreEqual(0.25f, follow.collisionRadius, "collision radius");
                 Assert.AreEqual(0.28f, follow.recoverTime, "camera recovers smoothly after clearing an obstruction");
                 Assert.AreEqual(0.3f, follow.minHeight, "never below the floor");
-                Assert.AreEqual(Razef.Core.Layers.Mask(Razef.Core.Layers.Obstacle, Razef.Core.Layers.Enemy),
-                    CameraFollow.CollisionMask, "walls, collidable props, and enemies push the camera in");
+                Assert.AreEqual(0.3f, follow.recoverDelay, "waits before backing out again");
+                Assert.AreEqual(Layers.Mask(Layers.Obstacle), CameraFollow.CollisionMask, "only walls and fixed obstacles push the camera in");
             }
             finally { Object.DestroyImmediate(go); }
         }

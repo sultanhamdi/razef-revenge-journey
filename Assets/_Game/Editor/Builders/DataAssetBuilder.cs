@@ -148,8 +148,8 @@ namespace Razef.Editor
                 M(StatType.AttackCooldown, ModifierOp.Multiply, 0.5f), M(StatType.Defense, ModifierOp.Add, -0.40f));
             Buff("heavy_blade", "HeavyBlade", "Heavy Blade", "Damage ×1,7", "Move ×0,75", false,
                 M(StatType.Damage, ModifierOp.Multiply, 1.7f), M(StatType.MoveMultiplier, ModifierOp.Multiply, 0.75f));
-            Buff("spread_shot", "SpreadShot", "Spread Shot", "3 proyektil", "Range ×0,5", true,
-                M(StatType.ProjectileCount, ModifierOp.Set, 3f), M(StatType.Range, ModifierOp.Multiply, 0.5f));
+            Buff("spread_shot", "SpreadShot", "Spread Shot", "3 proyektil", "Damage ×0,5", true,
+                M(StatType.ProjectileCount, ModifierOp.Set, 3f), M(StatType.Damage, ModifierOp.Multiply, 0.5f));
             Buff("sniper_string", "SniperString", "Sniper String", "Damage ×2,5", "Jeda serangan ×1,6", false,
                 M(StatType.Damage, ModifierOp.Multiply, 2.5f), M(StatType.AttackCooldown, ModifierOp.Multiply, 1.6f));
             Buff("agility_draw", "AgilityDraw", "Agility Draw", "Move ×1,3", "Damage ×0,7", false,
@@ -168,8 +168,8 @@ namespace Razef.Editor
                 M(StatType.MovePercent, ModifierOp.Set, 0f), M(StatType.Knockback, ModifierOp.Set, 0f));
             Buff("overcharge", "Overcharge", "Overcharge", "Damage ×2,0", "Jeda cast +1,0 s", false,
                 M(StatType.Damage, ModifierOp.Multiply, 2.0f), M(StatType.CastDelay, ModifierOp.Add, 1.0f));
-            Buff("mana_shield", "ManaShield", "Mana Shield", "Defense +50 poin", "Range ×0,6", false,
-                M(StatType.Defense, ModifierOp.Add, 0.50f), M(StatType.Range, ModifierOp.Multiply, 0.6f));
+            Buff("mana_shield", "ManaShield", "Mana Shield", "Defense +50 poin", "Damage ×0,6", false,
+                M(StatType.Defense, ModifierOp.Add, 0.50f), M(StatType.Damage, ModifierOp.Multiply, 0.6f));
             Buff("homing_missile", "HomingMissile", "Homing Missile", "Proyektil mengejar target (45°)", "Damage ×0,6", true,
                 M(StatType.HomingAngle, ModifierOp.Set, 45f), M(StatType.Damage, ModifierOp.Multiply, 0.6f));
 
@@ -246,7 +246,7 @@ namespace Razef.Editor
                 hitVfx: "Assets/JMO Assets/Cartoon FX Remaster/CFXR Prefabs/Sword Trails/Plain/CFXR4 Sword Hit PLAIN (Cross).prefab",
                 windup: 0.12f, anim: 0, hitStop: 0.05f);
             Weapon("bow", "Bow", "Panah", new Color(0.35f, 0.75f, 0.35f), AttackType.Projectile,
-                damage: 12f, cooldown: 0.3f, range: 15f, move: 0.15f, defense: -0.15f, projectileSpeed: 25f, spread: 30f,
+                damage: 18f, cooldown: 0.6f, range: WeaponDefinition.UnlimitedRange, move: 0.15f, defense: -0.15f, projectileSpeed: 35f, spread: 30f,
                 buffIds: new[] { "spread_shot", "sniper_string", "agility_draw" },
                 attackVfx: null,
                 hitVfx: "Assets/Free Slash VFX/Prefabs/Impact.prefab",
@@ -265,7 +265,7 @@ namespace Razef.Editor
                 hitVfx: "Assets/JMO Assets/Cartoon FX Remaster/CFXR Prefabs/Impacts/CFXR Hit D 3D (Yellow).prefab",
                 windup: 0.35f, anim: 2, hitStop: 0.09f, hitShake: 0.08f);
             Weapon("staff", "Staff", "Tongkat Sihir", new Color(0.60f, 0.40f, 0.95f), AttackType.MagicProjectile,
-                damage: 25f, cooldown: 1.0f, range: 12f, move: 0f, defense: 0f, aoe: 2.5f, castDelay: 0.2f, projectileSpeed: 15f,
+                damage: 25f, cooldown: 1.0f, range: WeaponDefinition.UnlimitedRange, move: 0f, defense: 0f, aoe: 2.5f, castDelay: 0.2f, projectileSpeed: 12f,
                 buffIds: new[] { "overcharge", "mana_shield", "homing_missile" },
                 attackVfx: null,
                 hitVfx: "Assets/JMO Assets/Cartoon FX Remaster/CFXR Prefabs/Explosions/CFXR Explosion 1.prefab",

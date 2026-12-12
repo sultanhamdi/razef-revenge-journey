@@ -58,6 +58,7 @@ namespace Razef.Localization
             ["howto.key.altar"] = "Altar Grimoire",
             ["howto.key.pick"] = "Pilih kartu",
             ["howto.key.pause"] = "Jeda",
+            ["howto.key.inventory"] = "Inventory",
             ["howto.key.debug"] = "AI Debug",
             ["howto.flow.0"] = "Safe Room: pilih senjata awal",
             ["howto.flow.1"] = "Kalahkan semua musuh",
@@ -96,6 +97,18 @@ namespace Razef.Localization
             ["hud.reserve.buffs"] = "Q · Cadangan: {0} (+{1} buff)",
             ["prompt.altar"] = "ALTAR GRIMOIRE",
 
+            // inventory
+            ["inventory.title"] = "INVENTORY",
+            ["inventory.held"] = "DIPEGANG",
+            ["inventory.reserve"] = "CADANGAN",
+            ["inventory.buffs"] = "BUFF",
+            ["inventory.nobuffs"] = "Belum ada buff",
+            ["inventory.empty"] = "Kosong",
+            ["inventory.empty.hint"] = "Senjata lama disimpan di sini saat kamu mengambil senjata baru.",
+            ["inventory.hold"] = "Enter / Klik · Pegang",
+            ["inventory.hint"] = "Q · Tukar     Tab / Esc · Tutup",
+            ["inventory.hint.close"] = "Tab / Esc · Tutup",
+
             // HUD + run status
             ["hud.saferoom"] = "SAFE ROOM",
             ["hud.level"] = "LEVEL {0} / {1}",
@@ -133,6 +146,7 @@ namespace Razef.Localization
             ["stat.lifesteal"] = "Lifesteal",
             ["stat.knockback"] = "Knockback",
             ["stat.homing"] = "Homing",
+            ["stat.unlimited"] = "Tak terbatas",
 
             // weapons
             ["weapon.fists.name"] = "Tinju",
@@ -141,6 +155,13 @@ namespace Razef.Localization
             ["weapon.hammer.name"] = "Palu",
             ["weapon.bow.name"] = "Panah",
             ["weapon.staff.name"] = "Tongkat Sihir",
+            // how to use its special technique (inventory)
+            ["weapon.fists.technique"] = "Klik 3× · pukulan ke-3 membuat musuh limbung",
+            ["weapon.sword.technique"] = "Klik 3× · serangan ke-3 menusuk ×1,5",
+            ["weapon.spear.technique"] = "Klik saat dodge · terjangan menusuk ×1,5",
+            ["weapon.hammer.technique"] = "Tahan klik · hantaman hingga ×1,6",
+            ["weapon.bow.technique"] = "Tahan klik · panah hingga ×2",
+            ["weapon.staff.technique"] = "Tahan klik kanan · lihat area ledakan",
 
             // enemies
             ["enemy.vanguard.name"] = "Vanguard",
@@ -182,7 +203,7 @@ namespace Razef.Localization
             ["buff.long_reach.tradeoff"] = "Jeda serangan ×1,3",
             ["buff.mana_shield.name"] = "Mana Shield",
             ["buff.mana_shield.benefit"] = "Defense +50 poin",
-            ["buff.mana_shield.tradeoff"] = "Range ×0,6",
+            ["buff.mana_shield.tradeoff"] = "Damage ×0,6",
             ["buff.overcharge.name"] = "Overcharge",
             ["buff.overcharge.benefit"] = "Damage ×2,0",
             ["buff.overcharge.tradeoff"] = "Jeda cast +1,0 s",
@@ -194,7 +215,7 @@ namespace Razef.Localization
             ["buff.sniper_string.tradeoff"] = "Jeda serangan ×1,6",
             ["buff.spread_shot.name"] = "Spread Shot",
             ["buff.spread_shot.benefit"] = "3 proyektil",
-            ["buff.spread_shot.tradeoff"] = "Range ×0,5",
+            ["buff.spread_shot.tradeoff"] = "Damage ×0,5",
         };
     }
 }

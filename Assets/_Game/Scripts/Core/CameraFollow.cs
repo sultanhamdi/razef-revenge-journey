@@ -10,6 +10,8 @@ namespace Razef.Core
     public class CameraFollow : MonoBehaviour
     {
         public const float MouseDegreesPerPixel = 0.1f;
+        /// <summary>How fast a wall pulls the camera in and the shoulder toward the player (m/s).</summary>
+        const float PullSpeed = 20f, SidePullSpeed = 6f;
         public const float StickYawSpeed = 180f, StickPitchSpeed = 120f;
 
         /// <summary>Look speed multiplier from Pengaturan (<see cref="CameraMath.SensitivityMultiplier"/>).</summary>
@@ -27,8 +29,10 @@ namespace Razef.Core
         public float minPitch = -35f, maxPitch = 60f, startPitch = 15f;
         [Tooltip("Radius of the sphere cast that keeps the camera in front of walls.")]
         public float collisionRadius = 0.25f;
-        [Tooltip("Seconds to ease back out after a wall stops blocking (pulling in is instant).")]
+        [Tooltip("Seconds to ease back out after a wall stops blocking.")]
         public float recoverTime = 0.28f;
+        [Tooltip("Seconds the view must stay clear before the camera backs out again, so passing pillars and corners don't pump it.")]
+        public float recoverDelay = 0.3f;
         [Tooltip("Smoothing of the pivot following the player.")]
         public float positionSmoothTime = 0.05f;
         [Tooltip("The camera never dips below this height above the player's feet (it ignores the floor collider).")]
@@ -51,7 +55,8 @@ namespace Razef.Core
         PlayerInputReader input;
         Razef.Player.PlayerCombat combat;
         Camera view;
-        float yaw, pitch, distance, aimBlend;
+        float yaw, pitch, distance, side, clearFor, aimBlend;
+        readonly RaycastHit[] castHits = new RaycastHit[16];
         bool debugAim;
         Vector3 pivot, pivotVelocity;
         bool placed;
@@ -77,8 +82,9 @@ namespace Razef.Core
         /// <summary>0 = normal view, 1 = fully zoomed into aim mode.</summary>
         public float AimBlend => aimBlend;
 
-        /// <summary>Walls, collidable props, and enemies push the camera in; the player and floor stay out of the cast.</summary>
-        public static int CollisionMask => Layers.Mask(Layers.Obstacle, Layers.Enemy);
+        /// <summary>Only walls and fixed obstacles push the camera in. Enemies circling the player would throw it around;
+        /// <see cref="OcclusionFader"/> hides the ones standing right in front of the lens instead.</summary>
+        public static int CollisionMask => Layers.Mask(Layers.Obstacle);
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetStatics() => Sensitivity = 1f;
@@ -155,89 +161,65 @@ namespace Razef.Core
 
         Vector3 PivotGoal() => target.position + Vector3.up * pivotHeight;
 
-        /// <summary>Two casts: out to the shoulder, then back along the view. Pulling in only shortens the second leg,
-        /// so near a wall the player stays left of the crosshair instead of filling the screen.</summary>
+        /// <summary>Two casts: one to the right finds how far out the shoulder fits, one along the straight arm from the
+        /// player to the camera's place finds how far back it fits. The camera never changes shoulder: near a wall it only
+        /// slides in toward the player, smoothly, so walking along walls doesn't throw the view around.</summary>
         void Place(float dt, bool snap)
         {
             var rotation = Quaternion.Euler(pitch, yaw, 0f);
             Vector3 right = rotation * Vector3.right;
-            float side = Mathf.Lerp(shoulderOffset, aimShoulderOffset, aimBlend);
-            Vector3 back = -(rotation * Vector3.forward);
-            float length = Mathf.Lerp(armLength, aimArmLength, aimBlend) * zoom;
-            Vector3 preferredShoulder = pivot + right * side;
-            Vector3[] candidates =
-            {
-                preferredShoulder,
-                pivot - right * side,
-                pivot,
-                target.position + Vector3.up
-            };
-            Vector3 shoulder = candidates[candidates.Length - 1];
-            float allowed = -1f;
-            foreach (var candidate in candidates)
-            {
-                if (Physics.CheckSphere(candidate, collisionRadius, CollisionMask, QueryTriggerInteraction.Ignore))
-                    continue;
+            float wantedSide = Mathf.Lerp(shoulderOffset, aimShoulderOffset, aimBlend);
+            bool sideBlocked = Blocked(pivot, right, wantedSide, out float sideHit);
+            float allowedSide = CameraMath.AllowedDistance(wantedSide, sideHit, sideBlocked, 0.1f);
+            side = snap ? allowedSide : CameraMath.NextDistance(side, allowedSide, dt, recoverTime, SidePullSpeed);
 
-                bool blocked = Physics.SphereCast(candidate, collisionRadius, back, out var hit, length,
-                    CollisionMask, QueryTriggerInteraction.Ignore);
-                float candidateDistance = CameraMath.AllowedDistance(length, hit.distance, blocked);
-                if (candidateDistance <= allowed) continue;
-                shoulder = candidate;
-                allowed = candidateDistance;
-                if (!blocked) break;
-            }
-
-            if (allowed < 0f)
+            // The arm starts at the player, not at the shoulder: a shoulder right beside a wall has no room behind it.
+            Vector3 arm = right * side - rotation * Vector3.forward * (Mathf.Lerp(armLength, aimArmLength, aimBlend) * zoom);
+            float length = arm.magnitude;
+            arm /= length;
+            bool hit = Blocked(pivot, arm, length, out float armHit);
+            float allowed = CameraMath.AllowedDistance(length, armHit, hit);
+            // The wait is only for walls: leaving aim mode backs out at once.
+            if (hit && allowed <= distance + 0.01f) clearFor = 0f;
+            else clearFor += dt;
+            if (snap)
             {
-                shoulder = target.position + Vector3.up;
-                bool blocked = Physics.SphereCast(shoulder, collisionRadius, back, out var hit, length,
-                    CollisionMask, QueryTriggerInteraction.Ignore);
-                allowed = CameraMath.AllowedDistance(length, hit.distance, blocked);
+                distance = allowed;
+                clearFor = hit ? 0f : recoverDelay;
             }
-            distance = snap ? allowed : CameraMath.NextDistance(distance, allowed, dt, recoverTime);
-            Vector3 position = shoulder + back * distance;
+            else if (allowed <= distance || clearFor >= recoverDelay)
+                distance = CameraMath.NextDistance(distance, allowed, dt, recoverTime, PullSpeed);
+
+            Vector3 position = pivot + arm * distance;
             position.y = Mathf.Max(position.y, target.position.y + minHeight);
+            // Shake after the wall cast: it only jitters the view, within the casts' padding.
             // Paused (scaled time stopped): hold the last offset instead of jittering.
             if (Time.deltaTime > 0f)
             {
                 shakeLeft = Mathf.Max(0f, shakeLeft - Time.deltaTime);
                 ShakeOffset = shakeLeft > 0f ? Random.insideUnitSphere * (shakeAmplitude * shakeLeft / shakeDuration) : Vector3.zero;
             }
-            position = ClampToClearance(shoulder, position + ShakeOffset);
-            transform.SetPositionAndRotation(position, rotation);
+            transform.SetPositionAndRotation(position + ShakeOffset, rotation);
             if (view == null) view = GetComponent<Camera>();
             if (view != null) view.fieldOfView = Mathf.Lerp(normalFieldOfView, aimFieldOfView, aimBlend);
             placed = true;
         }
 
-        Vector3 ClampToClearance(Vector3 origin, Vector3 position)
+        /// <summary>Nearest wall or fixed obstacle along a leg (<paramref name="distance"/> is -1 when clear). Pushable props
+        /// (a Rigidbody) are skipped: they come and go, and <see cref="OcclusionFader"/> hides them instead.</summary>
+        bool Blocked(Vector3 from, Vector3 direction, float length, out float distance)
         {
-            Vector3 offset = position - origin;
-            float length = offset.magnitude;
-            if (length > 1e-4f
-                && Physics.SphereCast(origin, collisionRadius, offset / length, out var hit, length,
-                    CollisionMask, QueryTriggerInteraction.Ignore))
+            distance = -1f;
+            if (length <= 0f) return false;
+            int n = Physics.SphereCastNonAlloc(from, collisionRadius, direction, castHits, length, CollisionMask, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < n; i++)
             {
-                position = origin + offset / length * Mathf.Max(0f, hit.distance - 0.05f);
+                var hit = castHits[i];
+                if (hit.collider.attachedRigidbody != null) continue;
+                if (hit.distance <= 0f && hit.point == Vector3.zero) continue; // already touching at the start: no direction to trust
+                if (distance < 0f || hit.distance < distance) distance = hit.distance;
             }
-
-            if (!Physics.CheckSphere(position, collisionRadius, CollisionMask, QueryTriggerInteraction.Ignore))
-                return position;
-
-            float clear = 0f;
-            float blocked = 1f;
-            Vector3 path = position - origin;
-            for (int i = 0; i < 10; i++)
-            {
-                float fraction = (clear + blocked) * 0.5f;
-                Vector3 candidate = origin + path * fraction;
-                if (Physics.CheckSphere(candidate, collisionRadius, CollisionMask, QueryTriggerInteraction.Ignore))
-                    blocked = fraction;
-                else
-                    clear = fraction;
-            }
-            return origin + path * clear;
+            return distance >= 0f;
         }
     }
 }

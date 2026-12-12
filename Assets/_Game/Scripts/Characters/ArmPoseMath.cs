@@ -141,9 +141,18 @@ namespace Razef.Characters
             slack = Slack;
         }
 
-        public void Tick(float dt, bool aiming)
+        /// <param name="held">The player's draw while holding Attack (spec 2026-12-11 §1): the string follows it.</param>
+        public void Tick(float dt, bool aiming, float? held = null)
         {
             sinceShot += dt;
+            if (held.HasValue)
+            {
+                Draw = Mathf.Clamp01(held.Value);
+                slack = 0f;
+                Raise = Mathf.MoveTowards(Raise, 1f, dt / RaiseIn);
+                Raise = Mathf.Max(Raise, Draw);
+                return;
+            }
             if (shotTimer >= 0f)
             {
                 shotTimer += dt;

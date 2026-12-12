@@ -588,7 +588,7 @@ namespace Razef.PCG
                         for (int column = 0; column < columns; column++)
                         {
                             var vis = Instantiate(visualPrefab, colObj.transform, false);
-                            vis.name = $"Pillar_{row}_{column}";
+                            vis.name = infernalColumn ? visualPrefab.name : $"Pillar_{row}_{column}";
                             vis.transform.localPosition = new Vector3(
                                 (column - (columns - 1) * 0.5f) * PillarSpacing,
                                 0f,

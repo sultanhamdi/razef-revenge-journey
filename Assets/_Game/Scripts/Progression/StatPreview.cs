@@ -13,6 +13,15 @@ namespace Razef.Progression
         public bool IsWorse;
     }
 
+    /// <summary>One line of the inventory's stat sheet.</summary>
+    public struct StatLine
+    {
+        public string Label;
+        public string Value;
+        /// <summary>Against the same weapon without buffs: +1 better, −1 worse, 0 the same.</summary>
+        public int Change;
+    }
+
     /// <summary>"Before → after" lines for a MathGate card (design doc §5.4), in the current language.</summary>
     public static class StatPreview
     {
@@ -55,6 +64,27 @@ namespace Razef.Progression
                     Before = Format(b, row.Unit),
                     After = Format(a, row.Unit),
                     IsWorse = row.LowerIsBetter ? a > b : a < b,
+                });
+            }
+            return result;
+        }
+
+        /// <summary>Every stat that matters for a build (spec 2026-12-12), compared with its weapon without buffs. Stats
+        /// that are zero in both (no lifesteal, no AoE…) and a single projectile are left out.</summary>
+        public static List<StatLine> Sheet(ComputedStats stats, ComputedStats plain)
+        {
+            var result = new List<StatLine>();
+            foreach (var row in Rows)
+            {
+                float v = row.Get(stats), p = row.Get(plain);
+                float quiet = row.Key == "stat.projectiles" ? 1f : 0f;
+                if (Mathf.Abs(v - quiet) <= 1e-4f && Mathf.Abs(p - quiet) <= 1e-4f) continue;
+                bool same = Mathf.Abs(v - p) <= 1e-4f;
+                result.Add(new StatLine
+                {
+                    Label = Loc.T(row.Key),
+                    Value = row.Key == "stat.range" && v >= WeaponDefinition.UnlimitedRange ? Loc.T("stat.unlimited") : Format(v, row.Unit),
+                    Change = same ? 0 : (v > p) != row.LowerIsBetter ? 1 : -1,
                 });
             }
             return result;

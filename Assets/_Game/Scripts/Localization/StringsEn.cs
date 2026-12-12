@@ -57,6 +57,7 @@ namespace Razef.Localization
             ["howto.key.altar"] = "Grimoire Altar",
             ["howto.key.pick"] = "Pick a card",
             ["howto.key.pause"] = "Pause",
+            ["howto.key.inventory"] = "Inventory",
             ["howto.key.debug"] = "AI Debug",
             ["howto.flow.0"] = "Safe Room: choose your starting weapon",
             ["howto.flow.1"] = "Defeat every enemy",
@@ -95,6 +96,18 @@ namespace Razef.Localization
             ["hud.reserve.buffs"] = "Q · Reserve: {0} (+{1} buffs)",
             ["prompt.altar"] = "GRIMOIRE ALTAR",
 
+            // inventory
+            ["inventory.title"] = "INVENTORY",
+            ["inventory.held"] = "IN HAND",
+            ["inventory.reserve"] = "RESERVE",
+            ["inventory.buffs"] = "BUFFS",
+            ["inventory.nobuffs"] = "No buffs yet",
+            ["inventory.empty"] = "Empty",
+            ["inventory.empty.hint"] = "Your old weapon is kept here when you take a new one.",
+            ["inventory.hold"] = "Enter / Click · Hold",
+            ["inventory.hint"] = "Q · Swap     Tab / Esc · Close",
+            ["inventory.hint.close"] = "Tab / Esc · Close",
+
             // HUD + run status
             ["hud.saferoom"] = "SAFE ROOM",
             ["hud.level"] = "LEVEL {0} / {1}",
@@ -132,6 +145,7 @@ namespace Razef.Localization
             ["stat.lifesteal"] = "Lifesteal",
             ["stat.knockback"] = "Knockback",
             ["stat.homing"] = "Homing",
+            ["stat.unlimited"] = "Unlimited",
 
             // weapons
             ["weapon.fists.name"] = "Fists",
@@ -140,6 +154,13 @@ namespace Razef.Localization
             ["weapon.hammer.name"] = "Hammer",
             ["weapon.bow.name"] = "Bow",
             ["weapon.staff.name"] = "Magic Staff",
+            // how to use its special technique (inventory)
+            ["weapon.fists.technique"] = "Click 3× · the 3rd punch staggers",
+            ["weapon.sword.technique"] = "Click 3× · the 3rd hit thrusts ×1.5",
+            ["weapon.spear.technique"] = "Click while dodging · lunging thrust ×1.5",
+            ["weapon.hammer.technique"] = "Hold click · slam up to ×1.6",
+            ["weapon.bow.technique"] = "Hold click · arrow up to ×2",
+            ["weapon.staff.technique"] = "Hold right click · shows the blast area",
 
             // enemies
             ["enemy.vanguard.name"] = "Vanguard",
@@ -181,7 +202,7 @@ namespace Razef.Localization
             ["buff.long_reach.tradeoff"] = "Attack delay ×1.3",
             ["buff.mana_shield.name"] = "Mana Shield",
             ["buff.mana_shield.benefit"] = "Defense +50 pts",
-            ["buff.mana_shield.tradeoff"] = "Range ×0.6",
+            ["buff.mana_shield.tradeoff"] = "Damage ×0.6",
             ["buff.overcharge.name"] = "Overcharge",
             ["buff.overcharge.benefit"] = "Damage ×2.0",
             ["buff.overcharge.tradeoff"] = "Cast delay +1.0 s",
@@ -193,7 +214,7 @@ namespace Razef.Localization
             ["buff.sniper_string.tradeoff"] = "Attack delay ×1.6",
             ["buff.spread_shot.name"] = "Spread Shot",
             ["buff.spread_shot.benefit"] = "3 projectiles",
-            ["buff.spread_shot.tradeoff"] = "Range ×0.5",
+            ["buff.spread_shot.tradeoff"] = "Damage ×0.5",
         };
     }
 }
