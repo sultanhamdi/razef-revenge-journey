@@ -146,6 +146,21 @@ namespace Razef.Tests
                 "trap positions and types are deterministic for the same seed");
         }
 
+        /// <summary>The dungeon is built at runtime, and a player build can neither cook a collider nor bake the NavMesh from
+        /// an unreadable mesh (the Editor can, so it only breaks in the build).</summary>
+        [Test]
+        public void Generator_MeshCollidersAreReadable_SoTheyWorkInABuild()
+        {
+            generatorGo = new GameObject("TestDungeonGenerator");
+            var gen = generatorGo.AddComponent<DungeonGenerator>();
+            gen.randomSeed = false;
+            Assert.IsTrue(gen.GenerateDungeon(TestData.LoadConfig().dungeonTheme, 12345));
+            var unreadable = generatorGo.GetComponentsInChildren<MeshCollider>(true)
+                .Where(c => c.sharedMesh != null && !c.sharedMesh.isReadable)
+                .Select(c => c.sharedMesh.name).Distinct();
+            CollectionAssert.IsEmpty(unreadable);
+        }
+
         [Test]
         public void Generator_Builds3DDungeon_WithUnifiedNavMeshAndDoors()
         {
@@ -280,7 +295,7 @@ namespace Razef.Tests
             var wallLights = gen.transform.Find("GeneratedDungeon/WallTorches").GetComponentsInChildren<Light>(true)
                 .Where(light => light.name == "TorchLight")
                 .ToArray();
-            Assert.IsTrue(wallLights.All(light => Mathf.Abs(light.transform.position.y - 4.2f) < 0.01f),
+            Assert.IsTrue(wallLights.All(light => Mathf.Abs(light.transform.parent.position.y - 4.2f) < 0.01f),
                 "wall torches are placed consistently at one wall height");
             Assert.AreEqual(7 * 4 * 2, gen.transform.Find("GeneratedDungeon/WallTorches")
                 .Cast<Transform>().Count(), "each room has two centered fixtures on each wall");
@@ -343,7 +358,17 @@ namespace Razef.Tests
                     Assert.AreEqual(Layers.Obstacle, archCollider.gameObject.layer);
                 }
 
-                Assert.IsTrue(NavMesh.SamplePosition(room.altarPoint.position, out var altarHit, 2f, NavMesh.AllAreas), $"room {i} altar on NavMesh");
+            }
+
+            // Closed gates carve the NavMesh, so the route is measured the way the player walks it: with every gate open.
+            foreach (var obstacle in gen.GetComponentsInChildren<NavMeshObstacle>(true)) obstacle.enabled = false;
+            gen.UnifiedNavSurface.BuildNavMesh();
+            for (int i = 0; i < 7; i++)
+            {
+                var room = gen.RoomRoots[i];
+                // The final arena has no MathGate: the inferno well stands on its altar point, so its spawn is the goal.
+                var goal = room.levelIndex == GameFlow.FinalLevel ? room.playerSpawn : room.altarPoint;
+                Assert.IsTrue(NavMesh.SamplePosition(goal.position, out var altarHit, 2f, NavMesh.AllAreas), $"room {i} {goal.name} on NavMesh");
                 var path = new NavMeshPath();
                 NavMesh.CalculatePath(startHit.position, altarHit.position, NavMesh.AllAreas, path);
                 Assert.AreEqual(NavMeshPathStatus.PathComplete, path.status, $"NavMesh path from Safe Room to Room {i}");
