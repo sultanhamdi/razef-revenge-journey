@@ -58,6 +58,7 @@ namespace Razef.Localization
             ["howto.key.altar"] = "Altar Grimoire",
             ["howto.key.pick"] = "Pilih kartu",
             ["howto.key.pause"] = "Jeda",
+            ["howto.key.inventory"] = "Inventory",
             ["howto.key.debug"] = "AI Debug",
             ["howto.flow.0"] = "Safe Room: pilih senjata awal",
             ["howto.flow.1"] = "Kalahkan semua musuh",
@@ -96,6 +97,18 @@ namespace Razef.Localization
             ["hud.reserve.buffs"] = "Q · Cadangan: {0} (+{1} buff)",
             ["prompt.altar"] = "ALTAR GRIMOIRE",
 
+            // inventory
+            ["inventory.title"] = "INVENTORY",
+            ["inventory.held"] = "DIPEGANG",
+            ["inventory.reserve"] = "CADANGAN",
+            ["inventory.buffs"] = "BUFF",
+            ["inventory.nobuffs"] = "Belum ada buff",
+            ["inventory.empty"] = "Kosong",
+            ["inventory.empty.hint"] = "Senjata lama disimpan di sini saat kamu mengambil senjata baru.",
+            ["inventory.hold"] = "Enter / Klik · Pegang",
+            ["inventory.hint"] = "Q · Tukar     Tab / Esc · Tutup",
+            ["inventory.hint.close"] = "Tab / Esc · Tutup",
+
             // HUD + run status
             ["hud.saferoom"] = "SAFE ROOM",
             ["hud.level"] = "LEVEL {0} / {1}",
@@ -133,6 +146,7 @@ namespace Razef.Localization
             ["stat.lifesteal"] = "Lifesteal",
             ["stat.knockback"] = "Knockback",
             ["stat.homing"] = "Homing",
+            ["stat.unlimited"] = "Tak terbatas",
 
             // weapons
             ["weapon.fists.name"] = "Tinju",

@@ -54,6 +54,7 @@ namespace Razef.Editor
                 ui.hitMarker = BuildHitMarker(t, ui.hud.crosshair.transform);
                 ui.interactPrompt = BuildPrompt(t, root.transform);
                 ui.choicePanel = BuildChoicePanel(t, root.transform);
+                ui.inventory = BuildInventory(t, root.transform);
                 ui.endScreen = BuildEndScreen(t, root.transform);
                 ui.pauseMenu = BuildPauseMenu(t, root.transform);
 
@@ -582,6 +583,93 @@ namespace Razef.Editor
             value.textWrappingMode = TextWrappingModes.NoWrap;
             Place(value.gameObject, new Vector2(1f, 1f), new Vector2(-40f, y), new Vector2(410f, 42f), new Vector2(1f, 1f));
             return value;
+        }
+
+        // ---------- Inventory ----------
+
+        static readonly Vector2 TopLeft = new Vector2(0f, 1f), TopRight = new Vector2(1f, 1f);
+        static readonly Vector2 InventoryCard = new Vector2(580f, 750f);
+
+        /// <summary>Spec 2026-12-12: the held and the reserve weapon side by side, with stats and buffs.</summary>
+        static InventoryView BuildInventory(UiTheme t, Transform parent)
+        {
+            var go = Rect("Inventory", parent, Vector2.zero, Vector2.one);
+            var view = go.AddComponent<InventoryView>();
+            var overlay = Backdrop(go.transform, "Root", t.white, Dim72, raycast: true);
+            view.root = overlay.gameObject;
+
+            var panel = Panel(t, overlay.transform, "Panel");
+            Place(panel.gameObject, Center, Vector2.zero, new Vector2(1264f, 916f), Center);
+            Localize(Line(t, panel.transform, "Title", "", t.titleFont, 42f, t.brassHi, TopCenter, new Vector2(0f, -26f), new Vector2(900f, 56f), 30f), "inventory.title");
+
+            view.heldCard = BuildInventoryCard(t, panel.transform, "Held", "inventory.held", -302f);
+            view.reserveCard = BuildInventoryCard(t, panel.transform, "Reserve", "inventory.reserve", 302f);
+            view.heldCard.holdText.gameObject.SetActive(false);
+
+            view.hintText = Line(t, panel.transform, "Hint", IdText("inventory.hint"), t.bodyFont, 21f, t.muted, BottomCenter, new Vector2(0f, 22f), new Vector2(900f, 32f), 20f);
+            view.hintText.fontStyle = FontStyles.UpperCase;
+
+            overlay.gameObject.SetActive(false);
+            return view;
+        }
+
+        static InventoryCardView BuildInventoryCard(UiTheme t, Transform parent, string name, string captionKey, float x)
+        {
+            const float pad = 32f, nameX = pad + 140f;
+            float w = InventoryCard.x - 2f * pad;
+            var go = Rect(name, parent, Vector2.zero, Vector2.one);
+            Place(go, TopCenter, new Vector2(x, -94f), InventoryCard, TopCenter);
+            var card = go.AddComponent<InventoryCardView>();
+            card.theme = t;
+            card.glow = Img(go.transform, "Glow", t.mote, UiTheme.WithAlpha(t.potion, 0.22f * LinearGlow));
+            card.glow.type = Image.Type.Sliced;
+            card.glow.pixelsPerUnitMultiplier = 0.3f;
+            Inset(card.glow.rectTransform, -24f, -24f, -24f, -24f);
+            card.glow.enabled = false;
+            card.frame = Img(go.transform, "Frame", t.panel, Color.white, raycast: true);
+            card.frame.type = Image.Type.Sliced;
+            Stretch(card.frame.rectTransform);
+            Localize(Line(t, go.transform, "Caption", "", t.titleFont, 20f, t.potion, TopCenter, new Vector2(0f, -16f), new Vector2(w, 30f), 20f), captionKey);
+
+            card.empty = Rect("Empty", go.transform, Vector2.zero, Vector2.one);
+            Localize(Line(t, card.empty.transform, "Title", "", t.titleFont, 30f, t.muted, Center, new Vector2(0f, 30f), new Vector2(w, 44f), 4f), "inventory.empty");
+            Localize(Line(t, card.empty.transform, "Text", "", t.italicFont, 24f, t.muted, Center, new Vector2(0f, -34f), new Vector2(400f, 70f)), "inventory.empty.hint");
+            card.empty.SetActive(false);
+
+            card.content = Rect("Content", go.transform, Vector2.zero, Vector2.one);
+            var c = card.content.transform;
+            card.icon = Img(c, "Icon", null, Color.white);
+            card.icon.preserveAspect = true;
+            Place(card.icon.gameObject, TopLeft, new Vector2(pad, -52f), new Vector2(120f, 120f), TopLeft);
+            card.nameText = Line(t, c, "Name", "Nama", t.titleFont, 34f, CardName, TopLeft, new Vector2(nameX, -72f), new Vector2(w - 140f, 50f), 4f, TextAlignmentOptions.MidlineLeft);
+            card.nameText.textWrappingMode = TextWrappingModes.NoWrap;
+            AutoSize(card.nameText, 20f);
+            card.holdText = Localize(Line(t, c, "Hold", "", t.bodyFont, 21f, t.potion, TopLeft, new Vector2(nameX, -122f), new Vector2(w - 140f, 32f), 10f, TextAlignmentOptions.MidlineLeft), "inventory.hold");
+
+            Place(Divider(t, c, w).gameObject, TopCenter, new Vector2(0f, -188f), new Vector2(w, 14f), Center);
+            // Same font and size on both sides, so the two multi-line texts stay row by row. Eleven rows at most (staff).
+            card.statLabels = Line(t, c, "StatLabels", "", t.bodyFont, 22f, t.muted, TopLeft, new Vector2(pad, -202f), new Vector2(w * 0.6f, 296f), 0f, TextAlignmentOptions.TopLeft);
+            card.statValues = Line(t, c, "StatValues", "", t.bodyFont, 22f, t.text, TopRight, new Vector2(-pad, -202f), new Vector2(w * 0.4f, 296f), 0f, TextAlignmentOptions.TopRight);
+
+            Place(Divider(t, c, w).gameObject, TopCenter, new Vector2(0f, -508f), new Vector2(w, 14f), Center);
+            Localize(Line(t, c, "BuffHeading", "", t.titleFont, 20f, t.brassHi, TopLeft, new Vector2(pad, -520f), new Vector2(w, 30f), 20f, TextAlignmentOptions.MidlineLeft), "inventory.buffs");
+            card.noBuffsText = Localize(Line(t, c, "NoBuffs", "", t.italicFont, 23f, t.muted, TopLeft, new Vector2(pad, -554f), new Vector2(w, 34f), 0f, TextAlignmentOptions.MidlineLeft), "inventory.nobuffs");
+
+            card.buffRows = new InventoryCardView.BuffRow[3]; // every weapon has three buffs
+            for (int i = 0; i < card.buffRows.Length; i++)
+            {
+                var row = Rect("Buff" + (i + 1), c, Vector2.zero, Vector2.one);
+                Place(row, TopLeft, new Vector2(pad, -554f - i * 60f), new Vector2(w, 56f), TopLeft);
+                var icon = Img(row.transform, "Icon", null, Color.white);
+                icon.preserveAspect = true;
+                Place(icon.gameObject, TopLeft, new Vector2(0f, -2f), new Vector2(52f, 52f), TopLeft);
+                var title = Line(t, row.transform, "Title", "", t.titleFont, 20f, CardName, TopLeft, new Vector2(66f, 0f), new Vector2(w - 66f, 28f), 0f, TextAlignmentOptions.MidlineLeft);
+                var effect = Line(t, row.transform, "Effect", "", t.bodyFont, 21f, t.text, TopLeft, new Vector2(66f, -27f), new Vector2(w - 66f, 29f), 0f, TextAlignmentOptions.MidlineLeft);
+                effect.textWrappingMode = TextWrappingModes.NoWrap;
+                AutoSize(effect, 14f);
+                card.buffRows[i] = new InventoryCardView.BuffRow { root = row, icon = icon, title = title, effect = effect };
+            }
+            return card;
         }
 
         // ---------- Pause ----------

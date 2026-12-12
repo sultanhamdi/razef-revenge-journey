@@ -7,7 +7,7 @@ namespace Razef.Player
     [DefaultExecutionOrder(-100)]
     public class PlayerInputReader : MonoBehaviour
     {
-        InputAction move, look, aimZoom, attack, dodge, jump, interact, toggleDebug, pause, swap;
+        InputAction move, look, aimZoom, attack, dodge, jump, interact, toggleDebug, pause, swap, inventory;
 
         public Vector2 Move => move.ReadValue<Vector2>();
         /// <summary>Raw <c>Player/Look</c>: mouse delta in pixels, or the right stick in -1..1.</summary>
@@ -38,6 +38,8 @@ namespace Razef.Player
         public bool PausePressed => pause.WasPressedThisFrame();
         /// <summary><c>Player/SwapWeapon</c> (Q / gamepad RB) was pressed this frame (spec 2026-12-09 slot senjata).</summary>
         public bool SwapPressed => swap.WasPressedThisFrame();
+        /// <summary><c>Player/Inventory</c> (Tab / gamepad View) was pressed this frame (spec 2026-12-12).</summary>
+        public bool InventoryPressed => inventory.WasPressedThisFrame();
 
         void Awake()
         {
@@ -52,6 +54,7 @@ namespace Razef.Player
             toggleDebug = actions.FindAction("Player/ToggleDebug", true);
             pause = actions.FindAction("Player/Pause", true);
             swap = actions.FindAction("Player/SwapWeapon", true);
+            inventory = actions.FindAction("Player/Inventory", true);
         }
 
         void OnEnable() => InputSystem.actions.FindActionMap("Player", true).Enable();

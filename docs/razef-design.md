@@ -23,6 +23,7 @@ Dokumen ini mencatat **semua keputusan desain dan detail implementasi** prototyp
 | Q (gamepad RB) | **Tukar senjata** dengan senjata cadangan [2026-12-09] |
 | 1–4 / klik | Memilih kartu di panel MathGate (←/→ + Enter juga bisa, ↓ ke tombol Tetap Tangan Kosong) |
 | F1 | Toggle AI Debug Mode |
+| Tab (gamepad View) | Inventory: lihat dua slot senjata dan menukarnya. Tab atau Esc menutup |
 | Esc | Jeda (pause). Di sub-halaman pause: kembali ke halaman utama pause |
 | W/S, panah, Enter, mouse | Navigasi semua menu (main menu, pause, layar akhir) |
 
@@ -365,7 +366,12 @@ Gaya **"Lab Alkemis Malam"**: panel kaca gelap berbingkai kuningan dengan stud �
   - Teks ID untuk data game sama persis dengan field di asset (dicek tes), jadi asset tetap jadi sumber angka dan nama ID.
   - Angka desimal mengikuti bahasa: koma untuk Indonesia (`0,8 s`), titik untuk English (`0.8 s`).
   - **Tidak ada em-dash (—)** di teks in-game. Penggantinya titik tengah (·), titik dua, atau belah ketupat. Tes memeriksa kedua tabel, semua prefab UI, dan scene MainMenu.
-- **Satu pengatur pause (ModalStack):** pause menu, panel pilihan, dan layar akhir membuka dan menutup lewat satu tempat, dan game baru berjalan lagi setelah **semua** modal tertutup. Pause tidak bisa dibuka di atas panel pilihan atau layar akhir, dan Esc diabaikan di sana. Selama game di-pause, Altar mengabaikan tombol E, dan tombol 1–4 hanya bekerja kalau panel pilihan ada di paling atas.
+- **Inventory** (Tab, 2026-12-12, [spec](superpowers/specs/2026-12-12-menu-inventory-design.md), keputusan Sultan): game berhenti, lalu dua kartu tampil berdampingan, **Dipegang** dan **Cadangan**.
+  - Tiap kartu: ikon, nama, stat akhir, dan buff (jumlah tumpukan, keuntungan, kerugian). Stat hijau = lebih baik dari senjata polos, merah = lebih buruk. Range Panah dan Tongkat ditulis "Tak terbatas".
+  - Klik kartu cadangan, Enter, atau Q untuk memegangnya. Aturannya sama dengan tukar biasa (cooldown serangan tetap, persentase HP dijaga), hanya jeda antar-tukar 0,3 s tidak berlaku karena waktu berhenti.
+  - Tidak ada membuang senjata atau buff: pilihan MathGate tetap permanen.
+  - Tab tidak bekerja di atas menu jeda, panel pilihan, atau layar akhir, atau saat player mati.
+- **Satu pengatur pause (ModalStack):** pause menu, inventory, panel pilihan, dan layar akhir membuka dan menutup lewat satu tempat, dan game baru berjalan lagi setelah **semua** modal tertutup. Pause tidak bisa dibuka di atas panel pilihan atau layar akhir, dan Esc diabaikan di sana. Selama game di-pause, Altar mengabaikan tombol E, dan tombol 1–4 hanya bekerja kalau panel pilihan ada di paling atas.
 - Pindah scene lewat `SceneFlow`, yang selalu mengembalikan `timeScale` ke 1. Jadi "Menu Utama" dari game yang di-pause tidak membuat menu membeku.
 - **Catatan teknis:**
   - Semua sprite UI (panel 9-slice, garis, belah ketupat, gradien, kabut, vignette, partikel) dibangkitkan dari kode oleh `UIArtBuilder`. Siluet digambar sebagai SVG (`Art/Source/alchemist.svg`) lalu dirender ke PNG.
@@ -797,3 +803,4 @@ Jadi build melee yang memukul keras akan didorong menjauh, build ranged diserang
 - **2026-12-11**: Range Panah dan Tongkat tak terbatas (proyektil terbang sampai kena musuh/dinding), dibedakan lewat kecepatan: panah 35 m/s, tongkat 12 m/s. Kerugian Spread Shot dan Mana Shield pindah dari Range ke Damage (×0,5 / ×0,6). Lantai menghentikan proyektil (bola api meledak di lantai). Total tes: 635.
 - **2026-12-11**: Panah tahan-lepas (tarik busur), kombo 3 hit Pedang (hit ke-3 tusukan ×1,5), block + stamina untuk senjata melee (klik kanan / LT, guard break), rasa tukar senjata (animasi, suara, kilatan HUD), dan jangkauan AI 15 m untuk senjata proyektil. Total tes: 675.
 - **2026-12-11**: Cincin tarik di crosshair sebagai tanda tarikan busur (mengisi, emas + membesar saat penuh). Total tes: 682.
+- **2026-12-12**: Menu Inventory (Tab): dua slot senjata dengan stat akhir dan buff, bisa menukar senjata dari menu. Baris Tab di Cara Main. Total tes: 693.

@@ -110,13 +110,14 @@ namespace Razef.Editor
             ("Space", null, "howto.key.jump"),
             ("E", null, "howto.key.altar"),
             ("1\u20134", null, "howto.key.pick"),
+            ("Tab", null, "howto.key.inventory"),
             ("Esc", null, "howto.key.pause"),
             ("F1", null, "howto.key.debug"),
         };
 
         const int FlowLines = 4, LegendLines = 5;
-        /// <summary>Vertical spacing of the control rows: 10 rows end where the 9 rows at 50 px used to.</summary>
-        const float RowPitch = 45f;
+        /// <summary>Vertical spacing of the control rows: 11 rows end where the 9 rows at 50 px used to.</summary>
+        const float RowPitch = 40f;
 
         static readonly string[] Numerals = { "I", "II", "III", "IV" };
 

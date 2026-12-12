@@ -72,10 +72,11 @@ namespace Razef.Player
         bool swapping;
 
         /// <summary>Takes the reserve weapon in hand (Q / RB). The attack cooldown keeps running, a windup is dropped
-        /// (<see cref="PendingAttack"/>), and HP keeps its share of the new Max HP.</summary>
-        public bool TrySwap()
+        /// (<see cref="PendingAttack"/>), and HP keeps its share of the new Max HP.
+        /// <paramref name="fromMenu"/>: the inventory pauses the game, so the swap gap would never run out there.</summary>
+        public bool TrySwap(bool fromMenu = false)
         {
-            if (Build == null || health == null || !CanSwap(Build.HasReserve, health.IsDead, swapCooldown)) return false;
+            if (Build == null || health == null || !CanSwap(Build.HasReserve, health.IsDead, fromMenu ? 0f : swapCooldown)) return false;
             swapping = true;
             try { Build.Swap(); }
             finally { swapping = false; }

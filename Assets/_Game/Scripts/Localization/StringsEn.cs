@@ -57,6 +57,7 @@ namespace Razef.Localization
             ["howto.key.altar"] = "Grimoire Altar",
             ["howto.key.pick"] = "Pick a card",
             ["howto.key.pause"] = "Pause",
+            ["howto.key.inventory"] = "Inventory",
             ["howto.key.debug"] = "AI Debug",
             ["howto.flow.0"] = "Safe Room: choose your starting weapon",
             ["howto.flow.1"] = "Defeat every enemy",
@@ -95,6 +96,18 @@ namespace Razef.Localization
             ["hud.reserve.buffs"] = "Q · Reserve: {0} (+{1} buffs)",
             ["prompt.altar"] = "GRIMOIRE ALTAR",
 
+            // inventory
+            ["inventory.title"] = "INVENTORY",
+            ["inventory.held"] = "IN HAND",
+            ["inventory.reserve"] = "RESERVE",
+            ["inventory.buffs"] = "BUFFS",
+            ["inventory.nobuffs"] = "No buffs yet",
+            ["inventory.empty"] = "Empty",
+            ["inventory.empty.hint"] = "Your old weapon is kept here when you take a new one.",
+            ["inventory.hold"] = "Enter / Click · Hold",
+            ["inventory.hint"] = "Q · Swap     Tab / Esc · Close",
+            ["inventory.hint.close"] = "Tab / Esc · Close",
+
             // HUD + run status
             ["hud.saferoom"] = "SAFE ROOM",
             ["hud.level"] = "LEVEL {0} / {1}",
@@ -132,6 +145,7 @@ namespace Razef.Localization
             ["stat.lifesteal"] = "Lifesteal",
             ["stat.knockback"] = "Knockback",
             ["stat.homing"] = "Homing",
+            ["stat.unlimited"] = "Unlimited",
 
             // weapons
             ["weapon.fists.name"] = "Fists",
