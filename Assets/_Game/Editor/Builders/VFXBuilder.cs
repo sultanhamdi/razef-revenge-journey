@@ -17,6 +17,11 @@ namespace Razef.Editor
         public const string VfxPrefabDir = "Assets/_Game/Prefabs/VFX";
         public const string MagicOrbPath = "Assets/_Game/Prefabs/Projectiles/MagicOrbProjectile.prefab";
         public const string ArrowProjPath = "Assets/_Game/Prefabs/Projectiles/ArrowProjectile.prefab";
+        public const string EnemyVanguardSlamPath = VfxPrefabDir + "/VFX_EnemyVanguardSlam.prefab";
+        public const string EnemyEliteSlamPath = VfxPrefabDir + "/VFX_EnemyEliteSlam.prefab";
+        public const string EnemyFlankerSlashPath = VfxPrefabDir + "/VFX_EnemyFlankerSlash.prefab";
+        public const string EnemyFlankerBackstabPath = VfxPrefabDir + "/VFX_EnemyFlankerBackstab.prefab";
+        public const string EnemyFrostImpactPath = VfxPrefabDir + "/VFX_EnemyFrostImpact.prefab";
 
         [MenuItem("Razef/Build/VFX")]
         public static void BuildMenu() => BuildAll();
@@ -41,9 +46,18 @@ namespace Razef.Editor
             BuildSwordSlashClean();
             BuildSpearThrustClean();
 
+            // 4. Enemy Attack VFX
+            BuildEnemyVfx(addMat);
+
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
         }
+
+        public static Material EnsureShinyMaterial() =>
+            UrpParticleCopy(AssetDatabase.LoadAssetAtPath<Material>(SlashFx + "Double Slash/Shiny.mat"));
+
+        public static Material EnsureShockwaveMaterial() =>
+            UrpParticleCopy(AssetDatabase.LoadAssetAtPath<Material>(SlashFx + "Explosion Slash/Fire Explosion/Fire Shockwave.mat"));
 
         #region Textures & Materials
         /// <summary>The soft circle every particle effect uses; created on first need.</summary>
@@ -189,6 +203,7 @@ namespace Razef.Editor
         {
             var orbRoot = new GameObject("MagicOrbProjectile");
             var proj = orbRoot.AddComponent<Projectile>();
+            proj.illuminateWhileFlying = true;
             var expPrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/JMO Assets/Cartoon FX Remaster/CFXR Prefabs/Explosions/CFXR Explosion 1.prefab");
             proj.impactVfxPrefab = expPrefab;
 
@@ -594,6 +609,109 @@ namespace Razef.Editor
             root.transform.localScale = Vector3.one;
 
             SavePrefab(root, $"{VfxPrefabDir}/VFX_SpearThrust_Clean.prefab");
+        }
+        #endregion
+
+        #region Enemy Attack VFX Builders
+        static void BuildEnemyVfx(Material addMat)
+        {
+            const string groundHitPath = "Assets/JMO Assets/Cartoon FX Remaster/CFXR Prefabs/Impacts/CFXR2 Ground Hit.prefab";
+            const string fireCrossPath = "Assets/JMO Assets/Cartoon FX Remaster/CFXR Prefabs/Sword Trails/Fire/CFXR4 Sword Hit FIRE (Cross).prefab";
+            const string plainCrossPath = "Assets/JMO Assets/Cartoon FX Remaster/CFXR Prefabs/Sword Trails/Plain/CFXR4 Sword Hit PLAIN (Cross).prefab";
+            const string impactPath = "Assets/Free Slash VFX/Prefabs/Impact.prefab";
+            const string swordSlashPath = VfxPrefabDir + "/VFX_SwordSlash_Clean.prefab";
+
+            // 1. Vanguard Slam: compact ground shockwave + warm amber dust/sparks
+            {
+                var root = new GameObject("VFX_EnemyVanguardSlam");
+                AddVfxChild(root.transform, groundHitPath, "GroundHit", Vector3.zero, Vector3.zero, 0.55f, new Color(1f, 0.72f, 0.35f, 1f));
+                AddRadialSparks(root.transform, "SlamSparks", addMat, new Color(1f, 0.68f, 0.28f, 1f), 14, 4.5f, 0.16f);
+                SavePrefab(root, EnemyVanguardSlamPath);
+            }
+
+            // 2. Vanguard Elite Slam: larger fiery shockwave + crimson cross flare
+            {
+                var root = new GameObject("VFX_EnemyEliteSlam");
+                AddVfxChild(root.transform, groundHitPath, "GroundHit", Vector3.zero, Vector3.zero, 0.72f, new Color(1f, 0.32f, 0.14f, 1f));
+                AddVfxChild(root.transform, fireCrossPath, "FireCross", new Vector3(0f, 0.85f, 0f), Vector3.zero, 0.55f, null);
+                AddRadialSparks(root.transform, "EliteSparks", addMat, new Color(1f, 0.28f, 0.10f, 1f), 20, 5.5f, 0.20f);
+                SavePrefab(root, EnemyEliteSlamPath);
+            }
+
+            // 3. Flanker Normal Slash: fast violet blade arc
+            {
+                var root = new GameObject("VFX_EnemyFlankerSlash");
+                AddVfxChild(root.transform, swordSlashPath, "Slash", Vector3.zero, Vector3.zero, 0.58f, new Color(0.78f, 0.35f, 1f, 1f));
+                SavePrefab(root, EnemyFlankerSlashPath);
+            }
+
+            // 4. Flanker Backstab: crimson-magenta blade arc + cross flare
+            {
+                var root = new GameObject("VFX_EnemyFlankerBackstab");
+                var crimson = new Color(1f, 0.16f, 0.42f, 1f);
+                AddVfxChild(root.transform, swordSlashPath, "Slash", Vector3.zero, Vector3.zero, 0.72f, crimson);
+                AddVfxChild(root.transform, plainCrossPath, "BackstabCross", Vector3.zero, Vector3.zero, 0.55f, crimson);
+                SavePrefab(root, EnemyFlankerBackstabPath);
+            }
+
+            // 5. Shooter Frost Bolt Impact: icy burst when EnemyProjectile hits player or obstacle
+            {
+                var root = new GameObject("VFX_EnemyFrostImpact");
+                var frost = new Color(0.45f, 0.80f, 1f, 1f);
+                AddVfxChild(root.transform, impactPath, "Impact", Vector3.zero, Vector3.zero, 0.52f, frost);
+                AddRadialSparks(root.transform, "FrostSparks", addMat, frost, 12, 3.8f, 0.14f);
+                SavePrefab(root, EnemyFrostImpactPath);
+            }
+        }
+
+        public static GameObject AddVfxChild(Transform parent, string assetPath, string name, Vector3 localPos, Vector3 localEuler, float scale, Color? tint)
+        {
+            var src = AssetDatabase.LoadAssetAtPath<GameObject>(assetPath);
+            if (src == null) return null;
+            var child = Object.Instantiate(src, parent);
+            child.name = name;
+            child.transform.localPosition = localPos;
+            child.transform.localRotation = Quaternion.Euler(localEuler) * src.transform.localRotation;
+            child.transform.localScale = src.transform.localScale * scale;
+            // Strip CFXR_Effect so enemy swings don't trigger camera shake or premature self-destruct.
+            foreach (var mb in child.GetComponentsInChildren<MonoBehaviour>(true))
+                if (mb != null && mb.GetType().Name == "CFXR_Effect") Object.DestroyImmediate(mb);
+            foreach (var ps in child.GetComponentsInChildren<ParticleSystem>(true))
+            {
+                var main = ps.main;
+                main.playOnAwake = true;
+                main.scalingMode = ParticleSystemScalingMode.Hierarchy;
+                if (tint.HasValue) main.startColor = tint.Value;
+            }
+            return child;
+        }
+
+        static void AddRadialSparks(Transform parent, string name, Material mat, Color color, short count, float speed, float size)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            var ps = go.AddComponent<ParticleSystem>();
+            var ren = go.GetComponent<ParticleSystemRenderer>();
+            ren.sharedMaterial = mat;
+            ren.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            var main = ps.main;
+            main.playOnAwake = true;
+            main.loop = false;
+            main.duration = 0.25f;
+            main.startLifetime = 0.22f;
+            main.startSpeed = new ParticleSystem.MinMaxCurve(speed * 0.6f, speed);
+            main.startSize = new ParticleSystem.MinMaxCurve(size * 0.7f, size);
+            main.startColor = color;
+            main.simulationSpace = ParticleSystemSimulationSpace.World;
+            var em = ps.emission;
+            em.rateOverTime = 0f;
+            em.SetBursts(new[] { new ParticleSystem.Burst(0f, count) });
+            var shape = ps.shape;
+            shape.shapeType = ParticleSystemShapeType.Hemisphere;
+            shape.radius = 0.2f;
+            var col = ps.colorOverLifetime;
+            col.enabled = true;
+            col.color = CreateFadeGradient(color, new Color(color.r, color.g, color.b, 0f));
         }
         #endregion
 

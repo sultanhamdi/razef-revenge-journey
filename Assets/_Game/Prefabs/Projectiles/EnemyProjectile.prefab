@@ -46,7 +46,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 9178232089ccc4e4e89e075b380f3846, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Razef.Runtime::Razef.Combat.Projectile
-  impactVfxPrefab: {fileID: 0}
+  impactVfxPrefab: {fileID: 2261211971040367599, guid: d493e655160e8e744ad290804c7adb68, type: 3}
+  illuminateWhileFlying: 0
+  flightLightColor: {r: 0.55, g: 0.3, b: 1, a: 1}
+  flightLightRange: 5
+  flightLightIntensity: 2.2
 --- !u!96 &4919462968888920619
 TrailRenderer:
   serializedVersion: 4

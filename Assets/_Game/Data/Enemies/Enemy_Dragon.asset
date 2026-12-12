@@ -88,7 +88,7 @@ MonoBehaviour:
       cooldown: 1.6
       knockback: 0
       animIndex: 0
-      vfx: {fileID: 0}
+      vfx: {fileID: 2181636819550681683, guid: cafc4eabdc4eeb24eb8039622b7463cd, type: 3}
     breath:
       damage: 18
       range: 10
@@ -106,7 +106,7 @@ MonoBehaviour:
       cooldown: 5
       knockback: 12
       animIndex: 2
-      vfx: {fileID: 3432958286849152088, guid: 87ee7299dd44ed747af24dbb91bcd33b, type: 3}
+      vfx: {fileID: 5627150658098451193, guid: e518b49eb37755f48a18bf4f6eca443c, type: 3}
     phase2Threshold: 0.5
     phase2CooldownScale: 0.7
     phase2WindupScale: 0.8

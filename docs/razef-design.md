@@ -254,7 +254,7 @@ Semua level berada di **satu scene `Game`**. Setiap level adalah **prefab terpis
 | Flanker | 30 | 12 (melee cepat) | 6 | 1,5 | 140° | 12 | 1,0 s | 0,2 s |
 
 - Semua angka disimpan di ScriptableObject `Data/Enemies/*`, jadi bisa diubah dari Inspector.
-- Selama ancang-ancang, model musuh **menyala putih** (emission) sambil memainkan animasi serangan, sehingga serangannya bisa dibaca dan di-dodge.
+- Selama ancang-ancang, masing-masing musuh menampilkan **telegraph VFX spesifik** sesuai senjatanya (tinju menyala + trail & shockwave untuk Vanguard/Elite, ujung tongkat bercahaya + proyektil keluar dari ujung tongkat untuk Shooter, kilatan ujung pedang + tebasan untuk Flanker, serta cakar/mulut/sayap menyala + `AreaTelegraph` lantai untuk Dragon) sehingga serangannya mudah dibaca dan di-dodge tanpa mengubah seluruh badan menjadi putih polos. Kilatan putih singkat `0,1 s` tetap dipakai khusus untuk konfirmasi hit saat musuh terkena serangan player.
 
 ### 7.2 Modul AI (sama untuk semua tipe)
 
@@ -316,7 +316,7 @@ Bentuk rumus di bawah ini tetap. Konstantanya bisa disetel di data musuh.
 
 ### 7.5 Peningkatan combat & Dynamic Difficulty Adjustment [Asumsi, Tambahan]
 Peningkatan perilaku (konstanta di `UtilityTuning`):
-- **Shooter:** setiap tembakan diawali *telegraph* 0,3 detik (badan menyala), lalu membidik **posisi prediksi** player: `posisi + kecepatan × waktu tempuh peluru × aimLead` (`AimMath.Lead`). Bergerak menyamping tidak lagi otomatis menghindari semua peluru, tapi tetap bisa di-dodge karena ada telegraph dan aimLead < 1.
+- **Shooter:** setiap tembakan diawali *telegraph* 0,3 detik (ujung tongkat menyala es sambil mengayunkan tongkat maju), lalu menembak dari ujung tongkat menuju **posisi prediksi** player: `posisi + kecepatan × waktu tempuh peluru × aimLead` (`AimMath.Lead`). Bergerak menyamping tidak lagi otomatis menghindari semua peluru, tapi tetap bisa di-dodge karena ada telegraph dan aimLead < 1.
 - **Flanker:** kalau sudah berputar `flankPatience` = 3 detik tanpa berhasil ke belakang, ia boleh menyerang dari samping (×1, label `STRIKE`). Backstab dari belakang tetap ×1,5. Setelah menyerang ia **mundur** `retreatSeconds` = 1,2 detik ke titik flank lebar (label `FLANK (RETREAT)`): hit-and-run sungguhan.
 - **Vanguard:** saat menunggu token di cincin, ia **bergeser memutar** 30° setiap ±1,2 detik (arah acak, berbalik kalau terhalang), bukan diam. Musuh jadi tersebar dan terus bergerak.
 

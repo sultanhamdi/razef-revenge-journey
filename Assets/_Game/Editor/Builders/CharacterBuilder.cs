@@ -69,7 +69,9 @@ namespace Razef.Editor
                 Model = $"{Giant}/Prefabs/URP/URP - Giant01 - Golem.prefab",
                 HeightScale = 1.15f,
                 Idle = K("Giant@Idle01"), Walk = K("Movement/Walk/Giant@Walk01 - Forward"), Run = K("Movement/Run/Giant@Run01 - Forward"),
-                Attacks = new[] { K("Combat/Giant@UnarmedAttack01") }, Hit = K("Combat/Giant@Damage01"),
+                Attacks = new[] { K("Combat/Giant@UnarmedAttack01") },
+                AttackStart = new[] { 0.10f }, AttackImpact = new[] { 0.55f },
+                Hit = K("Combat/Giant@Damage01"),
                 Die = L("Die", "die"), // the giant pack has no death; humanoid clips retarget
             };
             switch (id)
@@ -105,7 +107,9 @@ namespace Razef.Editor
                         Model = $"{Lich}/Meshes/FreeLich.fbx", Texture = $"{Lich}/Textures/freeUV.png",
                         HeightScale = 0.85f, // its hood and shoulders measure tall: this keeps it a little under the golem
                         Idle = L("Idle", "idle"), Walk = L("Walk", "walk"), Run = L("Run", "run"),
-                        Attacks = new[] { L("Attack01", "attack01") }, Hit = L("GetHit", "GetHit"), Die = L("Die", "die"),
+                        Attacks = new[] { L("Attack01", "attack01") },
+                        AttackStart = new[] { 0.0f }, AttackImpact = new[] { 0.50f },
+                        Hit = L("GetHit", "GetHit"), Die = L("Die", "die"),
                     };
                 case "dragon":
                     return new Art
@@ -115,6 +119,7 @@ namespace Razef.Editor
                         Idle = D("idle01", "Idle01"), Walk = D("walk", "Walk"), Run = D("Run", "Run"),
                         // Index = AreaStrike.animIndex / BossTuning.roarAnimIndex: claw, breath, wing gust, phase-2 roar.
                         Attacks = new[] { D("AttackWingClaw", "Claw Attack"), D("Flame Attack", "Flame Attack"), D("Defend", "Defend"), D("scream", "Scream") },
+                        AttackStart = new[] { 0.0f, 0.0f, 0.0f, 0.0f }, AttackImpact = new[] { 0.40f, 0.30f, 0.48f, 0.30f },
                         Hit = D("GetHit", "Get Hit"), Die = D("die", "Die"),
                     };
                 case "flanker":
@@ -122,7 +127,10 @@ namespace Razef.Editor
                     {
                         Model = $"{Goblin}/prefab/goblin.prefab",
                         Idle = G("idle"), Walk = G("walk"), Run = G("run"),
-                        Attacks = new[] { G("attack_1") }, Hit = G("hit"), Die = G("dead"),
+                        // Attack0: overhead chop (side strike); Attack1: horizontal cross-slash (backstab).
+                        Attacks = new[] { G("attack_1"), G("attack_2") },
+                        AttackStart = new[] { 0.10f, 0.10f }, AttackImpact = new[] { 0.50f, 0.50f },
+                        Hit = G("hit"), Die = G("dead"),
                     };
             }
             throw new System.ArgumentException("No character art for " + id);

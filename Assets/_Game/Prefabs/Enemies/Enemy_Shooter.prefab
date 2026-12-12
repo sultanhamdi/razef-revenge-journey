@@ -142,6 +142,7 @@ GameObject:
   - component: {fileID: 3853075672399457335}
   - component: {fileID: 2470994691065894201}
   - component: {fileID: 1274449518838462211}
+  - component: {fileID: 630018458219657683}
   - component: {fileID: 3589682652742906948}
   - component: {fileID: 6036070193418785029}
   m_Layer: 7
@@ -246,8 +247,10 @@ MonoBehaviour:
   runSpeed: 4
   attackClipLengths:
   - 1.3333334
-  attackStart: []
-  attackImpact: []
+  attackStart:
+  - 0
+  attackImpact:
+  - 0.5
   corpseSeconds: 1.8
 --- !u!114 &3853075672399457335
 MonoBehaviour:
@@ -289,6 +292,35 @@ MonoBehaviour:
   bodies:
   - {fileID: 6725105960930048866}
   projectilePrefab: {fileID: 2293722998019988648, guid: 19cf71603c173ba44ba722d2c8f1e45e, type: 3}
+--- !u!114 &630018458219657683
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2079633928913792821}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 069e253574efec54f97fa9d45a88e4da, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Razef.Runtime::Razef.AI.EnemyAttackVfx
+  archetype: 1
+  isElite: 0
+  primaryColor: {r: 0.35, g: 0.75, b: 1, a: 1}
+  enhancedColor: {r: 0.6, g: 0.4, b: 1, a: 1}
+  chargeRadius: 0.24
+  trailWidth: 0.22
+  chargeSockets:
+  - {fileID: 3142346812608196295}
+  muzzleSocket: {fileID: 3142346812608196295}
+  secondarySockets: []
+  trailSockets: []
+  glowMaterial: {fileID: 2100000, guid: 38e03a91b395fda44a6752697f0ded17, type: 2}
+  glintMaterial: {fileID: 2100000, guid: 61b47bd2792a5a147bcc7c4ed114812c, type: 2}
+  trailMaterial: {fileID: 2100000, guid: 1fb5a79698494d347a8530ecbb91334e, type: 2}
+  meleeImpactVfx: {fileID: 0}
+  enhancedImpactVfx: {fileID: 0}
+  roarVfx: {fileID: 0}
 --- !u!114 &3589682652742906948
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -760,7 +792,8 @@ Transform:
   m_LocalPosition: {x: -50.983036, y: -54.37775, z: -77.06237}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
-  m_Children: []
+  m_Children:
+  - {fileID: 3142346812608196295}
   m_Father: {fileID: 4692318244196173591}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &4237583086508393497
@@ -1603,6 +1636,37 @@ MonoBehaviour:
   m_hasFontAssetChanged: 0
   m_renderer: {fileID: 4010300051138976647}
   m_maskType: 0
+--- !u!1 &8356314281862271574
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 3142346812608196295}
+  m_Layer: 7
+  m_Name: StaffTip
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &3142346812608196295
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8356314281862271574}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 208.583, z: 0}
+  m_LocalScale: {x: 86.333855, y: 86.33386, z: 86.33386}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 4706494720318863943}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &8395618486585916532
 GameObject:
   m_ObjectHideFlags: 0

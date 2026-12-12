@@ -63,5 +63,36 @@ namespace Razef.Tests
             Assert.IsNotNull(material, "buffParticleMaterial: without it a build falls back to Shader.Find");
             Assert.IsTrue(UrpCompatible(material.shader), material.shader.name);
         }
+
+        [Test]
+        public void EnemyAttackVfx_UseUrpShaders_AndDontDrawSquares()
+        {
+            string[] enemyVfxPaths =
+            {
+                VFXBuilder.EnemyVanguardSlamPath,
+                VFXBuilder.EnemyEliteSlamPath,
+                VFXBuilder.EnemyFlankerSlashPath,
+                VFXBuilder.EnemyFlankerBackstabPath,
+                VFXBuilder.EnemyFrostImpactPath,
+                BossBuilder.ClawPath,
+                BossBuilder.BreathPath,
+                BossBuilder.GustPath,
+            };
+            foreach (var path in enemyVfxPaths)
+            {
+                var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+                Assert.IsNotNull(prefab, "missing enemy VFX prefab: " + path);
+                foreach (var m in ParticleMaterials(prefab))
+                {
+                    Assert.IsTrue(UrpCompatible(m.shader), $"{prefab.name} uses {m.name} [{m.shader.name}]");
+                    if (m.shader.name.StartsWith("Universal Render Pipeline/Particles"))
+                    {
+                        bool premultiplied = m.HasProperty("_SrcBlend") && Mathf.Approximately(m.GetFloat("_SrcBlend"), (float)UnityEngine.Rendering.BlendMode.One)
+                                             && m.HasProperty("_Surface") && m.GetFloat("_Surface") > 0.5f;
+                        if (premultiplied) Assert.IsTrue(m.IsKeywordEnabled("_ALPHAPREMULTIPLY_ON"), $"{m.name}: premultiplied blend without _ALPHAPREMULTIPLY_ON");
+                    }
+                }
+            }
+        }
     }
 }

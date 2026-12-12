@@ -750,6 +750,7 @@ Transform:
   - {fileID: 4015524201737321414}
   - {fileID: 1276625038110003657}
   - {fileID: 5103405718545150148}
+  - {fileID: 6026011433253098114}
   m_Father: {fileID: 26936092557274886}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &3775988156525757704
@@ -1319,6 +1320,37 @@ Transform:
   m_Children: []
   m_Father: {fileID: 2597646551695622875}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &4470695318036984641
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 5719406444291872721}
+  m_Layer: 7
+  m_Name: HandVfx_L
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &5719406444291872721
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4470695318036984641}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 0.9431641, y: 0.943164, z: 0.9431641}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 8821547157482804108}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &4637140371347676348
 GameObject:
   m_ObjectHideFlags: 0
@@ -1796,6 +1828,37 @@ Transform:
   - {fileID: 26936092557274886}
   m_Father: {fileID: 3088937621481552257}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &6393069812645699058
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 6026011433253098114}
+  m_Layer: 7
+  m_Name: HandVfx_R
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &6026011433253098114
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6393069812645699058}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 0.9431641, y: 0.9431641, z: 0.94316417}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 8886439034280624651}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &6522314225873392604
 GameObject:
   m_ObjectHideFlags: 0
@@ -2227,6 +2290,7 @@ Transform:
   - {fileID: 2120046944924919687}
   - {fileID: 557179262653995473}
   - {fileID: 8564342764590235208}
+  - {fileID: 5719406444291872721}
   m_Father: {fileID: 6813336092225317246}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &7636135504063918531
@@ -2639,6 +2703,7 @@ GameObject:
   - component: {fileID: 1188594386107126209}
   - component: {fileID: 6655835724322415815}
   - component: {fileID: 6516369576046360399}
+  - component: {fileID: 6867241687492133344}
   - component: {fileID: 228937491516646481}
   - component: {fileID: 7165561701108480985}
   m_Layer: 7
@@ -2743,8 +2808,10 @@ MonoBehaviour:
   runSpeed: 3.5
   attackClipLengths:
   - 1.9666668
-  attackStart: []
-  attackImpact: []
+  attackStart:
+  - 0.1
+  attackImpact:
+  - 0.55
   corpseSeconds: 1.8
 --- !u!114 &1188594386107126209
 MonoBehaviour:
@@ -2788,6 +2855,38 @@ MonoBehaviour:
   - {fileID: 3683414279084916156}
   - {fileID: 6859149171204266038}
   projectilePrefab: {fileID: 2293722998019988648, guid: 19cf71603c173ba44ba722d2c8f1e45e, type: 3}
+--- !u!114 &6867241687492133344
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8421801997874109188}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 069e253574efec54f97fa9d45a88e4da, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Razef.Runtime::Razef.AI.EnemyAttackVfx
+  archetype: 0
+  isElite: 1
+  primaryColor: {r: 1, g: 0.3, b: 0.12, a: 1}
+  enhancedColor: {r: 1, g: 0.16, b: 0.1, a: 1}
+  chargeRadius: 0.36
+  trailWidth: 0.38
+  chargeSockets:
+  - {fileID: 5719406444291872721}
+  - {fileID: 6026011433253098114}
+  muzzleSocket: {fileID: 0}
+  secondarySockets: []
+  trailSockets:
+  - {fileID: 5719406444291872721}
+  - {fileID: 6026011433253098114}
+  glowMaterial: {fileID: 2100000, guid: 38e03a91b395fda44a6752697f0ded17, type: 2}
+  glintMaterial: {fileID: 2100000, guid: 61b47bd2792a5a147bcc7c4ed114812c, type: 2}
+  trailMaterial: {fileID: 2100000, guid: 1fb5a79698494d347a8530ecbb91334e, type: 2}
+  meleeImpactVfx: {fileID: 5041075614757956754, guid: fef7b71bd4e2c04468a819530b6710f3, type: 3}
+  enhancedImpactVfx: {fileID: 0}
+  roarVfx: {fileID: 0}
 --- !u!114 &228937491516646481
 MonoBehaviour:
   m_ObjectHideFlags: 0

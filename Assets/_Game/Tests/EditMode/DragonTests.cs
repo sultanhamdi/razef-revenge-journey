@@ -127,7 +127,9 @@ namespace Razef.Tests
             }
             Assert.AreEqual(360f, d.boss.gust.angle, "the wing gust hits all around");
             Assert.Greater(d.boss.gust.knockback, 0f);
+            Assert.IsNotNull(d.boss.claw.vfx, "claw fire swipe");
             Assert.IsNotNull(d.boss.breath.vfx, "breath fire");
+            Assert.IsNotNull(d.boss.gust.vfx, "wing gust shockwave");
             Assert.IsNotNull(d.boss.firePoolPrefab, "phase 2 fire pools");
             Assert.IsNotNull(d.prefab.GetComponent<AreaTelegraph>(), "ground telegraph");
         }

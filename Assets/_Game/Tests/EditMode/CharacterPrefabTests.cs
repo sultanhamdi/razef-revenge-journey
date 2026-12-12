@@ -254,15 +254,19 @@ namespace Razef.Tests
             CollectionAssert.AreEqual(new[] { 0.53f, 0.90f, 0.48f }, anim.attackImpact);
         }
 
-        /// <summary>Enemies keep their old timing: no start or impact fractions, transitions start at the clip's beginning.</summary>
-        [TestCase("vanguard")] [TestCase("shooter")] [TestCase("dragon")]
-        public void Enemy_AttacksStartAtTheBeginning(string id)
+        /// <summary>Enemies sync their attack clips to their windup impact frames via PlayAttackAt.</summary>
+        [TestCase("vanguard")] [TestCase("vanguard_elite")] [TestCase("shooter")] [TestCase("flanker")] [TestCase("dragon")]
+        public void Enemy_AttacksHaveValidImpactTiming(string id)
         {
             var anim = PrefabOf(id).GetComponent<CharacterAnimator>();
-            Assert.AreEqual(0, anim.attackImpact.Length, id);
-            var controller = (AnimatorController)anim.animator.runtimeAnimatorController;
-            foreach (var t in controller.layers.SelectMany(l => l.stateMachine.anyStateTransitions).Where(t => t.destinationState != null && t.destinationState.name.StartsWith("Attack")))
-                Assert.AreEqual(0f, t.offset, 1e-4f, id);
+            Assert.AreEqual(anim.attackClipLengths.Length, anim.attackStart.Length, id);
+            Assert.AreEqual(anim.attackClipLengths.Length, anim.attackImpact.Length, id);
+            for (int i = 0; i < anim.attackImpact.Length; i++)
+            {
+                Assert.GreaterOrEqual(anim.attackStart[i], 0f, $"{id}[{i}]");
+                Assert.Greater(anim.attackImpact[i], anim.attackStart[i], $"{id}[{i}]");
+                Assert.LessOrEqual(anim.attackImpact[i], 1f, $"{id}[{i}]");
+            }
         }
 
         [Test]
@@ -330,11 +334,28 @@ namespace Razef.Tests
         }
 
         [TestCase("vanguard")] [TestCase("vanguard_elite")] [TestCase("shooter")] [TestCase("flanker")] [TestCase("dragon")]
-        public void Enemy_TelegraphsOnTheModel(string id)
+        public void Enemy_HasAttackVfx_AndHitFlashRenderers(string id)
         {
-            var attack = PrefabOf(id).GetComponent<EnemyAttack>();
+            var prefab = PrefabOf(id);
+            var attack = prefab.GetComponent<EnemyAttack>();
             Assert.IsNotEmpty(attack.bodies, id);
             Assert.IsTrue(attack.bodies.All(r => r is SkinnedMeshRenderer), id);
+
+            var vfx = prefab.GetComponent<EnemyAttackVfx>();
+            Assert.IsNotNull(vfx, $"{id}: EnemyAttackVfx");
+            Assert.IsNotEmpty(vfx.chargeSockets, $"{id}: chargeSockets");
+            Assert.IsTrue(vfx.chargeSockets.All(s => s != null), $"{id}: non-null chargeSockets");
+            Assert.IsNotNull(vfx.glowMaterial, $"{id}: glowMaterial");
+            if (id == "shooter")
+            {
+                Assert.IsNotNull(vfx.muzzleSocket, "shooter: StaffTip muzzleSocket");
+                Assert.Greater(vfx.muzzleSocket.position.y, 2.0f, "shooter: StaffTip rests above head in Idle");
+            }
+            if (id == "dragon")
+            {
+                Assert.IsNotNull(vfx.muzzleSocket, "dragon: MouthTip");
+                Assert.IsNotEmpty(vfx.secondarySockets, "dragon: wing sockets");
+            }
         }
 
         [Test]

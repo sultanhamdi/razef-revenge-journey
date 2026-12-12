@@ -26,7 +26,8 @@ namespace Razef.AI
             if (struck || Brain.Attack.IsBusy) return;
             Motor.FaceImmediate(PlayerPosition);
             float multiplier = fromBehind ? Tuning.backstabMultiplier : 1f;
-            Brain.Attack.StartMelee(Brain.ScaledWindup, Def.attackRange, Brain.ScaledDamage, multiplier, fromBehind);
+            int animIndex = fromBehind ? 1 : 0; // attack_2 (cross-slash) for backstab, attack_1 for side strike
+            Brain.Attack.StartMelee(Brain.ScaledWindup, Def.attackRange, Brain.ScaledDamage, multiplier, fromBehind, animIndex);
             Brain.OnBackstabbed();
             struck = true;
         }

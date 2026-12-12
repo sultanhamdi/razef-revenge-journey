@@ -12,10 +12,13 @@ namespace Razef.Editor
     {
         public const string BreathPath = VFXBuilder.VfxPrefabDir + "/VFX_DragonBreath.prefab";
         public const string FirePoolPath = VFXBuilder.VfxPrefabDir + "/FX_FirePool.prefab";
+        public const string ClawPath = VFXBuilder.VfxPrefabDir + "/VFX_DragonClaw.prefab";
+        public const string GustPath = VFXBuilder.VfxPrefabDir + "/VFX_DragonWingGust.prefab";
         const string DragonPath = "Assets/_Game/Data/Enemies/Enemy_Dragon.asset";
         const string FireMaterialPath = VFXBuilder.VfxMatDir + "/M_VFX_Fire.mat";
         const string SoftCircle = VFXBuilder.VfxArtDir + "/tex_vfx_circle.png";
         const string GustVfx = "Assets/JMO Assets/Cartoon FX Remaster/CFXR Prefabs/Impacts/CFXR2 Ground Hit.prefab";
+        const string FireCrossVfx = "Assets/JMO Assets/Cartoon FX Remaster/CFXR Prefabs/Sword Trails/Fire/CFXR4 Sword Hit FIRE (Cross).prefab";
         const string Inferno = "Assets/ithappy/Inferno_World_Free/Prefabs";
         const string ArchitectureSource = "Assets/_Game/Prefabs/Levels/Dressing/Level_1_Dressing.prefab";
 
@@ -25,14 +28,17 @@ namespace Razef.Editor
             BuilderUtil.EnsureFolder(VFXBuilder.VfxPrefabDir);
             var material = AdditiveGlow();
 
+            var claw = Save(Claw(), ClawPath);
             var breath = Save(Breath(material), BreathPath);
+            var gust = Save(WingGust(material), GustPath);
             var pool = Save(Pool(material), FirePoolPath);
 
             var dragon = AssetDatabase.LoadAssetAtPath<EnemyDefinition>(DragonPath);
             if (dragon != null)
             {
+                dragon.boss.claw.vfx = claw;
                 dragon.boss.breath.vfx = breath;
-                dragon.boss.gust.vfx = AssetDatabase.LoadAssetAtPath<GameObject>(GustVfx);
+                dragon.boss.gust.vfx = gust;
                 dragon.boss.firePoolPrefab = pool;
                 EditorUtility.SetDirty(dragon);
             }
@@ -136,12 +142,87 @@ namespace Razef.Editor
             return mat;
         }
 
-        /// <summary>A 60° cone of fire from the mouth of the 5 m dragon along +Z, about 10 m long (the breath's range),
-        /// for 0.7 s.</summary>
+        /// <summary>Giant fiery wing-claw swipe + ground slam burst for the dragon's Claw strike.</summary>
+        static GameObject Claw()
+        {
+            var root = new GameObject("VFX_DragonClaw");
+            var fiery = new Color(1f, 0.42f, 0.12f, 1f);
+            VFXBuilder.AddVfxChild(root.transform, VFXBuilder.VfxPrefabDir + "/VFX_ClawSwipe.prefab", "ClawSwipe",
+                new Vector3(0f, 1.3f, 2.2f), Vector3.zero, 2.5f, fiery);
+            VFXBuilder.AddVfxChild(root.transform, FireCrossVfx, "FireCross",
+                new Vector3(0f, 1.2f, 2.8f), Vector3.zero, 1.25f, null);
+            VFXBuilder.AddVfxChild(root.transform, GustVfx, "ClawGroundHit",
+                new Vector3(0f, 0.05f, 3.2f), Vector3.zero, 1.2f, fiery);
+            return root;
+        }
+
+        /// <summary>360° expanding shockwave ring (radius 6 m) + wind/ember burst for the dragon's Wing Gust.</summary>
+        static GameObject WingGust(Material material)
+        {
+            var root = new GameObject("VFX_DragonWingGust");
+            VFXBuilder.AddVfxChild(root.transform, GustVfx, "GroundBurst", Vector3.zero, Vector3.zero, 2.2f, new Color(1f, 0.65f, 0.25f, 1f));
+
+            // Expanding horizontal shockwave ring reaching ~6 m radius (12 m diameter)
+            var swMat = VFXBuilder.EnsureShockwaveMaterial() ?? material;
+            var ringGo = new GameObject("ShockwaveRing");
+            ringGo.transform.SetParent(root.transform, false);
+            ringGo.transform.localPosition = new Vector3(0f, 0.25f, 0f);
+            ringGo.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+            var rPs = ringGo.AddComponent<ParticleSystem>();
+            var rRen = ringGo.GetComponent<ParticleSystemRenderer>();
+            rRen.sharedMaterial = swMat;
+            rRen.renderMode = ParticleSystemRenderMode.Billboard;
+            rRen.alignment = ParticleSystemRenderSpace.Local;
+            rRen.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            var rMain = rPs.main;
+            rMain.playOnAwake = true;
+            rMain.loop = false;
+            rMain.duration = 0.5f;
+            rMain.startLifetime = 0.45f;
+            rMain.startSpeed = 0f;
+            rMain.startSize = 12f;
+            rMain.startColor = new Color(1f, 0.72f, 0.35f, 0.9f);
+            var rEm = rPs.emission;
+            rEm.rateOverTime = 0f;
+            rEm.SetBursts(new[] { new ParticleSystem.Burst(0f, 1) });
+            var rShape = rPs.shape;
+            rShape.enabled = false;
+            var rSize = rPs.sizeOverLifetime;
+            rSize.enabled = true;
+            rSize.size = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.EaseInOut(0f, 0.15f, 1f, 1f));
+            var rCol = rPs.colorOverLifetime;
+            rCol.enabled = true;
+            var g = new Gradient();
+            g.SetKeys(
+                new[] { new GradientColorKey(new Color(1f, 0.85f, 0.5f), 0f), new GradientColorKey(new Color(1f, 0.45f, 0.15f), 1f) },
+                new[] { new GradientAlphaKey(0.95f, 0f), new GradientAlphaKey(0f, 1f) });
+            rCol.color = g;
+
+            // Outward radial wind embers
+            var ps = Particles(root.transform, "GustEmbers", material, new Vector3(0f, 0.6f, 0f), Quaternion.Euler(-90f, 0f, 0f));
+            var main = ps.main;
+            main.duration = 0.4f;
+            main.loop = false;
+            main.startLifetime = new ParticleSystem.MinMaxCurve(0.35f, 0.55f);
+            main.startSpeed = new ParticleSystem.MinMaxCurve(10f, 15f);
+            main.startSize = new ParticleSystem.MinMaxCurve(0.35f, 0.75f);
+            main.startColor = new ParticleSystem.MinMaxGradient(new Color(1f, 0.8f, 0.45f), new Color(1f, 0.45f, 0.12f));
+            var em = ps.emission;
+            em.rateOverTime = 0f;
+            em.SetBursts(new[] { new ParticleSystem.Burst(0f, 48) });
+            var shape = ps.shape;
+            shape.shapeType = ParticleSystemShapeType.Circle;
+            shape.radius = 1.0f;
+            FadeToEmber(ps);
+            return root;
+        }
+
+        /// <summary>A 60° cone of fire from the lowered mouth of the 5 m dragon during Flame Attack (Jaw3 at y≈1.75 m,
+        /// z≈3.2 m) along +Z, about 10 m long (the breath's range), for 0.7 s.</summary>
         static GameObject Breath(Material material)
         {
             var root = new GameObject("VFX_DragonBreath");
-            var ps = Particles(root.transform, "Fire", material, new Vector3(0f, 3.2f, 2.6f), Quaternion.Euler(14f, 0f, 0f));
+            var ps = Particles(root.transform, "Fire", material, new Vector3(0f, 1.75f, 3.2f), Quaternion.Euler(6f, 0f, 0f));
             var main = ps.main;
             main.duration = 0.7f;
             main.loop = false;

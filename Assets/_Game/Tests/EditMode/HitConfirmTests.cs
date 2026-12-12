@@ -146,12 +146,11 @@ namespace Razef.Tests
         // ---------- 3.3 enemy flash ----------
 
         [Test]
-        public void FlashColour_StartsWhite_AndFadesToTheTelegraphState()
+        public void FlashColour_StartsWhite_AndFadesToBlack()
         {
-            Assert.AreEqual(Color.white, EnemyAttack.GlowColor(false, 1f));
-            Assert.AreEqual(Color.black, EnemyAttack.GlowColor(false, 0f));
-            Assert.AreEqual(EnemyAttack.TelegraphColor, EnemyAttack.GlowColor(true, 0f), "a telegraph survives the flash");
-            Color mid = EnemyAttack.GlowColor(false, 0.5f);
+            Assert.AreEqual(Color.white, EnemyAttack.GlowColor(1f));
+            Assert.AreEqual(Color.black, EnemyAttack.GlowColor(0f));
+            Color mid = EnemyAttack.GlowColor(0.5f);
             Assert.AreEqual(0.5f, mid.r, 1e-4f);
         }
 

@@ -1075,6 +1075,7 @@ Transform:
   - {fileID: 8049845920408060093}
   - {fileID: 3138641025280891110}
   - {fileID: 4879264964733373718}
+  - {fileID: 5360967997655512018}
   m_Father: {fileID: 7649543464126604386}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &3024440169117192288
@@ -1125,6 +1126,7 @@ GameObject:
   - component: {fileID: 5545696453605457527}
   - component: {fileID: 474044545419088624}
   - component: {fileID: 6903535827929050250}
+  - component: {fileID: 7641586236907817655}
   - component: {fileID: 7709947139919957678}
   - component: {fileID: 6774277227141252103}
   m_Layer: 7
@@ -1229,8 +1231,10 @@ MonoBehaviour:
   runSpeed: 3.5
   attackClipLengths:
   - 1.9666668
-  attackStart: []
-  attackImpact: []
+  attackStart:
+  - 0.1
+  attackImpact:
+  - 0.55
   corpseSeconds: 1.8
 --- !u!114 &5545696453605457527
 MonoBehaviour:
@@ -1274,6 +1278,38 @@ MonoBehaviour:
   - {fileID: 8875769104263272183}
   - {fileID: 6947774234081368620}
   projectilePrefab: {fileID: 2293722998019988648, guid: 19cf71603c173ba44ba722d2c8f1e45e, type: 3}
+--- !u!114 &7641586236907817655
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3038722779271177935}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 069e253574efec54f97fa9d45a88e4da, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Razef.Runtime::Razef.AI.EnemyAttackVfx
+  archetype: 0
+  isElite: 0
+  primaryColor: {r: 1, g: 0.6, b: 0.24, a: 1}
+  enhancedColor: {r: 1, g: 0.45, b: 0.15, a: 1}
+  chargeRadius: 0.28
+  trailWidth: 0.3
+  chargeSockets:
+  - {fileID: 4866632356214397091}
+  - {fileID: 5360967997655512018}
+  muzzleSocket: {fileID: 0}
+  secondarySockets: []
+  trailSockets:
+  - {fileID: 4866632356214397091}
+  - {fileID: 5360967997655512018}
+  glowMaterial: {fileID: 2100000, guid: 38e03a91b395fda44a6752697f0ded17, type: 2}
+  glintMaterial: {fileID: 2100000, guid: 61b47bd2792a5a147bcc7c4ed114812c, type: 2}
+  trailMaterial: {fileID: 2100000, guid: 1fb5a79698494d347a8530ecbb91334e, type: 2}
+  meleeImpactVfx: {fileID: 2221732915967527147, guid: e54943a85c702784f8a849f939e657bf, type: 3}
+  enhancedImpactVfx: {fileID: 0}
+  roarVfx: {fileID: 0}
 --- !u!114 &7709947139919957678
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1729,6 +1765,37 @@ Transform:
   m_Children:
   - {fileID: 4879804910593062532}
   m_Father: {fileID: 2217753931315687438}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &4127485438409374420
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 4866632356214397091}
+  m_Layer: 7
+  m_Name: HandVfx_L
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &4866632356214397091
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4127485438409374420}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1.0661855, y: 1.0661854, z: 1.0661855}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 2208037542773278913}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &4410032839679142919
 GameObject:
@@ -2501,6 +2568,7 @@ Transform:
   - {fileID: 1252865678264381646}
   - {fileID: 5558442318442256617}
   - {fileID: 4700062605384880707}
+  - {fileID: 4866632356214397091}
   m_Father: {fileID: 4496357462394838641}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &7089461172521625836
@@ -2661,6 +2729,37 @@ Transform:
   m_Children:
   - {fileID: 7804332993651497695}
   m_Father: {fileID: 8715237239725157067}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &7774741055863455806
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 5360967997655512018}
+  m_Layer: 7
+  m_Name: HandVfx_R
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &5360967997655512018
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7774741055863455806}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1.0661855, y: 1.0661855, z: 1.0661856}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 7104446615868696267}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &7807279304793642629
 GameObject:

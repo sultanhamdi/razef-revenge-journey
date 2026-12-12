@@ -61,6 +61,7 @@ namespace Razef.Editor
                 var attack = root.AddComponent<Razef.AI.EnemyAttack>();
                 attack.bodies = model.animator.GetComponentsInChildren<SkinnedMeshRenderer>(true);
                 attack.projectilePrefab = projectile;
+                AddEnemyAttackVfx(root, def);
                 root.AddComponent<Razef.AI.EnemyBrain>();
                 AddDebugView(root, s);
                 if (def.archetype == Razef.AI.EnemyArchetype.Dragon) AddTelegraph(root);
@@ -124,6 +125,115 @@ namespace Razef.Editor
             root.AddComponent<Razef.AI.AreaTelegraph>().line = line;
         }
 
+        /// <summary>Wires bone sockets and archetype-specific attack VFX onto an enemy prefab (replaces blank-white body glow).</summary>
+        static void AddEnemyAttackVfx(GameObject root, Razef.AI.EnemyDefinition def)
+        {
+            var vfx = root.AddComponent<Razef.AI.EnemyAttackVfx>();
+            vfx.archetype = def.archetype;
+            vfx.isElite = def.isElite;
+            vfx.glowMaterial = BossBuilder.AdditiveGlow();
+            vfx.glintMaterial = VFXBuilder.EnsureShinyMaterial();
+            vfx.trailMaterial = VFXBuilder.EnsureTrailMaterial();
+
+            switch (def.archetype)
+            {
+                case Razef.AI.EnemyArchetype.Vanguard:
+                {
+                    var left = BoneSocket(root.transform, "B-hand.L", "HandVfx_L", Vector3.zero);
+                    var right = BoneSocket(root.transform, "B-hand.R", "HandVfx_R", Vector3.zero);
+                    vfx.chargeSockets = new[] { left, right };
+                    vfx.trailSockets = new[] { left, right };
+                    if (def.isElite)
+                    {
+                        vfx.primaryColor = new Color(1f, 0.30f, 0.12f);
+                        vfx.enhancedColor = new Color(1f, 0.16f, 0.10f);
+                        vfx.chargeRadius = 0.36f;
+                        vfx.trailWidth = 0.38f;
+                        vfx.meleeImpactVfx = AssetDatabase.LoadAssetAtPath<GameObject>(VFXBuilder.EnemyEliteSlamPath);
+                    }
+                    else
+                    {
+                        vfx.primaryColor = new Color(1f, 0.60f, 0.24f);
+                        vfx.enhancedColor = new Color(1f, 0.45f, 0.15f);
+                        vfx.chargeRadius = 0.28f;
+                        vfx.trailWidth = 0.30f;
+                        vfx.meleeImpactVfx = AssetDatabase.LoadAssetAtPath<GameObject>(VFXBuilder.EnemyVanguardSlamPath);
+                    }
+                    break;
+                }
+                case Razef.AI.EnemyArchetype.Shooter:
+                {
+                    // Exact tip of FreeLich's Staff mesh along Staff bone's local Y (above head in Idle, forward at attack01 t=0.5).
+                    var staffTip = BoneSocket(root.transform, "Staff", "StaffTip", new Vector3(0f, 208.583f, 0f));
+                    vfx.chargeSockets = new[] { staffTip };
+                    vfx.muzzleSocket = staffTip;
+                    vfx.primaryColor = new Color(0.35f, 0.75f, 1f);
+                    vfx.enhancedColor = new Color(0.60f, 0.40f, 1f);
+                    vfx.chargeRadius = 0.24f;
+                    break;
+                }
+                case Razef.AI.EnemyArchetype.Flanker:
+                {
+                    // Exact tip of Goblin's sword mesh in hand.R local space.
+                    var bladeTip = BoneSocket(root.transform, "hand.R", "BladeTip", new Vector3(0.021f, 0.145f, 0.362f));
+                    vfx.chargeSockets = new[] { bladeTip };
+                    vfx.trailSockets = new[] { bladeTip };
+                    vfx.primaryColor = new Color(0.78f, 0.33f, 1f);
+                    vfx.enhancedColor = new Color(1f, 0.12f, 0.38f);
+                    vfx.chargeRadius = 0.18f;
+                    vfx.trailWidth = 0.16f;
+                    vfx.meleeImpactVfx = AssetDatabase.LoadAssetAtPath<GameObject>(VFXBuilder.EnemyFlankerSlashPath);
+                    vfx.enhancedImpactVfx = AssetDatabase.LoadAssetAtPath<GameObject>(VFXBuilder.EnemyFlankerBackstabPath);
+                    break;
+                }
+                case Razef.AI.EnemyArchetype.Dragon:
+                {
+                    var clawL = BoneSocket(root.transform, "WingClaw2_L", "WingClaw_L", Vector3.zero);
+                    var clawR = BoneSocket(root.transform, "WingClaw2_L 1", "WingClaw_R", Vector3.zero);
+                    var mouth = BoneSocket(root.transform, "Jaw3", "MouthTip", Vector3.zero);
+                    var wingL = BoneSocket(root.transform, "Wing3_L", "WingVfx_L", Vector3.zero);
+                    var wingR = BoneSocket(root.transform, "Wing3_L 1", "WingVfx_R", Vector3.zero);
+                    vfx.chargeSockets = new[] { clawL, clawR };
+                    vfx.trailSockets = new[] { clawL, clawR };
+                    vfx.muzzleSocket = mouth;
+                    vfx.secondarySockets = new[] { wingL, wingR };
+                    vfx.primaryColor = new Color(1f, 0.50f, 0.15f);
+                    vfx.enhancedColor = new Color(1f, 0.22f, 0.06f);
+                    vfx.chargeRadius = 0.55f;
+                    vfx.trailWidth = 0.45f;
+                    vfx.roarVfx = AssetDatabase.LoadAssetAtPath<GameObject>(BossBuilder.GustPath);
+                    break;
+                }
+            }
+        }
+
+        static Transform BoneSocket(Transform root, string boneName, string socketName, Vector3 localOffset)
+        {
+            var bone = FindDeep(root, boneName) ?? root;
+            var go = new GameObject(socketName);
+            go.transform.SetParent(bone, false);
+            go.transform.localPosition = localOffset;
+            go.transform.localRotation = Quaternion.identity;
+            // Undo bone world scale (some FBX rigs use 0.01 cm-to-m scale) so local VFX particles stay in world meters.
+            var s = bone.lossyScale;
+            go.transform.localScale = new Vector3(
+                Mathf.Abs(s.x) > 1e-5f ? 1f / s.x : 1f,
+                Mathf.Abs(s.y) > 1e-5f ? 1f / s.y : 1f,
+                Mathf.Abs(s.z) > 1e-5f ? 1f / s.z : 1f);
+            return go.transform;
+        }
+
+        static Transform FindDeep(Transform root, string name)
+        {
+            if (root.name == name) return root;
+            foreach (Transform child in root)
+            {
+                var found = FindDeep(child, name);
+                if (found != null) return found;
+            }
+            return null;
+        }
+
         static void Assign(Razef.AI.EnemyDefinition def, string path)
         {
             def.prefab = AssetDatabase.LoadAssetAtPath<GameObject>(path);
@@ -132,11 +242,13 @@ namespace Razef.Editor
 
         public static void BuildProjectiles(bool overwrite)
         {
-            void Build(string path, string name, float size, Color color)
+            void Build(string path, string name, float size, Color color, string impactVfxPath = null)
             {
                 if (!overwrite && AssetDatabase.LoadAssetAtPath<GameObject>(path) != null) return;
                 var root = new GameObject(name);
-                root.AddComponent<Projectile>();
+                var proj = root.AddComponent<Projectile>();
+                if (!string.IsNullOrEmpty(impactVfxPath))
+                    proj.impactVfxPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(impactVfxPath);
                 // A glowing particle orb with a trail; hits are found by sphere casts, so no collider is needed.
                 VFXBuilder.GlowCore(root.transform, color, size * 2.4f);
                 var trail = root.AddComponent<TrailRenderer>();
@@ -151,7 +263,7 @@ namespace Razef.Editor
                 Save(root, path);
             }
             Build(PlayerProjectilePath, "PlayerProjectile", 0.25f, new Color(0.30f, 0.65f, 1.00f));
-            Build(EnemyProjectilePath, "EnemyProjectile", 0.3f, new Color(0.45f, 0.65f, 1.00f)); // the Lich's frost-blue bolt
+            Build(EnemyProjectilePath, "EnemyProjectile", 0.3f, new Color(0.45f, 0.65f, 1.00f), VFXBuilder.EnemyFrostImpactPath); // the Lich's frost-blue bolt
         }
 
         public static void BuildTrainingDummy()
