@@ -645,6 +645,9 @@ namespace Razef.Editor
             card.nameText.textWrappingMode = TextWrappingModes.NoWrap;
             AutoSize(card.nameText, 20f);
             card.holdText = Localize(Line(t, c, "Hold", "", t.bodyFont, 21f, t.potion, TopLeft, new Vector2(nameX, -122f), new Vector2(w - 140f, 32f), 10f, TextAlignmentOptions.MidlineLeft), "inventory.hold");
+            card.techniqueText = Line(t, c, "Technique", "", t.italicFont, 22f, t.brassHi, TopLeft, new Vector2(nameX, -150f), new Vector2(w - 140f, 32f), 0f, TextAlignmentOptions.MidlineLeft);
+            card.techniqueText.textWrappingMode = TextWrappingModes.NoWrap;
+            AutoSize(card.techniqueText, 15f);
 
             Place(Divider(t, c, w).gameObject, TopCenter, new Vector2(0f, -188f), new Vector2(w, 14f), Center);
             // Same font and size on both sides, so the two multi-line texts stay row by row. Eleven rows at most (staff).

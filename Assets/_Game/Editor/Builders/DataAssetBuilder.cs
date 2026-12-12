@@ -246,7 +246,7 @@ namespace Razef.Editor
                 hitVfx: "Assets/JMO Assets/Cartoon FX Remaster/CFXR Prefabs/Sword Trails/Plain/CFXR4 Sword Hit PLAIN (Cross).prefab",
                 windup: 0.12f, anim: 0, hitStop: 0.05f);
             Weapon("bow", "Bow", "Panah", new Color(0.35f, 0.75f, 0.35f), AttackType.Projectile,
-                damage: 12f, cooldown: 0.3f, range: WeaponDefinition.UnlimitedRange, move: 0.15f, defense: -0.15f, projectileSpeed: 35f, spread: 30f,
+                damage: 18f, cooldown: 0.6f, range: WeaponDefinition.UnlimitedRange, move: 0.15f, defense: -0.15f, projectileSpeed: 35f, spread: 30f,
                 buffIds: new[] { "spread_shot", "sniper_string", "agility_draw" },
                 attackVfx: null,
                 hitVfx: "Assets/Free Slash VFX/Prefabs/Impact.prefab",

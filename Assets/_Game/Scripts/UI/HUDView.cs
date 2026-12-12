@@ -139,11 +139,11 @@ namespace Razef.UI
         void UpdateDrawRing(Razef.Player.PlayerCombat player)
         {
             if (drawRing == null) return;
-            bool drawing = player.IsDrawing;
+            bool drawing = player.IsHolding;
             if (drawRing.gameObject.activeSelf != drawing) drawRing.gameObject.SetActive(drawing);
             if (drawRingTrack != null && drawRingTrack.gameObject.activeSelf != drawing) drawRingTrack.gameObject.SetActive(drawing);
             if (!drawing) { drawFullAt = -1f; return; }
-            float draw = player.DrawFraction;
+            float draw = player.HoldFraction;
             bool full = DrawRing.IsFull(draw);
             if (full && drawFullAt < 0f) drawFullAt = Time.time;
             else if (!full) drawFullAt = -1f;

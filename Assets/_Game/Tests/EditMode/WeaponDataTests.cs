@@ -10,7 +10,7 @@ namespace Razef.Tests
 
         [TestCase("fists", 1.5f, 0.4f, 0f, 0f, 10f)]
         [TestCase("sword", 2.5f, 0.5f, 0f, 0.10f, 15f)]
-        [TestCase("bow", Razef.Stats.WeaponDefinition.UnlimitedRange, 0.3f, 0.15f, -0.15f, 12f)]
+        [TestCase("bow", Razef.Stats.WeaponDefinition.UnlimitedRange, 0.6f, 0.15f, -0.15f, 18f)]
         [TestCase("spear", 4.5f, 0.8f, -0.05f, 0f, 18f)]
         [TestCase("hammer", 3.5f, 1.5f, -0.20f, 0.20f, 30f)]
         [TestCase("staff", Razef.Stats.WeaponDefinition.UnlimitedRange, 1.0f, 0f, 0f, 25f)]

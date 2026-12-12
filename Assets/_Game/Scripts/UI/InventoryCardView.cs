@@ -32,6 +32,7 @@ namespace Razef.UI
         public Image icon;
         public TMP_Text nameText;
         [Tooltip("\"Enter / Klik · Pegang\", only on the reserve card.")] public TMP_Text holdText;
+        [Tooltip("The weapon's special technique, one line.")] public TMP_Text techniqueText;
         public TMP_Text statLabels;
         public TMP_Text statValues;
         public TMP_Text noBuffsText;
@@ -50,6 +51,7 @@ namespace Razef.UI
             icon.sprite = weapon.icon;
             icon.enabled = weapon.icon != null;
             nameText.text = Loc.WeaponName(weapon);
+            techniqueText.text = Loc.WeaponTechnique(weapon);
 
             var lines = StatPreview.Sheet(StatCalculator.Compute(weapon, buffs), StatCalculator.Compute(weapon, null));
             statLabels.text = string.Join("\n", lines.Select(l => l.Label));

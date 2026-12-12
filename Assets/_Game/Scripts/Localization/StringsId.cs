@@ -155,6 +155,13 @@ namespace Razef.Localization
             ["weapon.hammer.name"] = "Palu",
             ["weapon.bow.name"] = "Panah",
             ["weapon.staff.name"] = "Tongkat Sihir",
+            // how to use its special technique (inventory)
+            ["weapon.fists.technique"] = "Klik 3× · pukulan ke-3 membuat musuh limbung",
+            ["weapon.sword.technique"] = "Klik 3× · serangan ke-3 menusuk ×1,5",
+            ["weapon.spear.technique"] = "Klik saat dodge · terjangan menusuk ×1,5",
+            ["weapon.hammer.technique"] = "Tahan klik · hantaman hingga ×1,6",
+            ["weapon.bow.technique"] = "Tahan klik · panah hingga ×2",
+            ["weapon.staff.technique"] = "Tahan klik kanan · lihat area ledakan",
 
             // enemies
             ["enemy.vanguard.name"] = "Vanguard",

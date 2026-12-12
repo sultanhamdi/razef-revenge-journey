@@ -52,6 +52,8 @@ namespace Razef.Localization
         }
 
         public static string WeaponName(WeaponDefinition w) => Lookup($"weapon.{w.id}.name", w.displayName);
+        /// <summary>One line on the weapon's special technique (spec 2026-12-12 ciri khas).</summary>
+        public static string WeaponTechnique(WeaponDefinition w) => Lookup($"weapon.{w.id}.technique", "");
         public static string BuffName(BuffDefinition b) => Lookup($"buff.{b.id}.name", b.displayName);
         public static string BuffBenefit(BuffDefinition b) => Lookup($"buff.{b.id}.benefit", b.benefitText);
         public static string BuffTradeoff(BuffDefinition b) => Lookup($"buff.{b.id}.tradeoff", b.tradeoffText);

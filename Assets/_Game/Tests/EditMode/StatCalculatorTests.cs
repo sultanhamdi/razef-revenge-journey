@@ -49,10 +49,10 @@ namespace Razef.Tests
         {
             var bow = Compute(LoadWeapon("bow"));
             var shot = bow.Scaled(0.2f, 0.5f, 3f);
-            Assert.AreEqual(2.4f, shot.Damage, 1e-4f);
+            Assert.AreEqual(3.6f, shot.Damage, 1e-4f);
             Assert.AreEqual(17.5f, shot.ProjectileSpeed, 1e-4f);
             Assert.AreEqual(bow.Knockback + 3f, shot.Knockback, 1e-4f);
-            Assert.AreEqual(12f, bow.Damage, 1e-4f, "original unchanged");
+            Assert.AreEqual(18f, bow.Damage, 1e-4f, "original unchanged");
             Assert.AreEqual(bow.AttackCooldown, shot.AttackCooldown, 1e-4f);
         }
 

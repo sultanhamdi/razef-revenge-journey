@@ -122,7 +122,7 @@ namespace Razef.Characters
             if (weapon == null) return;
             var plan = combat.CurrentAttack;
             float windup = plan.Windup;
-            bool thrust = plan.ComboStep == SwordCombo.Finisher; // the sword's finisher thrusts like the spear (spec 2026-12-11 §3)
+            bool thrust = !weapon.isUnarmed && plan.ComboStep == SwordCombo.Finisher; // the sword's finisher thrusts like the spear (spec 2026-12-11 §3)
             if (weapon.heldInLeftHand) bow.OnShotStarted(windup);
             else if (type == AttackType.MeleeArc && !weapon.isUnarmed && !thrust)
             {

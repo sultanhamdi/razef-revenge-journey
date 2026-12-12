@@ -154,6 +154,13 @@ namespace Razef.Localization
             ["weapon.hammer.name"] = "Hammer",
             ["weapon.bow.name"] = "Bow",
             ["weapon.staff.name"] = "Magic Staff",
+            // how to use its special technique (inventory)
+            ["weapon.fists.technique"] = "Click 3× · the 3rd punch staggers",
+            ["weapon.sword.technique"] = "Click 3× · the 3rd hit thrusts ×1.5",
+            ["weapon.spear.technique"] = "Click while dodging · lunging thrust ×1.5",
+            ["weapon.hammer.technique"] = "Hold click · slam up to ×1.6",
+            ["weapon.bow.technique"] = "Hold click · arrow up to ×2",
+            ["weapon.staff.technique"] = "Hold right click · shows the blast area",
 
             // enemies
             ["enemy.vanguard.name"] = "Vanguard",

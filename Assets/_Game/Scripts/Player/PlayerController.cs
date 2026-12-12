@@ -39,6 +39,8 @@ namespace Razef.Player
         float dodgeTimeLeft;
         Vector3 knockbackVelocity;
         float knockbackTimeLeft;
+        Vector3 lungeVelocity;
+        float lungeTimeLeft;
         float verticalSpeed;
         float sinceGrounded, sinceJumpPressed = float.PositiveInfinity;
         bool jumpedSinceGrounded, airDashUsed, airDashing, dodgeHop;
@@ -149,6 +151,12 @@ namespace Razef.Player
                 knockbackTimeLeft -= push;
                 motion += knockbackVelocity * push;
             }
+            if (lungeTimeLeft > 0f)
+            {
+                float push = Mathf.Min(dt, lungeTimeLeft);
+                lungeTimeLeft -= push;
+                motion += lungeVelocity * push;
+            }
 
             if (airDashing)
             {
@@ -195,6 +203,16 @@ namespace Razef.Player
             knockbackTimeLeft = KnockbackDuration;
         }
 
+        /// <summary>Carries the player forward with the spear's lunge (spec 2026-12-12 ciri khas §3); unlike a dodge it can
+        /// still be hit. A dodge ends it.</summary>
+        public void Lunge(Vector3 direction, float distance, float duration)
+        {
+            direction.y = 0f;
+            if (duration <= 0f || direction.sqrMagnitude < 1e-6f) return;
+            lungeVelocity = direction.normalized * (distance / duration);
+            lungeTimeLeft = duration;
+        }
+
         /// <summary>Puts the player on the floor under it at once (dying or winning mid-jump: the end screen stops scaled
         /// time, which would leave the body hanging in the air while the death animation plays).</summary>
         public void SnapToGround()
@@ -227,6 +245,7 @@ namespace Razef.Player
             airJumpsUsed = 0;
             safePosition = position;
             AimPoint = position + rotation * Vector3.forward;
+            lungeTimeLeft = 0f;
             if (IsDodging) EndDodge();
         }
 
@@ -235,6 +254,7 @@ namespace Razef.Player
             direction.y = 0f;
             dodgeDirection = direction.sqrMagnitude > 1e-6f ? direction.normalized : Forward;
             dodgeTimeLeft = DodgeDuration;
+            lungeTimeLeft = 0f;
             DodgeCooldownRemaining = DodgeCooldown;
             airDashing = !IsGrounded;
             dodgeHop = !airDashing;

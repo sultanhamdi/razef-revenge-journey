@@ -3,13 +3,14 @@ using Razef.Player;
 
 namespace Razef.Tests
 {
-    /// <summary>Spec 2026-12-11 §1: hold to draw the bow (full in 0.6 s), release to shoot; a full draw is the GDD shot.</summary>
+    /// <summary>Spec 2026-12-11 §1: hold to draw the bow (full in 0.6 s), release to shoot. Spec 2026-12-12 ciri khas §1:
+    /// a tap does 18, a full draw 36.</summary>
     public class BowShotTests
     {
-        [TestCase(0f, 0.2f, 0.5f)]
-        [TestCase(0.5f, 0.6f, 0.75f)]
-        [TestCase(1f, 1f, 1f)]
-        [TestCase(2f, 1f, 1f)]
+        [TestCase(0f, 1f, 0.5f)]
+        [TestCase(0.5f, 1.5f, 0.75f)]
+        [TestCase(1f, 2f, 1f)]
+        [TestCase(2f, 2f, 1f)]
         public void Scales_FollowTheDraw(float draw, float damage, float speed)
         {
             Assert.AreEqual(damage, BowShot.DamageScale(draw), 1e-4f, "damage");
@@ -60,16 +61,15 @@ namespace Razef.Tests
             Assert.AreEqual(0f, bow.Draw, 1e-4f);
         }
 
-        /// <summary>Spamming clicks must be worse than drawing in full (§1: 13.3 vs 8 DPS at the bow's 0.3 s cooldown).</summary>
+        /// <summary>18 for a tap, 36 for a full draw, and neither out-damages the other over time (30 DPS both).</summary>
         [Test]
-        public void FullDraw_BeatsSpamming()
+        public void TapAndFullDraw_AreWorthTheSame()
         {
-            const float damage = 12f, cooldown = 0.3f;
-            float full = damage / (BowShot.DrawTime + cooldown);
-            float spam = damage * BowShot.DamageScale(0f) / cooldown;
-            Assert.AreEqual(13.33f, full, 0.01f);
-            Assert.AreEqual(8f, spam, 1e-3f);
-            Assert.Greater(full, spam);
+            var bow = TestData.Compute(TestData.LoadWeapon("bow"));
+            float tap = bow.Damage * BowShot.DamageScale(0f), full = bow.Damage * BowShot.DamageScale(1f);
+            Assert.AreEqual((18f, 36f), (tap, full));
+            Assert.AreEqual(30f, tap / bow.AttackCooldown, 1e-3f);
+            Assert.AreEqual(30f, full / (BowShot.DrawTime + bow.AttackCooldown), 1e-3f);
         }
     }
 }

@@ -25,8 +25,10 @@ namespace Razef.Player
         HitStop hitStop;
         PlayerBlock block;
         readonly BowShot bow = new BowShot();
-        readonly SwordCombo combo = new SwordCombo();
-        float sinceReady;          // seconds since the attack cooldown ran out (the sword combo's window)
+        readonly HammerCharge hammer = new HammerCharge();
+        readonly SpearLunge lunge = new SpearLunge();
+        readonly SwordCombo combo = new SwordCombo(); // the sword's and the fists' chain
+        float sinceReady;          // seconds since the attack cooldown ran out (the combo's window)
         bool attackWasHeld;
         WeaponDefinition lastWeapon;
         int swings;          // attacks fired so far: the hammer shakes the camera once per swing, not once per enemy
@@ -46,13 +48,20 @@ namespace Razef.Player
         public PlayerBuild Build { get; private set; }
         /// <summary>The attack being thrown: its windup, clip, combo hit and scaling (spec 2026-12-11).</summary>
         public AttackPlan CurrentAttack { get; private set; } = AttackPlan.Plain(0f, 0);
+        /// <summary>The stats of the attack being thrown, scaled by its plan; null before the first attack.</summary>
+        public ComputedStats CurrentStats { get; private set; }
         /// <summary>A windup is running (its hit hasn't landed yet).</summary>
         public bool AttackPending => pending.Active;
         /// <summary>The bow's string is being drawn (spec 2026-12-11 §1).</summary>
         public bool IsDrawing => bow.Drawing;
         /// <summary>How far the bow is drawn, 0..1.</summary>
         public float DrawFraction => bow.Draw;
-        /// <summary>The sword combo's last hit (1..3), 0 when it starts over.</summary>
+        /// <summary>The hammer is being charged (spec 2026-12-12 ciri khas §2).</summary>
+        public bool IsCharging => hammer.Drawing;
+        /// <summary>Attack is held back, by the bow or the hammer, and how far (the ring around the crosshair).</summary>
+        public bool IsHolding => bow.Drawing || hammer.Drawing;
+        public float HoldFraction => hammer.Drawing ? hammer.Draw : bow.Draw;
+        /// <summary>The combo's last hit (1..3), 0 when it starts over.</summary>
         public int ComboStep => combo.Step;
         public PlayerBlock Block => block;
         public float AttackCooldownRemaining { get; private set; }
@@ -109,6 +118,7 @@ namespace Razef.Player
             visual = GetComponent<PlayerWeaponVisual>();
             if (!TryGetComponent(out hitStop)) hitStop = gameObject.AddComponent<HitStop>();
             if (!TryGetComponent(out block)) block = gameObject.AddComponent<PlayerBlock>();
+            if (!TryGetComponent<StaffBlastPreview>(out _)) gameObject.AddComponent<StaffBlastPreview>();
             WatchDodges();
         }
 
@@ -142,15 +152,22 @@ namespace Razef.Player
         {
             dodges++;
             CancelPending();
-            bow.Cancel();
+            CancelHold();
             combo.Reset();
+        }
+
+        void CancelHold()
+        {
+            bow.Cancel();
+            hammer.Cancel();
         }
 
         // Death stops time (end screen), so the windup never reaches its impact: cancel now (review I1).
         void OnDied(Health _)
         {
             CancelPending();
-            bow.Cancel();
+            CancelHold();
+            lunge.Reset();
             combo.Reset();
         }
 
@@ -167,7 +184,8 @@ namespace Razef.Player
         void OnDisable()
         {
             pending.Reset();
-            bow.Cancel();
+            CancelHold();
+            lunge.Reset();
             combo.Reset();
         }
 
@@ -214,7 +232,8 @@ namespace Razef.Player
             if (Build.Weapon != lastWeapon)
             {
                 lastWeapon = Build.Weapon;
-                bow.Cancel();
+                CancelHold();
+                lunge.Reset();
                 combo.Reset();
             }
             WeaponEquipped?.Invoke(Build.Weapon);
@@ -228,7 +247,7 @@ namespace Razef.Player
             {
                 // A menu opened mid-draw (pause, MathGate): the arrow is dropped, and a click that closes the menu
                 // doesn't start a new draw (spec 2026-12-11 §1).
-                bow.Cancel();
+                CancelHold();
                 attackWasHeld = held;
                 return;
             }
@@ -242,10 +261,45 @@ namespace Razef.Player
             if (Build != null && input.SwapPressed) TrySwap();
             if (Build == null) return;
 
+            bool pressed = held && !attackWasHeld;
             attackWasHeld = held;
+            string id = Build.Weapon != null ? Build.Weapon.id : null;
             if (Build.Weapon != null && Build.Weapon.heldInLeftHand) UpdateBow(dt, held);
+            else if (id == HammerCharge.WeaponId) UpdateHammer(dt, held);
+            else if (id == SpearLunge.WeaponId && lunge.Tick(dt, controller.IsDodging, pressed, CanAttackNow)) ThrowLunge();
             else if (held && !controller.IsDodging)
                 TryAttack(controller.AimDirection);
+        }
+
+        bool CanAttackNow => !health.IsDead && !pending.Active && AttackCooldownRemaining <= 0f && (block == null || !block.IsBlocking);
+
+        /// <summary>Hold to charge, release to slam (spec 2026-12-12 ciri khas §2); raising the guard drops the charge.</summary>
+        void UpdateHammer(float dt, bool held)
+        {
+            bool guard = block != null && block.IsBlocking;
+            if (hammer.Drawing)
+            {
+                if (health.IsDead || controller.IsDodging || guard) hammer.Cancel();
+                else if (held) hammer.Tick(dt);
+                else Slam(hammer.Release());
+                return;
+            }
+            if (held && !guard && CanDraw(health.IsDead, controller.IsDodging, pending.Active, AttackCooldownRemaining)) hammer.Begin();
+        }
+
+        void Slam(float charge)
+        {
+            var slam = AttackPlan.Plain(WindupFor(Build.Weapon, Build.Stats), Build.Weapon.attackAnimation);
+            Begin(controller.AimDirection, Build.Stats, HammerCharge.Plan(slam, charge, Build.Stats.Knockback));
+        }
+
+        /// <summary>The thrust out of a dodge: the player dashes at the target while the spear comes forward
+        /// (spec 2026-12-12 ciri khas §3).</summary>
+        void ThrowLunge()
+        {
+            var direction = controller.AimDirection;
+            controller.Lunge(direction, SpearLunge.Distance, SpearLunge.Windup);
+            Begin(direction, Build.Stats, SpearLunge.Plan(Build.Weapon.attackAnimation));
         }
 
         /// <summary>Hold to draw, release to shoot (spec 2026-12-11 §1). Holding through the cooldown draws the next arrow.</summary>
@@ -285,6 +339,7 @@ namespace Razef.Player
             {
                 // Scripted checks and a direct call: a full draw.
                 var full = AttackPlan.Plain(0f, Build.Weapon.attackAnimation);
+                full.DamageScale = BowShot.DamageScale(1f);
                 Begin(direction, stats, full);
                 return true;
             }
@@ -292,10 +347,11 @@ namespace Razef.Player
             return true;
         }
 
-        /// <summary>The next attack's plan: the weapon's windup and clip, and for the sword its combo hit (spec 2026-12-11 §3).</summary>
+        /// <summary>The next attack's plan: the weapon's windup and clip, and for the sword and fists their combo hit.</summary>
         AttackPlan PlanFor(WeaponDefinition weapon, ComputedStats stats)
         {
             var plan = AttackPlan.Plain(WindupFor(weapon, stats), weapon != null ? weapon.attackAnimation : 0);
+            if (weapon != null && weapon.id == FistCombo.WeaponId) return FistCombo.Plan(plan, combo.Next(sinceReady));
             if (weapon == null || weapon.id != SwordCombo.WeaponId) return plan;
             plan.ComboStep = combo.Next(sinceReady);
             if (plan.ComboStep == SwordCombo.Finisher)
@@ -316,11 +372,13 @@ namespace Razef.Player
             else direction.Normalize();
             LastAttackDirection = direction;
 
-            AttackCooldownRemaining = stats.AttackCooldown;
+            float cooldown = stats.AttackCooldown * plan.CooldownScale;
+            AttackCooldownRemaining = cooldown;
             sinceReady = 0f;
             CurrentAttack = plan;
-            var shot = plan.Scales ? stats.Scaled(plan.DamageScale, plan.SpeedScale, plan.KnockbackAdd) : stats;
-            AttackStarted?.Invoke(stats.AttackType, stats.AttackCooldown);
+            var shot = plan.Scales ? stats.Scaled(plan.DamageScale, plan.SpeedScale, plan.KnockbackAdd, plan.AreaScale) : stats;
+            CurrentStats = shot;
+            AttackStarted?.Invoke(stats.AttackType, cooldown);
 
             float windup = plan.Windup;
             if (stats.AttackType == AttackType.MagicProjectile && windup > 0f)
@@ -382,6 +440,7 @@ namespace Razef.Player
                 OnDamageDealt = (target, dealt) => OnDamageDealt(target, dealt, weapon, swing, hitStopScale),
                 SpawnPosition = customSpawn,
                 ShotDirection = shotDirection,
+                Stagger = CurrentAttack.Stagger,
             });
             AttackExecuted?.Invoke(stats.AttackType, stats.AttackCooldown);
         }
@@ -410,7 +469,7 @@ namespace Razef.Player
                 lastShakenSwing = swing;
                 var cam = controller != null && controller.AimCamera != null ? controller.AimCamera : Camera.main;
                 if (cam != null && cam.TryGetComponent<Razef.Core.CameraFollow>(out var follow))
-                    follow.Shake(weapon.hitShake, HitShakeDuration);
+                    follow.Shake(weapon.hitShake * hitStopScale, HitShakeDuration);
             }
         }
 

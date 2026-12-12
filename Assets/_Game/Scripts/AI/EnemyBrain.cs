@@ -10,7 +10,7 @@ namespace Razef.AI
     /// archetype's actions and switches the FSM to the winner (with hysteresis); the active state ticks every frame.</summary>
     [RequireComponent(typeof(Health), typeof(EnemyPerception), typeof(EnemyMotor))]
     [RequireComponent(typeof(EnemyAttack))]
-    public class EnemyBrain : MonoBehaviour
+    public class EnemyBrain : MonoBehaviour, IStaggerReceiver
     {
         public const float DecisionInterval = 0.2f;
         const float ChestHeight = 1.2f;
@@ -20,6 +20,24 @@ namespace Razef.AI
         EnemyState state;
         float nextDecision;
         CoverFatigueTracker coverFatigue;
+        readonly Stagger stagger = new Stagger();
+        bool staggered;
+
+        /// <summary>Off balance (the fists' third hit, spec 2026-12-12 ciri khas §5): drops its swing and its squad token
+        /// and stands still for a moment. The dragon is too big for it.</summary>
+        public bool IsStaggered => staggered;
+
+        public void Stagger(float seconds)
+        {
+            if (Definition == null || Health.IsDead || Definition.archetype == EnemyArchetype.Dragon) return;
+            if (!stagger.TryStart(Time.time, seconds)) return;
+            staggered = true;
+            FeintUntil = float.NegativeInfinity;
+            Attack.Cancel();
+            SwitchTo(ActionId.Patrol); // leaving the old state gives its attack token back
+            Motor.Stop();
+            Razef.Characters.StaggerWobble.Play(gameObject, seconds);
+        }
 
         public Vector3 PlayerChest => Player.transform.position + Vector3.up * ChestHeight;
 
@@ -52,7 +70,7 @@ namespace Razef.AI
         public ActionScores Scores { get; } = new ActionScores();
         public ActionId CurrentAction { get; private set; } = ActionId.Patrol;
         public UtilityContext LastContext { get; private set; }
-        public string StateLabel => state?.Label ?? "IDLE";
+        public string StateLabel => staggered ? "STAGGER" : state?.Label ?? "IDLE";
         public string TargetLabel => state?.Target ?? "None";
         public bool AttackReady => Definition != null && !Attack.IsBusy && Time.time - Attack.LastAttackTime >= Definition.attackCooldown * Difficulty.CooldownScale;
 
@@ -181,6 +199,13 @@ namespace Razef.AI
             if (Definition == null || Health.IsDead) return;
             float dt = Time.deltaTime;
             if (dt <= 0f) return;
+            if (staggered)
+            {
+                if (stagger.IsActive(Time.time)) return;
+                staggered = false;
+                SwitchTo(ActionId.Patrol);
+                nextDecision = Time.time;
+            }
 
             if (Time.time >= nextDecision)
             {

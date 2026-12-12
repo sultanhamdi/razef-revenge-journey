@@ -26,4 +26,10 @@ namespace Razef.Combat
     {
         void ApplyKnockback(Vector3 direction, float force);
     }
+
+    /// <summary>Can be knocked off balance for a moment (spec 2026-12-12 ciri khas §5).</summary>
+    public interface IStaggerReceiver
+    {
+        void Stagger(float seconds);
+    }
 }

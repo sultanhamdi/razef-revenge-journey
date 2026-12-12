@@ -854,7 +854,7 @@ namespace Razef.Player
                 if (attackType == AttackType.Radial)
                 {
                     vfx.transform.localScale = Vector3.one * HammerBurstScale;
-                    float aoeRadius = combat?.Build?.Stats?.AoERadius ?? weapon.aoeRadius;
+                    float aoeRadius = (combat?.CurrentStats ?? combat?.Build?.Stats)?.AoERadius ?? weapon.aoeRadius;
                     if (aoeRadius > 0f)
                         GroundRing.Show(new Vector3(transform.position.x, transform.position.y + 0.05f, transform.position.z), aoeRadius,
                             TrailColor(), trailMaterial != null ? trailMaterial : GetParticleMaterial());

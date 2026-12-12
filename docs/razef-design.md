@@ -16,7 +16,7 @@ Dokumen ini mencatat **semua keputusan desain dan detail implementasi** prototyp
 | WASD | Bergerak relatif kamera (W = ke arah pandang kamera, A/D = geser ke samping, S = mundur) |
 | Mouse | Memutar kamera dan membidik (serangan mengarah ke crosshair di tengah layar) |
 | Klik kanan (tahan, gamepad LT) | Panah dan Tongkat: mode bidik, kamera zoom ke bahu. Pedang, Tombak, Palu, Tinju: **block** [2026-12-11] |
-| Klik kiri | Menyerang. Panah: **tahan untuk menarik, lepas untuk menembak** [2026-12-11]. Pedang: klik beruntun = kombo 3 hit |
+| Klik kiri | Menyerang. Panah dan Palu: **tahan untuk mengisi tenaga, lepas untuk menyerang** [2026-12-12]. Pedang dan Tinju: klik beruntun = kombo 3 hit. Tombak: klik saat dodge = terjangan (§4) |
 | Shift (gamepad B) | **Dodge/dash** [Asumsi] |
 | Space (gamepad A) | **Loncat** [Asumsi] |
 | E | Interaksi dengan Altar |
@@ -105,7 +105,7 @@ HP **terbawa** antar level. Pemulihan HP hanya dari heal 30% per level dan Lifes
 | Senjata | Range | Jeda | Move | Def | Dmg | Cara menyerang |
 |---|---|---|---|---|---|---|
 | **Pedang** | 2,5 | 0,5 s | +0% | +10% | 15 | Mengenai semua musuh dalam busur 90° di depan |
-| **Panah** | Tak terbatas [Tambahan] | 0,3 s | +15% | −15% | 12 | Proyektil cepat (35 m/s [Tambahan]) yang terbang sampai mengenai musuh atau dinding |
+| **Panah** | Tak terbatas [Tambahan] | 0,6 s [Tambahan] (GDD 0,3) | +15% | −15% | 18 [Tambahan] (GDD 12), tarikan penuh 36 | Proyektil cepat (35 m/s [Tambahan]) yang terbang sampai mengenai musuh atau dinding |
 | **Tombak** | 4,5 | 0,8 s | −5% | +0% | 18 | Menembus semua musuh dalam satu garis (lebar 1 unit [Asumsi]) |
 | **Palu** | 3,5 (360°) | 1,5 s | −20% | +20% | 30 | Mengenai semua musuh di sekeliling, dengan knockback (gaya 8 [Asumsi]) |
 | **Tongkat** | Tak terbatas [Tambahan] | 1,0 s | +0% | +0% | 25 | Jeda cast 0,2 s, lalu proyektil lambat (12 m/s [Tambahan]) yang meledak dengan radius 2,5 [Asumsi] saat mengenai musuh atau dinding |
@@ -118,9 +118,9 @@ Range Palu adalah radius area 360°. Radius ini yang diperbesar oleh buff Earthq
 
 - **Tarik busur (Panah).**
   - Tahan klik kiri untuk menarik tali, penuh dalam 0,6 s [Asumsi]. Lepas untuk menembak; panah langsung terbang, tanpa ancang-ancang lagi.
-  - Damage = Damage × lerp(0,2; 1; tarikan) dan kecepatan = 35 × lerp(0,5; 1; tarikan) [Asumsi]. Tarikan penuh = angka GDD (12 damage, 35 m/s). Semua buff tetap berlaku.
-  - Jeda 0,3 s (GDD) dihitung sejak panah dilepas. Menahan tombol melewati jeda langsung menarik panah berikutnya.
-  - DPS tarikan penuh ±13,3, spam klik ±8, jadi Panah tidak lagi lebih kuat dari senjata lain meski range-nya tak terbatas.
+  - Damage = Damage × lerp(1; 2; tarikan) dan kecepatan = 35 × lerp(0,5; 1; tarikan) [Asumsi]. Klik cepat = **18**, tarikan penuh = **36** (keputusan Sultan, 2026-12-12; sebelumnya tarikan penuh = 12 sesuai GDD). Semua buff tetap berlaku.
+  - Jeda 0,6 s (GDD 0,3 s) dihitung sejak panah dilepas. Menahan tombol melewati jeda langsung menarik panah berikutnya.
+  - DPS klik cepat dan tarikan penuh sama-sama ±30. Dengan jeda 0,3 s, spam klik 18 akan mencapai 60 DPS, tiga kali senjata lain; karena itu jedanya dinaikkan. Tarikan penuh tetap lebih baik untuk menembak dari jauh: panahnya dua kali lebih cepat dan damage-nya masuk sekaligus.
   - Tarikan batal tanpa tembakan saat dodge, tukar senjata, mati, atau membuka pause/MathGate.
   - Tanda di layar: cincin di sekeliling crosshair mengisi searah jarum jam selama tali ditarik (warna kuningan). Saat penuh, cincin berubah emas terang dan membesar sebentar (×1,3 → ×1 dalam 0,15 s) [Asumsi]. Cincin hilang begitu panah dilepas atau tarikan batal (`DrawRing`, `HUDView.UpdateDrawRing`).
   - Untuk AI, jangkauan player dengan Panah atau Tongkat dihitung 15 m (`ComputedStats.ProjectileThreatReach`), supaya Vanguard Bait & Punish tidak berjalan 200 m menjauh.
@@ -140,6 +140,23 @@ Range Palu adalah radius area 360°. Radius ini yang diperbesar oleh buff Earthq
   - Animasi `DefendStart`/`DefendMaintain`/`DefendHit` (pack Wizard) di layer `UpperBody`. Ada percikan VFX hit senjata dan suara logam (`metalPot`); guard break berbunyi `metalLatch`.
   - Musuh belum bereaksi terhadap block.
 - **Tukar senjata (Q / RB).** Senjata baru membesar dari 0 dengan pantulan kecil (1,1 → 1) dalam 0,3 s (`SwapPop`), baris senjata dan cadangan di HUD berkilat putih, dan suara `drawKnife`.
+
+**Ciri khas senjata (2026-12-12, keputusan Sultan, [spec](superpowers/specs/2026-12-12-ciri-khas-senjata-design.md)).** Setiap senjata kini punya satu teknik sendiri, ditulis satu baris di kartu Inventory. Semua angka di bawah [Asumsi].
+
+- **Palu: hantaman bertenaga.** Tahan klik untuk mengangkat palu, penuh dalam 0,8 s (cincin yang sama dengan busur), lepas untuk menghantam dengan ancang-ancang biasa 0,35 s.
+  - Klik cepat = hantaman GDD. Penuh: damage ×1,6 (48), radius ×1,3 (4,55 m), knockback ×1,5, hit-stop dan guncangan ×1,5.
+  - Knockback dikali dari nilai palunya, jadi dengan Lightweight Alloy tetap 0.
+  - DPS hampir sama (20 → ±21). Keuntungannya satu hantaman besar yang lebih luas, bukan damage total.
+  - Batal tanpa serangan saat dodge, block, tukar senjata, mati, atau pause.
+- **Tombak: terjangan.** Klik **saat dodge** atau paling lambat 0,2 s sesudahnya: player melesat 2,5 m ke arah bidikan sambil menusuk.
+  - Damage ×1,5 (27), ancang-ancang 0,16 s, knockback 3, hit-stop ×1,5. Jeda serangan biasa tetap berlaku.
+  - Terjangan tidak kebal; hanya dodge-nya yang kebal.
+  - Tombol yang sudah ditahan sejak sebelum dodge tetap menghasilkan tusukan biasa.
+- **Tongkat: lingkaran ledakan.** Selama membidik (klik kanan), lingkaran di lantai menunjukkan tempat dan radius ledakan bola api. Hijau = kosong, emas = ada musuh di dalamnya. Lingkaran hilang kalau bola api tidak akan mengenai apa pun atau meledak terlalu tinggi dari lantai.
+- **Tinju: pukulan beruntun.** Dua pukulan cepat (jeda 0,3 s), lalu pukulan ketiga yang lebih berat (jeda 0,6 s, knockback 2) dan membuat musuh **limbung** 0,5 s.
+  - Musuh yang limbung berhenti, badannya goyah, serangannya batal, dan token serangannya dilepas untuk temannya. Sesudahnya kebal limbung 2 s, jadi tidak bisa dikunci terus. Naga tidak bisa limbung.
+  - Tiga jeda itu tetap berjumlah 3 × 0,4 s, jadi DPS tetap 25 seperti GDD.
+- **Pedang** sudah punya kombo 3 hit, **Panah** tarikan busur (di atas).
 
 **Ancang-ancang serangan [Asumsi] (2026-12-06, [spec](superpowers/specs/2026-12-06-animasi-serangan-per-senjata-design.md)).** Damage, VFX, dan suara tidak lagi muncul saat klik, tapi saat tangan atau senjata sampai di sasaran (`WeaponDefinition.windup`): Tinju 0,10 s, Pedang 0,12 s, Tombak 0,20 s, Palu 0,35 s, Panah 0,10 s. Tongkat memakai jeda cast 0,2 s dari GDD sebagai ancang-ancangnya. Jeda serangan tetap dihitung sejak klik, jadi angka GDD tidak berubah. Arah serangan diambil dari crosshair saat hantaman. Serangan batal kalau player mati saat hantaman atau melakukan dodge kapan saja selama ancang-ancang (juga dodge yang sudah selesai sebelum hantaman). Saat game di-pause, hantaman ikut menunggu. Ancang-ancang selalu lebih pendek dari jeda serangan, juga dengan buff Dual Wield (0,25 s) dan Lightning Thrust (0,24 s).
 
@@ -804,3 +821,4 @@ Jadi build melee yang memukul keras akan didorong menjauh, build ranged diserang
 - **2026-12-11**: Panah tahan-lepas (tarik busur), kombo 3 hit Pedang (hit ke-3 tusukan ×1,5), block + stamina untuk senjata melee (klik kanan / LT, guard break), rasa tukar senjata (animasi, suara, kilatan HUD), dan jangkauan AI 15 m untuk senjata proyektil. Total tes: 675.
 - **2026-12-11**: Cincin tarik di crosshair sebagai tanda tarikan busur (mengisi, emas + membesar saat penuh). Total tes: 682.
 - **2026-12-12**: Menu Inventory (Tab): dua slot senjata dengan stat akhir dan buff, bisa menukar senjata dari menu. Baris Tab di Cara Main. Total tes: 693.
+- **2026-12-12**: Panah 18 damage untuk klik cepat dan 36 untuk tarikan penuh, jeda 0,3 → 0,6 s. Ciri khas senjata: Palu bisa ditahan, Tombak menerjang dari dodge, Tongkat menunjukkan area ledakan, pukulan ketiga Tinju membuat limbung. Petunjuk teknik di kartu Inventory. Total tes: 705.

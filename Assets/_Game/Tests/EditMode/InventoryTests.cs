@@ -82,6 +82,23 @@ namespace Razef.Tests
             });
         }
 
+        /// <summary>Spec 2026-12-12 ciri khas: the card says how each weapon's technique works, in both languages.</summary>
+        [Test]
+        public void EveryWeapon_ShowsItsTechnique([Values] Language language)
+        {
+            Loc.Set(language);
+            WithInventory((ui, build) =>
+            {
+                var card = ui.inventory.heldCard;
+                foreach (var id in new[] { "fists", "sword", "spear", "hammer", "bow", "staff" })
+                {
+                    card.Set(LoadWeapon(id), new Razef.Stats.BuffDefinition[0]);
+                    Assert.IsNotEmpty(card.techniqueText.text, id);
+                    Assert.AreEqual(Loc.WeaponTechnique(LoadWeapon(id)), card.techniqueText.text);
+                }
+            });
+        }
+
         [Test]
         public void Tab_OpensPaused_AndClosesAgain()
         {

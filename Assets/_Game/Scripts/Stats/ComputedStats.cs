@@ -35,14 +35,15 @@ namespace Razef.Stats
         /// <summary>The bow's GDD range: how far the AI treats a ranged player as dangerous.</summary>
         public const float ProjectileThreatReach = 15f;
 
-        /// <summary>A copy for one shot or one combo hit (spec 2026-12-11): damage and projectile speed scaled, knockback
-        /// added. The build's own stats stay untouched.</summary>
-        public ComputedStats Scaled(float damageScale, float speedScale, float knockbackAdd)
+        /// <summary>A copy for one attack (spec 2026-12-11, 2026-12-12): damage, projectile speed and area scaled,
+        /// knockback added. The build's own stats stay untouched.</summary>
+        public ComputedStats Scaled(float damageScale, float speedScale, float knockbackAdd, float areaScale = 1f)
         {
             var copy = (ComputedStats)MemberwiseClone();
             copy.Damage = Damage * damageScale;
             copy.ProjectileSpeed = ProjectileSpeed * speedScale;
             copy.Knockback = Knockback + knockbackAdd;
+            copy.AoERadius = AoERadius * areaScale;
             return copy;
         }
     }
