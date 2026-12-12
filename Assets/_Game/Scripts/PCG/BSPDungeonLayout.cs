@@ -31,6 +31,19 @@ namespace Razef.PCG
     /// </summary>
     public class BSPDungeonLayout
     {
+        const float PillarSpacing = 0.95f;
+        static readonly Vector2Int[] PillarPatterns =
+        {
+            new Vector2Int(1, 1),
+            new Vector2Int(2, 1),
+            new Vector2Int(3, 1),
+            new Vector2Int(1, 2),
+            new Vector2Int(1, 3),
+            new Vector2Int(2, 2),
+            new Vector2Int(3, 2),
+            new Vector2Int(2, 3),
+        };
+
         public BSPDungeonSettings Settings { get; }
         public int Seed { get; private set; }
         public TileType[,] Grid { get; private set; }
@@ -222,9 +235,32 @@ namespace Razef.PCG
                 .FirstOrDefault();
 
             if (boss == null) return false;
+            var bossLeaf = LeafNodes.FirstOrDefault(leaf => leaf.room == boss);
+            if (bossLeaf != null)
+                ExpandBossArena(boss, bossLeaf);
             boss.levelIndex = Settings.requiredRooms - 1;
             Rooms.Add(boss);
             return true;
+        }
+
+        void ExpandBossArena(DungeonRoom room, BSPNode leaf)
+        {
+            int targetSize = Mathf.Min(6, Settings.maxRoomSize);
+            ExpandBossDimension(ref room.x, ref room.width, leaf.x, leaf.width, targetSize);
+            ExpandBossDimension(ref room.y, ref room.height, leaf.y, leaf.height, targetSize);
+        }
+
+        static void ExpandBossDimension(ref int origin, ref int size, int leafOrigin, int leafSize, int targetSize)
+        {
+            int extra = targetSize - size;
+            if (extra <= 0) return;
+
+            if (origin - extra >= leafOrigin + 1)
+                origin -= extra;
+            else if (origin + size + extra > leafOrigin + leafSize - 1)
+                return;
+
+            size += extra;
         }
 
         bool CanConnectCleanly(DungeonRoom a, DungeonRoom b, List<DungeonRoom> existing)
@@ -386,49 +422,54 @@ namespace Razef.PCG
 
         void PopulateArenaTraps(System.Random trapRng, int kindOffset)
         {
-            var arena = Rooms.FirstOrDefault(room => room.levelIndex == 6);
-            if (arena == null) return;
-
-            var candidates = new List<Vector2Int>();
-            for (int x = arena.x + 1; x < arena.x + arena.width - 1; x++)
+            foreach (var arena in Rooms.Where(room => room.levelIndex > 0))
             {
-                for (int y = arena.y + 1; y < arena.y + arena.height - 1; y++)
+                var candidates = new List<Vector2Int>();
+                for (int x = arena.x + 1; x < arena.x + arena.width - 1; x++)
                 {
-                    var cell = new Vector2Int(x, y);
-                    if (Grid[x, y] != TileType.Floor || cell == arena.altarCell || cell == arena.playerSpawnCell)
-                        continue;
-                    if (arena.obstacles.Any(obstacle => obstacle.cell == cell))
-                        continue;
-                    if (arena.enemySpawnCells.Any(spawn => spawn == cell))
-                        continue;
-                    if (arena.doorways.Any(doorway => doorway.cell == cell))
-                        continue;
-                    candidates.Add(cell);
+                    for (int y = arena.y + 1; y < arena.y + arena.height - 1; y++)
+                    {
+                        var cell = new Vector2Int(x, y);
+                        if (Grid[x, y] != TileType.Floor || cell == arena.altarCell || cell == arena.playerSpawnCell)
+                            continue;
+                        if (arena.levelIndex == 6
+                            && Mathf.Abs(cell.x - arena.altarCell.x) <= 1
+                            && Mathf.Abs(cell.y - arena.altarCell.y) <= 1)
+                            continue;
+                        if (arena.obstacles.Any(obstacle => obstacle.cell == cell)
+                            || arena.enemySpawnCells.Any(spawn => spawn == cell)
+                            || arena.doorways.Any(doorway => Mathf.Abs(doorway.cell.x - x) <= 1
+                                && Mathf.Abs(doorway.cell.y - y) <= 1))
+                            continue;
+                        candidates.Add(cell);
+                    }
                 }
-            }
 
-            for (int i = candidates.Count - 1; i > 0; i--)
-            {
-                int swapIndex = trapRng.Next(i + 1);
-                (candidates[i], candidates[swapIndex]) = (candidates[swapIndex], candidates[i]);
-            }
-
-            int targetCount = Mathf.Min(4, candidates.Count);
-            foreach (var cell in candidates)
-            {
-                if (TrapPlacements.Any(trap => Mathf.Abs(trap.cell.x - cell.x) <= 1 && Mathf.Abs(trap.cell.y - cell.y) <= 1))
-                    continue;
-
-                var forward = trapRng.Next(4) switch
+                for (int i = candidates.Count - 1; i > 0; i--)
                 {
-                    0 => Vector2Int.up,
-                    1 => Vector2Int.right,
-                    2 => Vector2Int.down,
-                    _ => Vector2Int.left
-                };
-                AddTrap(cell, forward, kindOffset);
-                if (TrapPlacements.Count(trap => IsInsideArena(trap.cell, arena)) >= targetCount)
-                    break;
+                    int swapIndex = trapRng.Next(i + 1);
+                    (candidates[i], candidates[swapIndex]) = (candidates[swapIndex], candidates[i]);
+                }
+
+                int targetCount = Mathf.Min(arena.levelIndex == 6 ? 4 : 2, candidates.Count);
+                int placed = 0;
+                foreach (var cell in candidates)
+                {
+                    if (TrapPlacements.Any(trap => Mathf.Abs(trap.cell.x - cell.x) <= 1
+                            && Mathf.Abs(trap.cell.y - cell.y) <= 1))
+                        continue;
+
+                    var forward = trapRng.Next(4) switch
+                    {
+                        0 => Vector2Int.up,
+                        1 => Vector2Int.right,
+                        2 => Vector2Int.down,
+                        _ => Vector2Int.left
+                    };
+                    AddTrap(cell, forward, kindOffset);
+                    placed++;
+                    if (placed >= targetCount) break;
+                }
             }
         }
 
@@ -677,16 +718,18 @@ namespace Razef.PCG
 
         void PlaceBossObstacles(DungeonRoom room)
         {
-            // 4 symmetric stone pillars around the center to block the dragon's fire breath.
-            int dx = Mathf.Max(1, room.width / 4);
-            int dy = Mathf.Max(1, room.height / 4);
+            // Reserve three symmetric cells for the infernal columns around the centerpiece.
             Vector2Int c = room.Center;
             var candidates = new[]
             {
-                new Vector2Int(c.x - dx, c.y - dy),
-                new Vector2Int(c.x + dx, c.y - dy),
-                new Vector2Int(c.x - dx, c.y + dy),
-                new Vector2Int(c.x + dx, c.y + dy),
+                new Vector2Int(c.x - 1, c.y + 1),
+                new Vector2Int(c.x + 1, c.y + 1),
+                new Vector2Int(c.x, c.y - 1),
+                new Vector2Int(c.x - 2, c.y - 2),
+                new Vector2Int(c.x + 2, c.y - 2),
+                new Vector2Int(c.x - 2, c.y),
+                new Vector2Int(c.x + 2, c.y),
+                new Vector2Int(c.x, c.y + 2),
             };
             foreach (var p in candidates)
             {
@@ -695,9 +738,14 @@ namespace Razef.PCG
                 room.obstacles.Add(new ObstaclePlacement
                 {
                     cell = p,
-                    size = new Vector2(1.6f, 1.6f),
+                    pillarColumns = 1,
+                    pillarRows = 1,
                     kind = ObstacleKind.StonePillar
                 });
+                var obstacle = room.obstacles[room.obstacles.Count - 1];
+                obstacle.size = new Vector2(PillarSpacing, PillarSpacing);
+                room.obstacles[room.obstacles.Count - 1] = obstacle;
+                if (room.obstacles.Count == 3) break;
             }
 
             if (room.obstacles.Count == 0)
@@ -741,34 +789,19 @@ namespace Razef.PCG
                 if (room.obstacles.Any(o => Mathf.Abs(o.cell.x - p.x) + Mathf.Abs(o.cell.y - p.y) <= 1))
                     continue;
 
-                ObstacleKind kind = PickObstacleKind(room.levelIndex);
-                Vector2 size = ObstacleWorldSize(kind);
+                var pattern = PillarPatterns[rng.Next(PillarPatterns.Length)];
                 Grid[p.x, p.y] = TileType.Obstacle;
-                room.obstacles.Add(new ObstaclePlacement { cell = p, size = size, kind = kind });
+                room.obstacles.Add(new ObstaclePlacement
+                {
+                    cell = p,
+                    size = new Vector2(pattern.x * PillarSpacing, pattern.y * PillarSpacing),
+                    pillarColumns = pattern.x,
+                    pillarRows = pattern.y,
+                    kind = ObstacleKind.StonePillar
+                });
                 placed++;
             }
         }
-
-        ObstacleKind PickObstacleKind(int levelIndex)
-        {
-            return levelIndex switch
-            {
-                1 => rng.NextDouble() > 0.5 ? ObstacleKind.StonePillar : ObstacleKind.BarrelCluster,
-                2 => ObstacleKind.StonePillar,
-                3 => rng.NextDouble() > 0.35 ? ObstacleKind.PartitionWall : ObstacleKind.Bookshelf,
-                4 => rng.NextDouble() > 0.5 ? ObstacleKind.PartitionWall : ObstacleKind.AlchemyTable,
-                _ => (ObstacleKind)rng.Next(0, 5)
-            };
-        }
-
-        static Vector2 ObstacleWorldSize(ObstacleKind kind) => kind switch
-        {
-            ObstacleKind.PartitionWall => new Vector2(2.8f, 1.2f),
-            ObstacleKind.AlchemyTable => new Vector2(2.0f, 1.4f),
-            ObstacleKind.Bookshelf => new Vector2(2.2f, 1.2f),
-            ObstacleKind.BarrelCluster => new Vector2(1.5f, 1.5f),
-            _ => new Vector2(1.6f, 1.6f)
-        };
 
         bool CanPlaceObstacle(DungeonRoom room, Vector2Int cell)
         {

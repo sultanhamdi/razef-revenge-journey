@@ -12,6 +12,8 @@ namespace Razef.PCG
         public GameObject archPrefab;
         public GameObject cornerPillarPrefab;
         public GameObject torchPrefab;
+        public GameObject floorCandlePrefab;
+        public GameObject[] floorCandlePrefabs = new GameObject[0];
         public GameObject doorSlabPrefab;
 
         [Header("Procedural Obstacles")]
@@ -28,6 +30,16 @@ namespace Razef.PCG
         public GameObject[] corridorWallDecorPrefabs = new GameObject[0];
         public GameObject[] corridorFloorDecorPrefabs = new GameObject[0];
         public GameObject[] roomEdgeDecorPrefabs = new GameObject[0];
+        public GameObject[] tabletopDecorPrefabs = new GameObject[0];
+
+        [Header("Infernal Boss Arena")]
+        public GameObject infernoTowerPrefab;
+        public GameObject infernoWellPrefab;
+        public GameObject infernoStairsPrefab;
+        public GameObject[] infernoCliffPrefabs = new GameObject[0];
+        public GameObject infernoColumnPrefab;
+        public GameObject infernoHornPrefab;
+        public GameObject[] infernoGrassPrefabs = new GameObject[0];
 
         [Header("Procedural Traps")]
         public GameObject spikeTrapPrefab;

@@ -51,10 +51,9 @@ namespace Razef.Core
         public static float MoveBlend(float current, float target, float dt, float time) =>
             time <= 0f ? target : Mathf.MoveTowards(current, target, dt / time);
 
-        /// <summary>How far behind the pivot the camera may sit: <paramref name="desired"/>, or short of a wall hit
-        /// at <paramref name="hitDistance"/> by <paramref name="padding"/>, but never closer than <paramref name="min"/>.</summary>
-        public static float AllowedDistance(float desired, float hitDistance, bool hit, float padding = 0.2f, float min = 0.6f) =>
-            hit ? Mathf.Max(min, Mathf.Min(desired, hitDistance - padding)) : desired;
+        /// <summary>How far behind the pivot the camera may sit: desired distance, or short of a wall hit by the padding.</summary>
+        public static float AllowedDistance(float desired, float hitDistance, bool hit, float padding = 0.2f) =>
+            hit ? Mathf.Max(0f, Mathf.Min(desired, hitDistance - padding)) : desired;
 
         /// <summary>Snaps in toward a wall at once (so the camera never clips through it) and eases back out over about
         /// <paramref name="recoverTime"/>, never past <paramref name="allowed"/>.</summary>

@@ -1,9 +1,12 @@
 using System.Linq;
 using NUnit.Framework;
+using Razef.Combat;
 using Razef.Core;
 using Razef.DebugTools;
 using Razef.Levels;
 using Razef.PCG;
+using Razef.Player;
+using Unity.AI.Navigation;
 using UnityEngine;
 using UnityEngine.AI;
 
@@ -55,6 +58,12 @@ namespace Razef.Tests
                 Assert.LessOrEqual(room.width, layout.Settings.maxRoomSize, $"Room {i} width compact");
                 Assert.LessOrEqual(room.height, layout.Settings.maxRoomSize, $"Room {i} height compact");
             }
+
+            var bossRoom = layout.Rooms.Single(room => room.levelIndex == 6);
+            Assert.GreaterOrEqual(bossRoom.width, Mathf.Min(6, layout.Settings.maxRoomSize),
+                "the boss arena has a wider route between cover");
+            Assert.GreaterOrEqual(bossRoom.height, Mathf.Min(6, layout.Settings.maxRoomSize),
+                "the boss arena has a wider route between cover");
         }
 
         [Test]
@@ -93,6 +102,7 @@ namespace Razef.Tests
         [TestCase(303)]
         [TestCase(404)]
         [TestCase(505)]
+        [TestCase(42)]
         public void Layout_PlacesTelegraphedTrapsAcrossEveryCorridor_AndVariesTrapTypes(int seed)
         {
             var layout = new BSPDungeonLayout();
@@ -110,6 +120,9 @@ namespace Razef.Tests
             var bossRoom = layout.Rooms.Single(room => room.levelIndex == 6);
             Assert.IsTrue(layout.TrapPlacements.Any(trap => bossRoom.Contains(trap.cell)),
                 "the large boss arena also receives PCG traps");
+            foreach (var room in layout.Rooms.Where(room => room.levelIndex > 0))
+                Assert.IsTrue(layout.TrapPlacements.Any(trap => room.Contains(trap.cell)),
+                    $"combat room {room.levelIndex} receives its own PCG traps");
             Assert.IsFalse(layout.TrapPlacements
                     .Where(trap => bossRoom.Contains(trap.cell))
                     .Any(trap => trap.cell == bossRoom.altarCell
@@ -147,6 +160,131 @@ namespace Razef.Tests
             Assert.IsTrue(gen.GenerateDungeon(config.dungeonTheme, 12345));
             Assert.AreEqual(7, gen.RoomRoots.Count);
 
+            for (int roomIndex = 0; roomIndex < gen.Layout.Rooms.Count; roomIndex++)
+            {
+                var roomData = gen.Layout.Rooms[roomIndex];
+                var obstacles = gen.RoomRoots[roomIndex].transform.Find("Obstacles")
+                    .Cast<Transform>().ToArray();
+                Assert.AreEqual(roomData.obstacles.Count, obstacles.Length);
+                for (int obstacleIndex = 0; obstacleIndex < obstacles.Length; obstacleIndex++)
+                {
+                    var obstacle = obstacles[obstacleIndex];
+                    var placement = roomData.obstacles[obstacleIndex];
+                    if (roomData.levelIndex == 6)
+                    {
+                        Assert.AreEqual(1, placement.pillarColumns * placement.pillarRows,
+                            "boss arena columns are single, never stacked");
+                        var infernoColumn = obstacle.Find("ColumnBig_001");
+                        Assert.IsNotNull(infernoColumn, "boss arena uses the Inferno ColumnBig asset");
+                        Assert.AreEqual(12f, obstacle.GetComponent<BoxCollider>().size.y, 0.01f,
+                            "Inferno columns reach the full dungeon wall height");
+                        continue;
+                    }
+                    Assert.IsTrue(obstacle.name.EndsWith(ObstacleKind.StonePillar.ToString()),
+                        "every gameplay obstacle uses the Pillar_B visual");
+                    var box = obstacle.GetComponent<BoxCollider>();
+                    float jumpClearanceHeight = PlayerController.JumpHeight + PlayerController.AirJumpHeight + 0.3f;
+                    Assert.AreEqual(jumpClearanceHeight, box.size.y, 1e-4f,
+                        "the pillar collision is taller than the player's maximum double jump");
+                    var pillars = obstacle.Cast<Transform>().Where(child => child.name.StartsWith("Pillar_")).ToArray();
+                    Assert.AreEqual(placement.pillarColumns * placement.pillarRows, pillars.Length,
+                        "the obstacle visual is an arrangement of individual, non-stacked pillars");
+                    foreach (var pillar in pillars)
+                    {
+                        var renderer = pillar.GetComponentInChildren<Renderer>(true);
+                        Assert.IsNotNull(renderer);
+                        Assert.AreEqual(jumpClearanceHeight, renderer.bounds.size.y, 0.01f);
+                    }
+                }
+            }
+
+            var geometry = gen.transform.Find("GeneratedDungeon/Geometry");
+            Assert.IsNotNull(geometry);
+            int floorTileCount = gen.Layout.Grid.Cast<TileType>().Count(tile => tile != TileType.Wall);
+            Assert.AreEqual(floorTileCount, geometry.Cast<Transform>().Count(child => child.name.StartsWith("Ceiling_")),
+                "every dungeon floor cell has an overhead roof tile");
+            Assert.AreEqual(floorTileCount, geometry.Cast<Transform>().Count(child => child.name.StartsWith("RoofSlab_")),
+                "a solid overlapping roof slab seals every dungeon floor cell against light leaks");
+            var roofCollider = geometry.Find("RoofCollider");
+            Assert.IsNotNull(roofCollider);
+            Assert.AreEqual(1, roofCollider.GetComponent<NavMeshModifier>().area,
+                "the solid roof collider is excluded from walkable NavMesh areas");
+            int minFloorX = gen.settings.mapWidth;
+            int maxFloorX = -1;
+            int minFloorY = gen.settings.mapHeight;
+            int maxFloorY = -1;
+            Vector2Int firstFloorCell = new Vector2Int(-1, -1);
+            for (int x = 0; x < gen.settings.mapWidth; x++)
+            {
+                for (int y = 0; y < gen.settings.mapHeight; y++)
+                {
+                    if (gen.Layout.Grid[x, y] == TileType.Wall) continue;
+                    if (firstFloorCell.x < 0) firstFloorCell = new Vector2Int(x, y);
+                    minFloorX = Mathf.Min(minFloorX, x);
+                    maxFloorX = Mathf.Max(maxFloorX, x);
+                    minFloorY = Mathf.Min(minFloorY, y);
+                    maxFloorY = Mathf.Max(maxFloorY, y);
+                }
+            }
+            var firstFloorCeiling = geometry.Find($"Ceiling_{firstFloorCell.x}_{firstFloorCell.y}");
+            var expectedCeilingPosition = new Vector3(
+                firstFloorCell.x * gen.settings.tileSize, 11.89f, firstFloorCell.y * gen.settings.tileSize);
+            Assert.IsNotNull(firstFloorCeiling, "the first floor cell has a ceiling tile");
+            Assert.Less((firstFloorCeiling.position - expectedCeilingPosition).magnitude, 0.001f,
+                "the first underside roof tile stays aligned over its matching floor cell");
+            var roofSize = roofCollider.GetComponent<BoxCollider>().size;
+            Assert.AreEqual((maxFloorX - minFloorX + 1) * gen.settings.tileSize, roofSize.x,
+                "the roof collision spans the complete generated dungeon width");
+            Assert.AreEqual((maxFloorY - minFloorY + 1) * gen.settings.tileSize, roofSize.z,
+                "the roof collision spans the complete generated dungeon depth");
+            var wallColliders = geometry.GetComponentsInChildren<BoxCollider>(true)
+                .Where(collider => collider.name.EndsWith("_Col") && collider.name.StartsWith("Wall_"))
+                .ToArray();
+            Assert.IsNotEmpty(wallColliders);
+            Assert.IsTrue(wallColliders.All(collider => Mathf.Approximately(collider.size.y, 12f)),
+                "wall collision covers all three stacked tiers");
+            Assert.AreEqual(wallColliders.Length,
+                geometry.GetComponentsInChildren<Transform>(true).Count(child => child.name.EndsWith("_Tier_3")),
+                "every base wall segment has both additional visual tiers");
+            int expectedSidePillars = gen.Layout.Rooms.Sum(room =>
+                Enumerable.Range(0, 4).Count(side => !HasDoorwayOnSide(room, side)));
+            Assert.AreEqual(expectedSidePillars, gen.GetComponentsInChildren<Transform>(true).Count(child =>
+                    child.name.StartsWith("WallPillar_Side_") && !child.name.Contains("_Tier_")),
+                "room walls with an arch opening do not also get a midpoint pillar");
+            foreach (var roomRoot in gen.RoomRoots)
+            {
+                var room = gen.Layout.Rooms.Single(item => item.levelIndex == roomRoot.levelIndex);
+                for (int side = 0; side < 4; side++)
+                {
+                    var pillar = roomRoot.transform.Find($"WallPillar_Side_{side}");
+                    if (HasDoorwayOnSide(room, side))
+                    {
+                        Assert.IsNull(pillar, $"room {room.levelIndex} side {side} has an arch and no midpoint pillar");
+                        continue;
+                    }
+                    Assert.IsNotNull(pillar, $"room {room.levelIndex} wall side {side} pillar");
+                    var collider = pillar.GetComponent<BoxCollider>();
+                    Assert.IsNotNull(collider, "wall pillar blocks movement");
+                    Assert.AreEqual(Layers.Obstacle, pillar.gameObject.layer);
+
+                    float expectedCenter = side < 2
+                        ? (room.x + room.width * 0.5f) * gen.settings.tileSize
+                        : (room.y + room.height * 0.5f) * gen.settings.tileSize;
+                    Assert.AreEqual(expectedCenter, side < 2 ? pillar.position.x : pillar.position.z, 0.01f,
+                        $"room {room.levelIndex} side {side} pillar is centered along its wall");
+                }
+            }
+            Assert.Greater(gen.GetComponentsInChildren<Transform>(true).Count(child =>
+                    child.name.StartsWith("Candles_01")),
+                0, "floor candles are scattered through the dungeon");
+            var wallLights = gen.transform.Find("GeneratedDungeon/WallTorches").GetComponentsInChildren<Light>(true)
+                .Where(light => light.name == "TorchLight")
+                .ToArray();
+            Assert.IsTrue(wallLights.All(light => Mathf.Abs(light.transform.position.y - 4.2f) < 0.01f),
+                "wall torches are placed consistently at one wall height");
+            Assert.AreEqual(7 * 4 * 2, gen.transform.Find("GeneratedDungeon/WallTorches")
+                .Cast<Transform>().Count(), "each room has two centered fixtures on each wall");
+
             var traps = gen.GetComponentsInChildren<DungeonTrap>(true);
             Assert.AreEqual(gen.Layout.TrapPlacements.Count, traps.Length, "every generated corridor trap placement has a runtime trigger");
             Assert.GreaterOrEqual(traps.Select(trap => trap.Kind).Distinct().Count(), 3, "all trap types are represented");
@@ -177,11 +315,137 @@ namespace Razef.Tests
                 var room = gen.RoomRoots[i];
                 Assert.IsNotNull(room.altar, $"room {i} altar");
                 Assert.IsNotNull(room.exitDoor, $"room {i} exitDoor");
+                var altarCollider = room.altar.GetComponent<BoxCollider>();
+                Assert.IsNotNull(altarCollider, $"room {i} grimoire table has a physical collider");
+                Assert.IsFalse(altarCollider.isTrigger, $"room {i} grimoire blocks the player physically");
+                Assert.IsFalse(altarCollider.enabled, $"room {i} grimoire collider is disabled while its model is hidden");
+                Assert.AreEqual(Layers.Obstacle, room.altar.gameObject.layer, $"room {i} altar collision layer");
+                room.altar.SetAvailable(true);
+                Assert.IsTrue(altarCollider.enabled, $"room {i} available grimoire has a collider");
+                room.altar.SetAvailable(false);
+                Assert.IsFalse(altarCollider.enabled, $"room {i} hidden grimoire no longer blocks movement");
+                foreach (var door in room.doors)
+                {
+                    Assert.IsFalse(door.IsOpen, $"room {i} gates start closed until progression opens them");
+                    Assert.AreEqual(12f, door.panel.GetComponent<BoxCollider>().size.y,
+                        "the level gate matches the three-tier walls");
+                    Assert.AreEqual(6f, door.panel.localPosition.y, 0.01f,
+                        "the closed panel keeps its full wall-height starting position");
+                    var arch = door.transform.Find("Arch");
+                    Assert.IsNotNull(arch);
+                    Assert.Less(arch.localPosition.magnitude, 0.001f,
+                        "the arch is centered in the doorway, not inside the wall");
+                    Assert.AreEqual(12f, arch.localScale.y * 3.46f, 0.02f,
+                        "the arch reaches the height of the gate");
+                    var archCollider = arch.GetComponentInChildren<MeshCollider>(true);
+                    Assert.IsNotNull(archCollider, "the decorative arch has a physical mesh collider");
+                    Assert.IsTrue(archCollider.enabled && !archCollider.isTrigger);
+                    Assert.AreEqual(Layers.Obstacle, archCollider.gameObject.layer);
+                }
 
                 Assert.IsTrue(NavMesh.SamplePosition(room.altarPoint.position, out var altarHit, 2f, NavMesh.AllAreas), $"room {i} altar on NavMesh");
                 var path = new NavMeshPath();
                 NavMesh.CalculatePath(startHit.position, altarHit.position, NavMesh.AllAreas, path);
                 Assert.AreEqual(NavMeshPathStatus.PathComplete, path.status, $"NavMesh path from Safe Room to Room {i}");
+            }
+
+            var dressing = gen.transform.Find("GeneratedDungeon/DungeonDressing");
+            var candleRoots = dressing.Cast<Transform>()
+                .Where(child => child.name.StartsWith("Candles_"))
+                .ToArray();
+            int floorCandles = candleRoots.Length;
+            int floorCells = gen.Layout.Grid.Cast<TileType>()
+                .Count(tile => tile == TileType.Corridor || tile == TileType.Floor);
+            float candleCoverage = (float)floorCandles / floorCells;
+            Assert.That(candleCoverage, Is.InRange(0.30f, 0.40f),
+                "grouped floor candles cover 30–40 percent of floor cells");
+            CollectionAssert.IsSubsetOf(candleRoots.Select(child => child.name.Split('(')[0]).Distinct(),
+                new[] { "Candles_01", "Candles_02", "Candles_03" });
+            Assert.AreEqual(3, candleRoots.Select(child => child.name.Split('(')[0]).Distinct().Count(),
+                "only grouped candle prefabs are used");
+            Assert.IsTrue(candleRoots.All(child => child.GetComponentsInChildren<Collider>(true)
+                .All(collider => !collider.enabled)), "candles remain pass-through");
+            var candleLights = candleRoots.SelectMany(child => child.GetComponentsInChildren<Light>(true)).ToArray();
+            Assert.IsNotEmpty(candleLights);
+            Assert.IsTrue(candleLights.All(light => light.intensity >= 0.32f && light.intensity <= 0.52f),
+                "candle light is soft and restrained");
+            Assert.IsTrue(candleLights.All(light =>
+            {
+                var color = light.color;
+                var minComponent = Mathf.Min(color.r, Mathf.Min(color.g, color.b));
+                bool green = color.g > color.r && color.g > color.b;
+                return color.maxColorComponent - minComponent < 0.4f && !green;
+            }), "candle hues are muted rather than strongly saturated");
+
+            var decorationRoots = dressing.Cast<Transform>()
+                .Where(child => !child.name.StartsWith("Candles_")
+                    && !child.name.StartsWith("InfernoGrass_"))
+                .ToArray();
+            foreach (var decoration in decorationRoots)
+            {
+                var collider = decoration.GetComponent<Collider>();
+                Assert.IsNotNull(collider, $"{decoration.name} has a physical collider");
+                Assert.IsFalse(collider.isTrigger, $"{decoration.name} blocks movement");
+                Assert.AreEqual(Layers.Obstacle, decoration.gameObject.layer);
+            }
+            var decorationColliders = dressing.GetComponentsInChildren<BoxCollider>(true)
+                .Where(collider => collider.enabled)
+                .ToArray();
+            for (int i = 0; i < decorationColliders.Length; i++)
+                for (int j = i + 1; j < decorationColliders.Length; j++)
+                {
+                    if (decorationColliders[i].attachedRigidbody != null
+                        && decorationColliders[i].attachedRigidbody == decorationColliders[j].attachedRigidbody)
+                        continue;
+                    Assert.IsFalse(decorationColliders[i].bounds.Intersects(decorationColliders[j].bounds),
+                        $"{decorationColliders[i].name} does not overlap independent collider {decorationColliders[j].name}");
+                }
+            foreach (var decoration in decorationRoots.Where(child => child.GetComponent<Rigidbody>() != null))
+            {
+                Assert.IsNotNull(decoration.GetComponent<DungeonPhysicsProp>(),
+                    $"{decoration.name} can be pushed or knocked over by combat");
+                Assert.GreaterOrEqual(decoration.GetComponent<Rigidbody>().mass, 30f,
+                    $"{decoration.name} resists light impacts");
+            }
+            foreach (var room in gen.Layout.Rooms.Where(room => room.levelIndex > 0 && room.levelIndex < 6))
+            {
+                var roomFurniture = decorationRoots.Where(child =>
+                    room.Contains(new Vector2Int(
+                        Mathf.FloorToInt(child.position.x / gen.settings.tileSize),
+                        Mathf.FloorToInt(child.position.z / gen.settings.tileSize))))
+                    .Where(child => child.GetComponent<Rigidbody>() != null)
+                    .ToArray();
+                Assert.GreaterOrEqual(roomFurniture.Length, 2,
+                    $"combat room {room.levelIndex} receives movable perimeter furniture");
+            }
+
+            var bossArena = gen.RoomRoots.Single(room => room.levelIndex == 6).transform.Find("InfernoBossArena");
+            Assert.IsNotNull(bossArena);
+            Assert.IsNotNull(bossArena.Find("WellSmall_001(Clone)"));
+            Assert.IsNotNull(bossArena.Find("TowerBig_001(Clone)"));
+            Assert.AreEqual(3, bossArena.Cast<Transform>().Count(child => child.name.StartsWith("StairsMiddle_001")),
+                "three stair sections surround the boss centerpiece");
+            Assert.AreEqual(3, bossArena.Cast<Transform>().Count(child => child.name.StartsWith("Cliff_")),
+                "three Inferno cliff pieces ring the centerpiece");
+            Assert.AreEqual(2, bossArena.Cast<Transform>().Count(child => child.name.StartsWith("Bone_006")),
+                "opposing Inferno bone horns flank the centerpiece");
+            Assert.Greater(dressing.Cast<Transform>().Count(child => child.name.StartsWith("InfernoGrass_")),
+                0, "boss-room candles sit in varied Inferno grass");
+            var bossArenaColliders = bossArena.GetComponentsInChildren<Collider>(true)
+                .Where(collider => collider.enabled && !collider.isTrigger)
+                .ToArray();
+            foreach (var trap in traps.Where(trap => bossArenaColliders.Any(collider =>
+                         collider.bounds.Intersects(trap.GetComponent<BoxCollider>().bounds))))
+                Assert.Fail($"{trap.name} overlaps a physical Inferno arena prop");
+            foreach (var trap in traps)
+            {
+                var trigger = trap.GetComponent<BoxCollider>();
+                Assert.IsFalse(decorationColliders.Any(collider => trigger.bounds.Intersects(collider.bounds)),
+                    $"{trap.name} does not overlap furniture, wall decor, or other collidable decoration");
+                Assert.IsFalse(gen.RoomRoots.SelectMany(room => room.transform.Find("Obstacles")
+                        .GetComponentsInChildren<BoxCollider>(true))
+                    .Any(collider => trigger.bounds.Intersects(collider.bounds)),
+                    $"{trap.name} does not overlap a procedural obstacle");
             }
 
             // Verify no visible Unity primitives in generated 3D dungeon.
@@ -192,6 +456,48 @@ namespace Razef.Tests
                 if (r != null && r.enabled)
                     Assert.AreNotEqual("Library/unity default resources", UnityEditor.AssetDatabase.GetAssetPath(mf.sharedMesh),
                         $"Visible primitive found: {mf.name}");
+            }
+
+            static bool HasDoorwayOnSide(DungeonRoom room, int side) =>
+                room.doorways.Any(doorway => side == 0 && doorway.cell.y == room.y - 1
+                    || side == 1 && doorway.cell.y == room.y + room.height
+                    || side == 2 && doorway.cell.x == room.x - 1
+                    || side == 3 && doorway.cell.x == room.x + room.width);
+        }
+
+        [TestCase(89012)]
+        [TestCase(2)]
+        public void Generator_BossArenaPlacesBothHornsOnTheFloor(int seed)
+        {
+            var config = TestData.LoadConfig();
+            generatorGo = new GameObject("TestBossHornGenerator");
+            var gen = generatorGo.AddComponent<DungeonGenerator>();
+            gen.randomSeed = false;
+
+            Assert.IsTrue(gen.GenerateDungeon(config.dungeonTheme, seed));
+
+            var room = gen.Layout.Rooms.Single(data => data.levelIndex == 6);
+            var arena = gen.RoomRoots.Single(data => data.levelIndex == 6)
+                .transform.Find("InfernoBossArena");
+            var horns = arena.Cast<Transform>()
+                .Where(child => child.name.StartsWith("Bone_006"))
+                .ToArray();
+            Assert.AreEqual(2, horns.Length, $"seed {seed} places both opposing horns");
+
+            float centerX = gen.Layout.GridToWorldCenter(room.altarCell.x, room.altarCell.y).x;
+            Assert.IsTrue(horns.Any(horn => horn.position.x < centerX));
+            Assert.IsTrue(horns.Any(horn => horn.position.x > centerX));
+            foreach (var horn in horns)
+            {
+                var renderers = horn.GetComponentsInChildren<Renderer>(true)
+                    .Where(renderer => !(renderer is ParticleSystemRenderer)
+                        && !(renderer is LineRenderer) && !(renderer is TrailRenderer))
+                    .ToArray();
+                var bounds = renderers[0].bounds;
+                foreach (var renderer in renderers.Skip(1))
+                    bounds.Encapsulate(renderer.bounds);
+                Assert.That(bounds.min.y, Is.EqualTo(-0.08f).Within(0.01f),
+                    $"{horn.name} base is planted just into the floor");
             }
         }
 

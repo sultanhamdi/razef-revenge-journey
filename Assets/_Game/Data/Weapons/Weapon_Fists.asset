@@ -42,7 +42,7 @@ MonoBehaviour:
   holdScale: {x: 2.2, y: 2.2, z: 2.2}
   offHandVisualPrefab: {fileID: 9184912300063974634, guid: c4ce080535d87ee41a1553c060fa3144, type: 3}
   offHandOffset: {x: -0.05, y: 0, z: 0.1}
-  offHandRotation: {x: 0, y: 90, z: 0}
+  offHandRotation: {x: 0, y: 270, z: 0}
   offHandScale: {x: 2.2, y: 2.2, z: 2.2}
   projectilePrefab: {fileID: 0}
   attackVfxPrefab: {fileID: 0}

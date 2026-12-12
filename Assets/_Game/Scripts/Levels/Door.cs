@@ -27,27 +27,32 @@ namespace Razef.Levels
 
         void Awake()
         {
-            if (panel != null)
-            {
-                closedLocal = panel.localPosition;
-                navObstacle = panel.GetComponent<NavMeshObstacle>();
-            }
-            IsOpen = startOpen;
-            openAmount = startOpen ? 1f : 0f;
-            ApplyPanel();
+            ConfigurePanel(panel, startOpen);
         }
 
         public void Bind(Transform playerTransform) => player = playerTransform;
 
+        public void ConfigurePanel(Transform doorPanel, bool opened)
+        {
+            panel = doorPanel;
+            navObstacle = panel != null ? panel.GetComponent<NavMeshObstacle>() : null;
+            closedLocal = panel != null ? panel.localPosition : Vector3.zero;
+            IsOpen = opened;
+            openAmount = opened ? 1f : 0f;
+            ApplyPanel();
+        }
+
         public void Open()
         {
             IsOpen = true;
+            if (navObstacle == null && panel != null) navObstacle = panel.GetComponent<NavMeshObstacle>();
             if (navObstacle != null) navObstacle.enabled = false;
         }
 
         public void Close()
         {
             IsOpen = false;
+            if (navObstacle == null && panel != null) navObstacle = panel.GetComponent<NavMeshObstacle>();
             if (navObstacle != null) navObstacle.enabled = true;
         }
 
@@ -69,6 +74,7 @@ namespace Razef.Levels
         void ApplyPanel()
         {
             if (panel != null) panel.localPosition = Vector3.Lerp(closedLocal, closedLocal + openOffset, openAmount);
+            if (navObstacle == null && panel != null) navObstacle = panel.GetComponent<NavMeshObstacle>();
             if (navObstacle != null) navObstacle.enabled = !IsOpen;
         }
 

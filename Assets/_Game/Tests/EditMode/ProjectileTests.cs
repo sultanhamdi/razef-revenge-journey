@@ -1,5 +1,8 @@
+using System.Reflection;
 using NUnit.Framework;
 using Razef.Combat;
+using Razef.Core;
+using UnityEditor;
 using UnityEngine;
 
 namespace Razef.Tests
@@ -42,6 +45,48 @@ namespace Razef.Tests
             var f = LaunchedForward(new Vector3(0f, 0.6f, 0.8f), keepPitch: false);
             Assert.AreEqual(0f, f.y, 1e-4f);
             Assert.AreEqual(1f, f.z, 1e-4f);
+        }
+
+        [Test]
+        public void ProjectileBlocksTheDungeonFloor()
+        {
+            var go = new GameObject("ProjectileUnderTest");
+            try
+            {
+                var projectile = go.AddComponent<Projectile>();
+                projectile.Launch(Vector3.zero, Vector3.forward, new ProjectileSpec { Team = Team.Player });
+                var mask = (int)typeof(Projectile)
+                    .GetField("blockMask", BindingFlags.Instance | BindingFlags.NonPublic)
+                    .GetValue(projectile);
+                Assert.AreNotEqual(0, mask & Layers.Mask(Layers.Default), "floor colliders block shots");
+                Assert.AreNotEqual(0, mask & Layers.Mask(Layers.Obstacle), "walls and props block shots");
+            }
+            finally { Object.DestroyImmediate(go); }
+        }
+
+        [Test]
+        public void MagicStaffProjectile_LightsItsPathWhileFlying()
+        {
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Game/Prefabs/Projectiles/MagicOrbProjectile.prefab");
+            Assert.IsNotNull(prefab);
+            var projectileObject = Object.Instantiate(prefab);
+            try
+            {
+                var projectile = projectileObject.GetComponent<Projectile>();
+                Assert.IsTrue(projectile.illuminateWhileFlying);
+                projectile.Launch(Vector3.zero, Vector3.forward, new ProjectileSpec
+                {
+                    Team = Team.Player,
+                    Speed = 10f,
+                    MaxDistance = 10f,
+                });
+                var flightLight = projectile.GetComponentInChildren<Light>(true);
+                Assert.IsNotNull(flightLight);
+                Assert.IsTrue(flightLight.enabled);
+                Assert.Greater(flightLight.range, 0f);
+                Assert.Greater(flightLight.intensity, 0f);
+            }
+            finally { Object.DestroyImmediate(projectileObject); }
         }
     }
 }

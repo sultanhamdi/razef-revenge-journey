@@ -44,6 +44,10 @@ namespace Razef.Combat
             dir = dir.sqrMagnitude > 1e-6f ? dir.normalized : Vector3.forward;
             int mask = Layers.Mask(r.Team == Team.Player ? Layers.Enemy : Layers.Player);
 
+            if (s.AttackType == AttackType.MeleeArc || s.AttackType == AttackType.Pierce
+                || s.AttackType == AttackType.Radial)
+                PushProps(r.Origin, dir, s);
+
             switch (s.AttackType)
             {
                 case AttackType.MeleeArc:
@@ -107,6 +111,40 @@ namespace Razef.Combat
                 OnDamageDealt = r.OnDamageDealt,
                 KeepPitch = r.ShotDirection.HasValue,
             });
+        }
+
+        static void PushProps(Vector3 origin, Vector3 direction, ComputedStats stats)
+        {
+            float radius = stats.AttackType == AttackType.Radial
+                ? stats.AoERadius
+                : stats.Range + BodyAllowance;
+            float force = stats.AttackType switch
+            {
+                AttackType.MeleeArc => Mathf.Clamp(stats.Damage * 0.8f, 8f, 18f),
+                AttackType.Pierce => Mathf.Clamp(stats.Damage * 0.9f, 10f, 22f),
+                AttackType.Radial => Mathf.Clamp(Mathf.Max(stats.Damage * 1.1f, stats.Knockback * 2f), 20f, 36f),
+                _ => 0f
+            };
+            foreach (var collider in Physics.OverlapSphere(origin + Vector3.up * 0.8f, radius,
+                         Layers.Mask(Layers.Obstacle), QueryTriggerInteraction.Ignore))
+            {
+                var prop = collider.GetComponentInParent<DungeonPhysicsProp>();
+                if (prop == null) continue;
+                Vector3 target = collider.bounds.center;
+                Vector3 to = target - origin;
+                to.y = 0f;
+                bool inAttack = stats.AttackType switch
+                {
+                    AttackType.Radial => to.magnitude <= stats.AoERadius,
+                    AttackType.MeleeArc => HitMath.IsInArc(origin, direction, target,
+                        stats.Range, stats.ArcAngle),
+                    AttackType.Pierce => HitMath.IsInPierceLine(origin, direction, target,
+                        stats.Range, stats.PierceWidth),
+                    _ => false
+                };
+                if (!inAttack) continue;
+                prop.Push(to.sqrMagnitude > 1e-4f ? to.normalized : direction, force);
+            }
         }
 
         /// <summary>How far past a melee shape's range a target's centre may be: <see cref="BodyAllowance"/>, or the

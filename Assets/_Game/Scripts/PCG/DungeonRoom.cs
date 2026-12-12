@@ -18,6 +18,8 @@ namespace Razef.PCG
     {
         public Vector2Int cell;
         public Vector2 size;
+        public int pillarColumns;
+        public int pillarRows;
         public ObstacleKind kind;
     }
 

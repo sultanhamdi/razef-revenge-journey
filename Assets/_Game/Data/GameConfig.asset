@@ -31,3 +31,45 @@ MonoBehaviour:
   uiPrefab: {fileID: 4003706504947112687, guid: 578a7d8cf92be6e4985515fb4747fda0, type: 3}
   dungeonTheme: {fileID: 11400000, guid: d35af657a7a31764ea4921adcf3df79e, type: 2}
   clearHealPercent: 0.3
+  difficulty:
+    enabled: 1
+    targetHpLoss: 0.35
+    gain: 1.2
+    targetClearSeconds: 60
+    timeWeight: 0.15
+    maxStep: 0.35
+    damageSpread: 0.05
+    cooldownSpread: 0.1
+    windupSpread: 0.2
+    aimLeadEasy: 0.3
+    aimLeadHard: 0.9
+    tokenGapEasy: 1
+    tokenGapHard: 0.35
+  squad:
+    planInterval: 0.4
+    minTacticSeconds: 3
+    switchMargin: 0.1
+    engageStagger: 0.8
+    pressScore: 0.3
+    pincerScore: 0.7
+    pincerMeleePairScore: 0.55
+    suppressScore: 0.6
+    suppressRangedBonus: 0.15
+    baitScore: 0.45
+    baitThreatBonus: 0.35
+    baitDamageFloor: 15
+    baitDamagePivot: 35
+    regroupScore: 0.9
+    regroupAliveRatio: 0.4
+    regroupSeconds: 4
+    regroupCooldown: 12
+    pincerAngle: 150
+    supportAngle: 70
+    supportRadius: 9
+    reserveAngle: 100
+    reserveRadius: 6
+    reserveSpread: 25
+    regroupDistance: 5
+    targetedConeDeg: 50
+    targetedRange: 6
+    feintChance: 0.8
