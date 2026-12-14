@@ -25,6 +25,88 @@ namespace Razef.Tests
             Object.DestroyImmediate(generatorGo);
         }
 
+        [Test]
+        public void GateCellsStayStraightAndHaveSolidJambs()
+        {
+            var layout = new BSPDungeonLayout();
+            for (int seed = -125; seed < 125; seed++)
+            {
+                Assert.IsTrue(layout.Generate(seed), $"seed {seed}");
+                Assert.AreEqual(12, layout.Grid.Cast<TileType>().Count(t => t == TileType.Doorway));
+                foreach (var room in layout.Rooms)
+                foreach (var door in room.doorways)
+                {
+                    var c = door.cell;
+                    var d = door.outwardDirection;
+                    var side = new Vector2Int(-d.y, d.x);
+                    Assert.IsTrue(room.Contains(c - d));
+                    Assert.AreEqual(TileType.Corridor, layout.Grid[c.x + d.x, c.y + d.y]);
+                    Assert.AreEqual(TileType.Wall, layout.Grid[c.x + side.x, c.y + side.y]);
+                    Assert.AreEqual(TileType.Wall, layout.Grid[c.x - side.x, c.y - side.y]);
+                }
+            }
+        }
+
+        [Test]
+        public void GuideTargetsExitThenFollowsBendsIntoTheNextRoom()
+        {
+            var points = new System.Collections.Generic.List<Vector3>
+            {
+                Vector3.zero, Vector3.forward * 4, new Vector3(4, 0, 4), new Vector3(8, 0, 4)
+            };
+            Assert.AreEqual(points[0], UI.ExitGuide.Target(points, Vector3.back * 8));
+            Assert.AreEqual(points[1], UI.ExitGuide.Target(points, Vector3.forward));
+            Assert.AreEqual(points[2], UI.ExitGuide.Target(points, Vector3.forward * 4));
+            Assert.AreEqual(points[3], UI.ExitGuide.Target(points, new Vector3(6, 1, 4)));
+        }
+
+        [TestCase(12345)]
+        [TestCase(804)]
+        [TestCase(-52)]
+        public void OpenGatesHavePlayerClearanceAndFurnitureFacesTheRoom(int seed)
+        {
+            generatorGo = new GameObject("TestDungeonGenerator");
+            var gen = generatorGo.AddComponent<DungeonGenerator>();
+            Assert.IsTrue(gen.GenerateDungeon(TestData.LoadConfig().dungeonTheme, seed));
+            var root = gen.transform.Find("GeneratedDungeon");
+            foreach (var door in gen.RoomRoots.SelectMany(room => room.doors))
+                door.ConfigurePanel(door.panel, opened: true);
+            Physics.SyncTransforms();
+            // Opening the panels must restore connectivity without another runtime bake.
+            var route = new NavMeshPath();
+            Assert.IsTrue(NavMesh.CalculatePath(gen.RoomRoots[0].playerSpawn.position,
+                gen.RoomRoots[6].playerSpawn.position, NavMesh.AllAreas, route));
+            Assert.AreEqual(NavMeshPathStatus.PathComplete, route.status);
+            foreach (var door in gen.RoomRoots.SelectMany(room => room.doors))
+            {
+                var t = door.transform;
+                var blockers = Physics.OverlapBox(t.position + Vector3.up, new Vector3(0.65f, 0.98f, 4f),
+                    t.rotation, Layers.Mask(Layers.Obstacle), QueryTriggerInteraction.Ignore);
+                Assert.IsEmpty(blockers, $"seed {seed}, {t.parent.name}/{door.name}: {string.Join(", ", blockers.Select(c => c.name))}");
+            }
+
+            foreach (Transform torch in root.Find("WallTorches"))
+            {
+                var point = torch.position - 0.2f * torch.forward;
+                int x = Mathf.FloorToInt(point.x / gen.settings.tileSize);
+                int y = Mathf.FloorToInt(point.z / gen.settings.tileSize);
+                Assert.AreEqual(TileType.Wall, gen.Layout.Grid[x, y]);
+            }
+
+            var props = root.Find("DungeonDressing").Cast<Transform>().Where(t => t.name.StartsWith("Cupboard")
+                || t.name.StartsWith("Shelf_") || t.name.StartsWith("Table_") || t.name.StartsWith("Chair_")).ToList();
+            Assert.IsNotEmpty(props);
+            foreach (var prop in props)
+            {
+                var b = prop.GetComponents<BoxCollider>().Single(c => c.enabled).bounds;
+                var back = b.center - prop.right * Mathf.Abs(Vector3.Dot(b.extents, prop.right));
+                var wall = back - prop.right * 0.12f;
+                Assert.AreEqual(TileType.Wall, gen.Layout.Grid[Mathf.FloorToInt(wall.x / gen.settings.tileSize),
+                    Mathf.FloorToInt(wall.z / gen.settings.tileSize)], $"{prop.name} back {back:F3}, facing {prop.right}");
+                if (!prop.name.StartsWith("Shelf_")) Assert.AreEqual(0f, b.min.y, 0.002f, prop.name);
+            }
+        }
+
         [TestCase(101)]
         [TestCase(202)]
         [TestCase(303)]
@@ -198,7 +280,7 @@ namespace Razef.Tests
                     Assert.IsTrue(obstacle.name.EndsWith(ObstacleKind.StonePillar.ToString()),
                         "every gameplay obstacle uses the Pillar_B visual");
                     var box = obstacle.GetComponent<BoxCollider>();
-                    float jumpClearanceHeight = PlayerController.JumpHeight + PlayerController.AirJumpHeight + 0.3f;
+                    float jumpClearanceHeight = PlayerController.JumpHeight + PlayerController.MaxAirJumps * PlayerController.AirJumpHeight + 0.8f;
                     Assert.AreEqual(jumpClearanceHeight, box.size.y, 1e-4f,
                         "the pillar collision is taller than the player's maximum double jump");
                     var pillars = obstacle.Cast<Transform>().Where(child => child.name.StartsWith("Pillar_")).ToArray();

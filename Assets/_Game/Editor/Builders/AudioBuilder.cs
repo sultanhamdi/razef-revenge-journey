@@ -49,14 +49,16 @@ namespace Razef.Editor
             Fill(lib.uiMove, 0.35f, 0.03f, "metalClick");
             Fill(lib.uiSubmit, 0.6f, 0.03f, "beltHandle1", "beltHandle2");
 
-            // GDD §6.5: one impact per weapon. The Kenney RPG pack has no magic sounds, so the staff casts with coins.
             lib.attacks = lib.attacks ?? new AudioLibrary.WeaponSound[0];
             Attack(lib, "fists", 0.7f, "handleSmallLeather", "handleSmallLeather2");
             Attack(lib, "sword", 0.8f, "drawKnife1", "drawKnife2", "drawKnife3");
             Attack(lib, "spear", 0.8f, "knifeSlice", "knifeSlice2");
-            Attack(lib, "hammer", 0.8f, "metalPot1", "metalPot2", "metalPot3");
             Attack(lib, "bow", 0.7f, "clothBelt", "clothBelt2");
-            Attack(lib, "staff", 0.7f, "handleCoins", "handleCoins2");
+            FillWindow(AttackSlot(lib, "hammer"), "hammer sfx/light_impact.mp3", 0.82f, 0.145f, 1.98f);
+            FillWindow(AttackSlot(lib, "staff"), "magic_staf sfx/light charge.wav", 0.65f, 0.072f, 0.705f);
+            FillWindow(lib.heavyHammer, "hammer sfx/heavy_impact.wav", 0.87f, 0.605f, 6.38f);
+            FillWindow(lib.overcharge, "magic_staf sfx/overcharge.mp3", 0.65f, 1f, 4.6f);
+            FillWindow(lib.staffExplosion, "magic_staf sfx/boom.mp3", 0.58f, 0.017f, 2.43f);
 
             EditorUtility.SetDirty(lib);
             AssetDatabase.SaveAssets();
@@ -66,6 +68,21 @@ namespace Razef.Editor
             Enumerable.Range(from, to - from + 1).Select(i => prefix + i).ToArray();
 
         static void Attack(AudioLibrary lib, string weaponId, float volume, params string[] clips)
+            => Fill(AttackSlot(lib, weaponId), volume, 0.06f, clips);
+
+        static void FillWindow(SoundSet set, string file, float volume, float start, float end)
+        {
+            if (set.clips != null && set.clips.Length > 0) return;
+            string path = $"{AudioDir}/SFX/{file}";
+            ImportEffect(path);
+            set.clips = new[] { AssetDatabase.LoadAssetAtPath<AudioClip>(path) };
+            set.volume = volume;
+            set.pitchJitter = 0f;
+            set.startSeconds = start;
+            set.endSeconds = end;
+        }
+
+        static SoundSet AttackSlot(AudioLibrary lib, string weaponId)
         {
             var entry = lib.attacks.FirstOrDefault(a => a != null && a.weaponId == weaponId);
             if (entry == null)
@@ -73,7 +90,7 @@ namespace Razef.Editor
                 entry = new AudioLibrary.WeaponSound { weaponId = weaponId };
                 lib.attacks = lib.attacks.Append(entry).ToArray();
             }
-            Fill(entry.sound, volume, 0.06f, clips);
+            return entry.sound;
         }
 
         static void Fill(SoundSet set, float volume, float pitchJitter, params string[] clipNames)
@@ -94,9 +111,11 @@ namespace Razef.Editor
         {
             if (!(AssetImporter.GetAtPath(path) is AudioImporter importer)) return;
             var s = importer.defaultSampleSettings;
-            if (importer.forceToMono == mono && importer.loadInBackground && s.loadType == loadType &&
+            bool preload = loadType == AudioClipLoadType.DecompressOnLoad;
+            if (importer.forceToMono == mono && importer.loadInBackground && s.loadType == loadType && s.preloadAudioData == preload &&
                 s.compressionFormat == AudioCompressionFormat.Vorbis && Mathf.Approximately(s.quality, quality)) return;
             s.loadType = loadType;
+            s.preloadAudioData = preload;
             s.compressionFormat = AudioCompressionFormat.Vorbis;
             s.quality = quality;
             importer.defaultSampleSettings = s;

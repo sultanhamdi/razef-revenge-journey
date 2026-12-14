@@ -323,10 +323,24 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Razef.Runtime::Razef.Core.CameraFollow
   target: {fileID: 0}
-  pitch: 55
-  distance: 18
+  pivotHeight: 1.9
+  shoulderOffset: 0.9
+  armLength: 4.5
   zoom: 1
-  smoothTime: 0.15
+  minPitch: -35
+  maxPitch: 60
+  startPitch: 15
+  collisionRadius: 0.25
+  recoverTime: 0.28
+  positionSmoothTime: 0.05
+  minHeight: 0.3
+  lookEnabled: 1
+  normalFieldOfView: 60
+  aimFieldOfView: 45
+  aimArmLength: 2.2
+  aimShoulderOffset: 1
+  aimBlendTime: 0.12
+  aimSensitivityScale: 0.7
 --- !u!81 &1492889560
 AudioListener:
   m_ObjectHideFlags: 0

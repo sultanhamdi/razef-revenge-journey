@@ -88,11 +88,11 @@ MonoBehaviour:
   - weaponId: hammer
     sound:
       clips:
-      - {fileID: 8300000, guid: 95ceef2f035d749479defa16b3cd6eee, type: 3}
-      - {fileID: 8300000, guid: b321c769045c8de47ae4fe9794dbf629, type: 3}
-      - {fileID: 8300000, guid: 5581dc762fbd1f64e849282d71baa210, type: 3}
-      volume: 0.8
-      pitchJitter: 0.06
+      - {fileID: 8300000, guid: da6b89f8309de29418b76eb5c3bee9a4, type: 3}
+      volume: 0.82
+      pitchJitter: 0
+      startSeconds: 0.145
+      endSeconds: 1.98
   - weaponId: bow
     sound:
       clips:
@@ -103,10 +103,32 @@ MonoBehaviour:
   - weaponId: staff
     sound:
       clips:
-      - {fileID: 8300000, guid: a4e5a2e03cd122a4bb4229b843b08ff4, type: 3}
-      - {fileID: 8300000, guid: 850f486d1c4dba24a81ad48c4c1ab282, type: 3}
-      volume: 0.7
-      pitchJitter: 0.06
+      - {fileID: 8300000, guid: 9b398dc18e379ab4f8fc20a84db06ee2, type: 3}
+      volume: 0.65
+      pitchJitter: 0
+      startSeconds: 0.072
+      endSeconds: 0.705
+  heavyHammer:
+    clips:
+    - {fileID: 8300000, guid: 190ab3c01c3f9a74f986f03362871e09, type: 3}
+    volume: 0.87
+    pitchJitter: 0
+    startSeconds: 0.605
+    endSeconds: 6.38
+  overcharge:
+    clips:
+    - {fileID: 8300000, guid: 910b20a1eca2c3147851f821c577e570, type: 3}
+    volume: 0.65
+    pitchJitter: 0
+    startSeconds: 1
+    endSeconds: 4.6
+  staffExplosion:
+    clips:
+    - {fileID: 8300000, guid: 317f9881efe4e0d4cbfca411c75cb442, type: 3}
+    volume: 0.58
+    pitchJitter: 0
+    startSeconds: 0.017
+    endSeconds: 2.43
   enemyHit:
     clips:
     - {fileID: 8300000, guid: d3fc58a29f10b264e8c9a4f65dac903e, type: 3}

@@ -12,6 +12,9 @@ namespace Razef.Audio
         [Range(0f, 1f)] public float volume = 1f;
         [Range(0f, 0.3f)] public float pitchJitter = 0.05f;
 
+        [Tooltip("Playback window in source seconds. Zero end plays to the end.")]
+        [Min(0f)] public float startSeconds, endSeconds;
+
         [NonSerialized] AudioClip last;
 
         public AudioClip Pick(System.Random rng)

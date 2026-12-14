@@ -145,6 +145,8 @@ namespace Razef.Combat
         void Explode()
         {
             SpawnImpactVfx(transform.position, Quaternion.identity);
+            if (spec.Team == Team.Player && Razef.Audio.GameAudio.Library != null)
+                Razef.Audio.GameAudio.Play(Razef.Audio.GameAudio.Library.staffExplosion);
             DungeonPhysicsProp.ApplyRadialImpulse(transform.position, spec.ExplosionRadius,
                 Mathf.Clamp(spec.Damage * 2.2f, 18f, 54f));
 

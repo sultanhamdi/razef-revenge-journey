@@ -42,27 +42,67 @@ MonoBehaviour:
   - {fileID: 143220, guid: 8ae5714440a54f42a374a1787987d54f, type: 3}
   - {fileID: 1204553987453834288, guid: 67d9622741536044c82bf887ef238ab0, type: 3}
   - {fileID: 2873585021969181011, guid: a8a88672087b8864f9276c4537b48bf9, type: 3}
-  roomEdgeDecorPrefabs:
+  cupboards:
+  - {fileID: 168138, guid: 7ffc0d413ee44a1da7ef41392c80053d, type: 3}
+  - {fileID: 184700, guid: d3f5491481ca44e6a5445d9009794c0c, type: 3}
+  - {fileID: 175604, guid: 2c3e3f4479824bceb3d0cece5ec5697f, type: 3}
+  - {fileID: 124932, guid: 0f9a358951884939a03ac8f1035237f7, type: 3}
+  - {fileID: 173418, guid: 9ca80a708cb044a896bdc73595df86e4, type: 3}
+  - {fileID: 107378, guid: 6bbaf0f5eff14833833d82961e6f0504, type: 3}
+  - {fileID: 157522, guid: 05321276d9d746b7b382f6d02305b9c4, type: 3}
+  - {fileID: 159568, guid: 34b63ad9eee444f5a16ccab020f97c56, type: 3}
+  - {fileID: 198586, guid: 7084b5a21de241c98d3a4063be79c075, type: 3}
+  libraryCases:
+  - {fileID: 182456, guid: 662dc20108624032b4ce7f54157a9ac2, type: 3}
+  - {fileID: 131308, guid: 0648a8654321442ba88d4834921d373a, type: 3}
+  - {fileID: 181168, guid: dbfc6d66c8564f40ac4701c24ba5d15b, type: 3}
+  workbenches:
+  - {fileID: 130168, guid: 1c622154ca804fc7884d0df9b51f903d, type: 3}
+  - {fileID: 169384, guid: 4b15c1d3e1d14381be7a78f4ac797171, type: 3}
+  - {fileID: 114742, guid: 065f770c0c58456e929d9ea17079d78d, type: 3}
+  - {fileID: 108694, guid: 10fa83c6e3d4469d8bd4bff9470da469, type: 3}
+  - {fileID: 141524, guid: ac54d2d6fecb48fe86a84515a8d01eb9, type: 3}
+  - {fileID: 164848, guid: 1fba721680014217bdaceed4f6fe154d, type: 3}
+  - {fileID: 159074, guid: ebca31b02b704c8fba1ab8328306f126, type: 3}
+  shelves:
   - {fileID: 171690, guid: b1dddcd355c246b6b4f0139d24727cc3, type: 3}
   - {fileID: 130918, guid: 517e2520ef6b4a098fa2b4d0d98d7a39, type: 3}
-  - {fileID: 182456, guid: 662dc20108624032b4ce7f54157a9ac2, type: 3}
-  - {fileID: 184700, guid: d3f5491481ca44e6a5445d9009794c0c, type: 3}
-  - {fileID: 142046, guid: 7898d54b47c340b59a0491e6a61aded1, type: 3}
-  - {fileID: 169384, guid: 4b15c1d3e1d14381be7a78f4ac797171, type: 3}
-  - {fileID: 138348, guid: 28204d4732d744778287ba981af91906, type: 3}
+  - {fileID: 110180, guid: b8606597093e47dbb476bdb09448f37f, type: 3}
+  - {fileID: 149138, guid: d7a5e14202ef45918353047c81112c8a, type: 3}
+  drawers:
+  - {fileID: 199210, guid: ba54338b1750435fa5051af844563833, type: 3}
+  - {fileID: 189114, guid: b2c20920a51e43e39c7bc73ae33fa1df, type: 3}
+  barrels:
   - {fileID: 102532, guid: 15fd5903be7b4cd68505a9c33fb0cd77, type: 3}
+  - {fileID: 193222, guid: c0ec564d1f2148c99703100107fde91c, type: 3}
   - {fileID: 127408, guid: 1de99f1c9e134fa8b97f4d761833de57, type: 3}
+  - {fileID: 116136, guid: 0e749be40a6b4f60935cf7e490b57d1e, type: 3}
+  jugs:
+  - {fileID: 147182, guid: 3c48fffcc1564b28b55bbdf60e5b9a8d, type: 3}
+  - {fileID: 151694, guid: f59e02d325704d6e9f804b133aa7b6f1, type: 3}
+  - {fileID: 111526, guid: 46bf1c52d3624c7f815b3faaf29b4d83, type: 3}
+  chests:
   - {fileID: 143220, guid: 8ae5714440a54f42a374a1787987d54f, type: 3}
   - {fileID: 101712, guid: f145d8a31a7a4126899cac55d3396d94, type: 3}
+  chair: {fileID: 138372, guid: 1efd93450a4746d1bf94bff601cf447c, type: 3}
+  ladder: {fileID: 119458, guid: 871313d097424a8da9d90dc4db5a48ba, type: 3}
+  floorLight: {fileID: 113274, guid: aa299f61244143f084a68a37435cb7c4, type: 3}
+  ceilingLink: {fileID: 1051709096017702, guid: 64825d6cefec54e4cb33751b82e00e74, type: 3}
+  lantern: {fileID: 148094, guid: 17167dc6dc844dad8cef726ac45a016a, type: 3}
   tabletopDecorPrefabs:
   - {fileID: 168470, guid: 1d040883b4c941fa9ab5cfdcce009a7b, type: 3}
   - {fileID: 126818, guid: d79ee02934624ec8bdf62b8918e9d8a4, type: 3}
-  - {fileID: 112190, guid: 90453fdc09234512bd43221d2b5f5569, type: 3}
-  - {fileID: 152992, guid: a9c924e80c494a0187ef4b735a3c46b8, type: 3}
-  - {fileID: 191050, guid: b5b903da71f948758cc8f65f59d30edc, type: 3}
-  - {fileID: 161854, guid: 1f97f333a6bf4fba95ee13cc9b3df973, type: 3}
-  - {fileID: 157466, guid: b7861b2ee4d6486d8d0fa7a14cc3939a, type: 3}
+  - {fileID: 173732, guid: 147f183af15640289aa7154f0ea2de5c, type: 3}
   - {fileID: 162484, guid: b750cae05681454bba80ad81d7252818, type: 3}
+  - {fileID: 152992, guid: a9c924e80c494a0187ef4b735a3c46b8, type: 3}
+  - {fileID: 141946, guid: 452a86ca4bb346709707701376fdcd66, type: 3}
+  - {fileID: 171982, guid: 6a61beb91ee14785add56c8d67ee6e6a, type: 3}
+  - {fileID: 141776, guid: aaa89c406a964d7780afb86370e3860d, type: 3}
+  - {fileID: 157466, guid: b7861b2ee4d6486d8d0fa7a14cc3939a, type: 3}
+  - {fileID: 161854, guid: 1f97f333a6bf4fba95ee13cc9b3df973, type: 3}
+  - {fileID: 187878, guid: 4efba74564624dfea3803661732fd71c, type: 3}
+  - {fileID: 173006, guid: d0e39f206f1e4ca082d2fd38f5475d00, type: 3}
+  - {fileID: 121558, guid: 710caedd8bff451d82b2ab398533e070, type: 3}
   infernoTowerPrefab: {fileID: 6011134543153825021, guid: 5f32e46cce1350a46903d4e2001add29, type: 3}
   infernoWellPrefab: {fileID: 7263916615960084168, guid: 665472638cdd3aa408cd365ba0af8ece, type: 3}
   infernoStairsPrefab: {fileID: 5333399910691698526, guid: ec824a14830595b43bea25b579291d93, type: 3}

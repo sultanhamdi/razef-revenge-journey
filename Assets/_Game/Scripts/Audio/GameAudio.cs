@@ -29,7 +29,25 @@ namespace Razef.Audio
             var clip = set.Pick(rng);
             if (clip == null || !Application.isPlaying) return;
             float pitch = 1f + ((float)rng.NextDouble() * 2f - 1f) * set.pitchJitter;
-            Host.PlayEffect(clip, set.volume, pitch);
+            Host.PlayEffect(clip, set, pitch);
+        }
+
+        internal static void PlayCharge(SoundSet set, float pitch)
+        {
+            if (set == null) return;
+            LastPlayed = set;
+            var clip = set.Pick(rng);
+            if (clip != null && Application.isPlaying) Host.PlayCharge(clip, set, pitch);
+        }
+
+        internal static void ReleaseCharge()
+        {
+            if (host != null) host.ReleaseCharge();
+        }
+
+        internal static void CancelCharge()
+        {
+            if (host != null) host.CancelCharge();
         }
 
         /// <summary>Crossfades to <paramref name="clip"/>; a clip that is already playing just keeps going.</summary>

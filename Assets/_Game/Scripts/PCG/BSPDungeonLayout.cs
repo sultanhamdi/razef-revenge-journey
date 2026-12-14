@@ -298,58 +298,26 @@ namespace Razef.PCG
                 if (!TryBuildWindingCorridorCells(fromRoom.Center, toRoom.Center, horizontalFirst, fromRoom, toRoom, Rooms, out cells) &&
                     !TryBuildWindingCorridorCells(fromRoom.Center, toRoom.Center, !horizontalFirst, fromRoom, toRoom, Rooms, out cells) &&
                     !TryBuildLCorridorCells(fromRoom.Center, toRoom.Center, horizontalFirst, fromRoom, toRoom, Rooms, out cells) &&
-                    !TryBuildLCorridorCells(fromRoom.Center, toRoom.Center, !horizontalFirst, fromRoom, toRoom, Rooms, out cells))
+                    !TryBuildLCorridorCells(fromRoom.Center, toRoom.Center, !horizontalFirst, fromRoom, toRoom, Rooms, out cells) &&
+                    !TryStraightCorridor(fromRoom, toRoom, out cells))
                 {
                     return false;
                 }
 
-                // Carve corridor cells outside both rooms and identify exact Doorway cells.
-                DoorwayCell? exitDoor = null;
-                DoorwayCell? entranceDoor = null;
-                var pureCorridor = new List<Vector2Int>();
-
-                for (int c = 0; c < cells.Count; c++)
+                // A valid path crosses each room boundary once at a right angle.
+                int first = cells.FindIndex(c => !fromRoom.Contains(c));
+                int last = cells.FindLastIndex(c => !toRoom.Contains(c));
+                fromRoom.doorways.Add(new DoorwayCell
                 {
-                    Vector2Int cell = cells[c];
-                    if (fromRoom.Contains(cell) || toRoom.Contains(cell))
-                        continue;
-
-                    bool adjacentToFrom = IsAdjacentToRoom(cell, fromRoom);
-                    bool adjacentToTo = IsAdjacentToRoom(cell, toRoom);
-
-                    if (adjacentToFrom && exitDoor == null)
-                    {
-                        Vector2Int dir = c > 0 ? cell - cells[c - 1] : Vector2Int.zero;
-                        Grid[cell.x, cell.y] = TileType.Doorway;
-                        exitDoor = new DoorwayCell { cell = cell, outwardDirection = dir, isEntrance = false };
-                        fromRoom.doorways.Add(exitDoor.Value);
-                    }
-                    else if (adjacentToTo)
-                    {
-                        // Keep updating so the last cell adjacent to toRoom before entering it is the entrance doorway.
-                        Vector2Int dir = c + 1 < cells.Count ? cells[c] - cells[c + 1] : Vector2Int.zero;
-                        if (entranceDoor != null)
-                        {
-                            var prevDoor = entranceDoor.Value.cell;
-                            Grid[prevDoor.x, prevDoor.y] = TileType.Corridor;
-                            pureCorridor.Add(prevDoor);
-                        }
-                        Grid[cell.x, cell.y] = TileType.Doorway;
-                        entranceDoor = new DoorwayCell { cell = cell, outwardDirection = dir, isEntrance = true };
-                    }
-                    else
-                    {
-                        if (Grid[cell.x, cell.y] == TileType.Wall)
-                            Grid[cell.x, cell.y] = TileType.Corridor;
-                        pureCorridor.Add(cell);
-                    }
-                }
-
-                if (exitDoor == null || entranceDoor == null)
-                    return false;
-
-                toRoom.doorways.Add(entranceDoor.Value);
-                corridorPaths.Add(pureCorridor);
+                    cell = cells[first], outwardDirection = cells[first] - cells[first - 1]
+                });
+                toRoom.doorways.Add(new DoorwayCell
+                {
+                    cell = cells[last], outwardDirection = cells[last] - cells[last + 1], isEntrance = true
+                });
+                for (int c = first; c <= last; c++)
+                    Grid[cells[c].x, cells[c].y] = c == first || c == last ? TileType.Doorway : TileType.Corridor;
+                corridorPaths.Add(cells.GetRange(first + 1, last - first - 1));
             }
 
             // Store corridor paths for dead-end branching in a separate pass after all main corridors are carved.
@@ -624,6 +592,27 @@ namespace Razef.PCG
             return ValidateCorridorCells(cells, roomA, roomB, allRooms);
         }
 
+        // Offset rooms can share a straight lane when both centre-to-centre bends hit a jamb.
+        bool TryStraightCorridor(DungeonRoom a, DungeonRoom b, out List<Vector2Int> cells)
+        {
+            cells = new List<Vector2Int>();
+            for (int x = Mathf.Max(a.x, b.x) + 1; x < Mathf.Min(a.x + a.width, b.x + b.width) - 1; x++)
+            {
+                cells.Clear();
+                AppendLine(new Vector2Int(x, a.Center.y), new Vector2Int(x, b.Center.y), cells);
+                if (ValidateCorridorCells(cells, a, b, Rooms)) return true;
+            }
+            for (int y = Mathf.Max(a.y, b.y) + 1; y < Mathf.Min(a.y + a.height, b.y + b.height) - 1; y++)
+            {
+                cells.Clear();
+                AppendLine(new Vector2Int(a.Center.x, y), new Vector2Int(b.Center.x, y), cells);
+                if (ValidateCorridorCells(cells, a, b, Rooms)) return true;
+            }
+            return false;
+        }
+
+        static readonly Vector2Int[] Neighbors = { Vector2Int.up, Vector2Int.down, Vector2Int.left, Vector2Int.right };
+
         bool ValidateCorridorCells(List<Vector2Int> cells, DungeonRoom roomA, DungeonRoom roomB, List<DungeonRoom> allRooms)
         {
             foreach (var c in cells)
@@ -634,6 +623,25 @@ namespace Razef.PCG
                     if (other == roomA || other == roomB) continue;
                     // Keep 1-cell wall margin from any unrelated room.
                     if (other.Contains(c, 1)) return false;
+                }
+            }
+            // The room selection pass only checks unrelated rooms. Carving also checks the grid.
+            if (Grid[roomA.Center.x, roomA.Center.y] == TileType.Wall) return true;
+            int first = cells.FindIndex(c => !roomA.Contains(c));
+            int last = cells.FindLastIndex(c => !roomB.Contains(c));
+            if (first < 1 || last + 1 >= cells.Count || last - first < 2) return false;
+            if (cells[first] - cells[first - 1] != cells[first + 1] - cells[first]
+                || cells[last] - cells[last - 1] != cells[last + 1] - cells[last]) return false;
+
+            for (int i = first; i <= last; i++)
+            {
+                var cell = cells[i];
+                if (Grid[cell.x, cell.y] != TileType.Wall) return false;
+                foreach (var dir in Neighbors)
+                {
+                    var next = cell + dir;
+                    if (next == cells[i - 1] || next == cells[i + 1]) continue;
+                    if (!IsInsideGrid(next.x, next.y) || Grid[next.x, next.y] != TileType.Wall) return false;
                 }
             }
             return true;
@@ -651,15 +659,6 @@ namespace Razef.PCG
                 else if (cur.y != end.y) cur.y += Math.Sign(end.y - cur.y);
                 list.Add(cur);
             }
-        }
-
-        static bool IsAdjacentToRoom(Vector2Int cell, DungeonRoom room)
-        {
-            if (room.Contains(cell)) return false;
-            bool inX = cell.x >= room.x && cell.x < room.x + room.width;
-            bool inY = cell.y >= room.y && cell.y < room.y + room.height;
-            return (inX && (cell.y == room.y - 1 || cell.y == room.y + room.height))
-                || (inY && (cell.x == room.x - 1 || cell.x == room.x + room.width));
         }
 
         void PlaceStartAndGoal()
@@ -888,6 +887,31 @@ namespace Razef.PCG
             }
         }
 
+        // Check the final grid after all other corridors and branches have been carved.
+        bool HasSealedPerimeter(DungeonRoom room)
+        {
+            foreach (var door in room.doorways)
+            {
+                var c = door.cell;
+                var d = door.outwardDirection;
+                var side = new Vector2Int(-d.y, d.x);
+                if (Grid[c.x, c.y] != TileType.Doorway || !room.Contains(c - d)
+                    || !IsWalkable(c.x - d.x, c.y - d.y)
+                    || Grid[c.x + d.x, c.y + d.y] != TileType.Corridor
+                    || Grid[c.x + side.x, c.y + side.y] != TileType.Wall
+                    || Grid[c.x - side.x, c.y - side.y] != TileType.Wall) return false;
+            }
+            for (int x = room.x; x < room.x + room.width; x++)
+                for (int y = room.y; y < room.y + room.height; y++)
+                    foreach (var dir in Neighbors)
+                    {
+                        var next = new Vector2Int(x, y) + dir;
+                        if (room.Contains(next) || Grid[next.x, next.y] == TileType.Wall) continue;
+                        if (!room.doorways.Any(d => d.cell == next && d.outwardDirection == dir)) return false;
+                    }
+            return true;
+        }
+
         public bool ValidateDungeon()
         {
             if (Rooms.Count != Settings.requiredRooms) return false;
@@ -898,6 +922,7 @@ namespace Razef.PCG
             var visited = RunBfs(StartPosition, blockedRoom: null);
             foreach (var room in Rooms)
             {
+                if (!HasSealedPerimeter(room)) return false;
                 if (!visited[room.Center.x, room.Center.y]) return false;
                 if (!visited[room.altarCell.x, room.altarCell.y]) return false;
                 foreach (var s in room.enemySpawnCells)

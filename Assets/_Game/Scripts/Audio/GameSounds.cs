@@ -27,6 +27,8 @@ namespace Razef.Audio
         {
             game = manager;
             controller = game.Player.GetComponent<PlayerController>();
+            game.Player.CastStarted += OnCast;
+            game.Player.AttackCancelled += GameAudio.CancelCharge;
             game.Player.AttackExecuted += OnAttack;
             game.Player.DamageDealt += OnDamageDealt;
             game.Player.Health.Damaged += OnPlayerDamaged;
@@ -42,6 +44,9 @@ namespace Razef.Audio
             if (game == null) return;
             if (game.Player != null)
             {
+                game.Player.CastStarted -= OnCast;
+                game.Player.AttackCancelled -= GameAudio.CancelCharge;
+                GameAudio.CancelCharge();
                 game.Player.AttackExecuted -= OnAttack;
                 game.Player.DamageDealt -= OnDamageDealt;
                 if (game.Player.Health != null) game.Player.Health.Damaged -= OnPlayerDamaged;
@@ -52,7 +57,26 @@ namespace Razef.Audio
             game.PhaseChanged -= OnPhaseChanged;
         }
 
-        void OnAttack(AttackType _, float __) { if (Lib != null) GameAudio.Play(Lib.AttackFor(game.Build.Weapon)); }
+        void OnCast(float duration)
+        {
+            if (Lib == null || game.Build.Weapon.id != "staff") return;
+            var set = Lib.AttackForBuild(game.Build);
+            // Place the crest of each recording at projectile release, including cast delay modifiers.
+            float rise = set == Lib.overcharge ? 1.45f : 0.34f;
+            GameAudio.PlayCharge(set, Mathf.Clamp(rise / duration, 0.65f, 2f));
+        }
+
+        void OnAttack(AttackType type, float cooldown)
+        {
+            if (Lib == null) return;
+            if (type == AttackType.MagicProjectile && game.Build.Weapon.id == "staff"
+                && game.Build.Stats.CastDelay > 0f)
+            {
+                GameAudio.ReleaseCharge();
+                return;
+            }
+            GameAudio.Play(Lib.AttackForBuild(game.Build));
+        }
         void OnDamageDealt(float _) { if (Lib != null) GameAudio.Play(Lib.enemyHit); }
         void OnPlayerDamaged(DamageInfo info, float dealt)
         {

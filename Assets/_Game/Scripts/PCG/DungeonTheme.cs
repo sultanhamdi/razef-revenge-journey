@@ -29,7 +29,21 @@ namespace Razef.PCG
         public GameObject trapVfxPrefab;
         public GameObject[] corridorWallDecorPrefabs = new GameObject[0];
         public GameObject[] corridorFloorDecorPrefabs = new GameObject[0];
-        public GameObject[] roomEdgeDecorPrefabs = new GameObject[0];
+
+        [Header("Multistory Dungeons 2")]
+        public GameObject[] cupboards = new GameObject[0];
+        public GameObject[] libraryCases = new GameObject[0];
+        public GameObject[] workbenches = new GameObject[0];
+        public GameObject[] shelves = new GameObject[0];
+        public GameObject[] drawers = new GameObject[0];
+        public GameObject[] barrels = new GameObject[0];
+        public GameObject[] jugs = new GameObject[0];
+        public GameObject[] chests = new GameObject[0];
+        public GameObject chair;
+        public GameObject ladder;
+        public GameObject floorLight;
+        public GameObject ceilingLink;
+        public GameObject lantern;
         public GameObject[] tabletopDecorPrefabs = new GameObject[0];
 
         [Header("Infernal Boss Arena")]

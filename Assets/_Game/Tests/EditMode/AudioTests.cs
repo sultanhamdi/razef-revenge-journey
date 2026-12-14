@@ -92,6 +92,24 @@ namespace Razef.Tests
             }
         }
 
+        [TestCase("hammer", null, "light_impact")]
+        [TestCase("hammer", "lightweight_alloy", "light_impact")]
+        [TestCase("hammer", "berserker_smash", "heavy_impact")]
+        [TestCase("hammer", "earthquake", "heavy_impact")]
+        [TestCase("staff", null, "light charge")]
+        [TestCase("staff", "overcharge", "overcharge")]
+        public void AttackSoundFollowsEquippedBuffs(string weapon, string buff, string clip)
+        {
+            var build = new Razef.Progression.PlayerBuild(LoadWeapon(weapon));
+            if (buff != null) build.AddBuff(LoadBuff(buff));
+            var lib = GameAudio.Library;
+            var sound = lib.AttackForBuild(build);
+            Assert.AreEqual(clip, sound.clips.Single().name);
+            Assert.Greater(sound.endSeconds, sound.startSeconds);
+            Assert.Less(sound.endSeconds, sound.clips[0].length);
+            Assert.AreEqual("boom", lib.staffExplosion.clips.Single().name);
+        }
+
         [Test]
         public void Tracks_Stream_EffectsLoadUpFront()
         {

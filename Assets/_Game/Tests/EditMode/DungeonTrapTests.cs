@@ -8,6 +8,16 @@ namespace Razef.Tests
     public class DungeonTrapTests
     {
         [Test]
+        public void TrapTravelsBothWaysWithAFullHeightDamageWindow()
+        {
+            Assert.AreEqual(0f, DungeonTrap.Lift(0f, 1f));
+            Assert.That(DungeonTrap.Lift(0.115f, 1f), Is.EqualTo(0.5f).Within(0.01f));
+            Assert.AreEqual(1f, DungeonTrap.Lift(0.5f, 1f));
+            Assert.That(DungeonTrap.Lift(0.87f, 1f), Is.EqualTo(0.5f).Within(0.01f));
+            Assert.AreEqual(0f, DungeonTrap.Lift(1f, 1f));
+        }
+
+        [Test]
         public void TrapDoor_SparesAPlayerInTheAir()
         {
             Assert.IsTrue(DungeonTrap.Hits(DungeonTrapKind.TrapDoor, playerGrounded: true));

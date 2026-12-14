@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Razef.Stats;
+using Razef.Progression;
 using UnityEngine;
 
 namespace Razef.Audio
@@ -34,6 +35,9 @@ namespace Razef.Audio
 
         [Header("Combat")]
         [Tooltip("One per weapon id (fists, sword, bow, spear, hammer, staff).")] public WeaponSound[] attacks = new WeaponSound[0];
+        public SoundSet heavyHammer = new SoundSet();
+        public SoundSet overcharge = new SoundSet();
+        public SoundSet staffExplosion = new SoundSet();
         public SoundSet enemyHit = new SoundSet();
         public SoundSet enemyDeath = new SoundSet();
 
@@ -51,6 +55,15 @@ namespace Razef.Audio
         public SoundSet AttackFor(WeaponDefinition weapon) =>
             weapon == null ? null : attacks?.FirstOrDefault(a => a != null && a.weaponId == weapon.id)?.sound;
 
+        public SoundSet AttackForBuild(PlayerBuild build)
+        {
+            if (build.Weapon.id == "hammer" && build.Buffs.Any(b => b.id == "earthquake" || b.id == "berserker_smash"))
+                return heavyHammer;
+            if (build.Weapon.id == "staff" && build.Buffs.Any(b => b.id == "overcharge"))
+                return overcharge;
+            return AttackFor(build.Weapon);
+        }
+
         /// <summary>Every single-purpose sound slot, by field name (weapon attacks are in <see cref="attacks"/>).</summary>
         public IEnumerable<(string Name, SoundSet Set)> Sets()
         {
@@ -60,6 +73,9 @@ namespace Razef.Audio
             yield return (nameof(block), block);
             yield return (nameof(guardBreak), guardBreak);
             yield return (nameof(weaponSwap), weaponSwap);
+            yield return (nameof(heavyHammer), heavyHammer);
+            yield return (nameof(overcharge), overcharge);
+            yield return (nameof(staffExplosion), staffExplosion);
             yield return (nameof(enemyHit), enemyHit);
             yield return (nameof(enemyDeath), enemyDeath);
             yield return (nameof(doorUnlock), doorUnlock);

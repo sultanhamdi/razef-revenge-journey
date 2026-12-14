@@ -19,7 +19,10 @@ namespace Razef.PCG
     {
         const int WallTierCount = 3;
         const float WallTierHeight = 4f;
-        const float ObstacleHeight = PlayerController.JumpHeight + PlayerController.AirJumpHeight + 0.3f;
+        const float WallFace = 0.10f; // Wall_A spans -0.1 to +0.1 m about the grid edge.
+        // The rounded foot can ride over a lip. Allow for radius (0.65 m), skin (0.08 m) and 0.07 m clearance.
+        const float ObstacleHeight = PlayerController.JumpHeight
+            + PlayerController.MaxAirJumps * PlayerController.AirJumpHeight + 0.8f;
         const float PillarSpacing = 0.95f;
 
         [Header("BSP & Grid Settings")]
@@ -37,7 +40,6 @@ namespace Razef.PCG
         public NavMeshSurface UnifiedNavSurface { get; private set; }
 
         Transform levelRoot;
-        readonly HashSet<Vector2Int> wallPillarCells = new HashSet<Vector2Int>();
         readonly List<Bounds> placedDecorationBounds = new List<Bounds>();
         readonly List<Bounds> floorDecorationBounds = new List<Bounds>();
 
@@ -61,14 +63,21 @@ namespace Razef.PCG
             BuildHierarchy();
             BuildFloorsAndWalls();
             BuildRooms();
+            ReserveDoorApproaches();
             BuildWallTorches();
             BuildTraps();
             BuildInfernalBossArena();
             BuildDungeonDressing();
             BuildDeadEndDecor();
 
-            if (UnifiedNavSurface != null)
-                UnifiedNavSurface.BuildNavMesh();
+            // Bake the open passages first. The moving panels only carve the live NavMesh.
+            foreach (var room in RoomRoots)
+            foreach (var door in room.doors)
+                door.panel.GetComponent<NavMeshObstacle>().enabled = false;
+            UnifiedNavSurface.BuildNavMesh();
+            foreach (var room in RoomRoots)
+            foreach (var door in room.doors)
+                door.Close();
 
             Debug.Log($"[DungeonGenerator] Generated 7-room BSP dungeon (seed: {seed}, dead-ends: {Layout.DeadEndTips.Count}).");
             return true;
@@ -77,7 +86,6 @@ namespace Razef.PCG
         public void ClearDungeon()
         {
             RoomRoots.Clear();
-            wallPillarCells.Clear();
             placedDecorationBounds.Clear();
             floorDecorationBounds.Clear();
             if (UnifiedNavSurface != null)
@@ -262,51 +270,54 @@ namespace Razef.PCG
 
         }
 
+        void ReserveDoorApproaches()
+        {
+            float ts = settings.tileSize;
+            foreach (var room in Layout.Rooms)
+            foreach (var door in room.doorways)
+            {
+                var outward = new Vector3(door.outwardDirection.x, 0f, door.outwardDirection.y);
+                var center = Layout.GridToWorldCenter(door.cell.x, door.cell.y) - outward * ts;
+                var approach = new Bounds(center + Vector3.up * 1.8f, new Vector3(ts, 3.6f, ts));
+                placedDecorationBounds.Add(approach);
+                floorDecorationBounds.Add(approach);
+            }
+        }
+
+        static readonly Vector2Int[] Inward = { Vector2Int.up, Vector2Int.down, Vector2Int.right, Vector2Int.left };
+
+        // Measure along a wall in world metres. Both lighting and furniture require a solid backing.
+        bool WallAnchor(DungeonRoom room, int side, float along, out Vector3 point, out Vector3 inward)
+        {
+            float ts = settings.tileSize;
+            var dir = Inward[side];
+            inward = new Vector3(dir.x, 0f, dir.y);
+            int index = Mathf.FloorToInt(along / ts);
+            int x = side < 2 ? index : side == 2 ? room.x : room.x + room.width - 1;
+            int y = side >= 2 ? index : side == 0 ? room.y : room.y + room.height - 1;
+            point = Layout.GridToWorldCenter(x, y) - inward * (ts * 0.5f - WallFace);
+            if (side < 2) point.x = along;
+            else point.z = along;
+            return room.Contains(x, y) && IsWall(x - dir.x, y - dir.y);
+        }
+
         void BuildWallTorches()
         {
-            if (theme == null || theme.torchPrefab == null) return;
+            if (theme == null || theme.torchPrefab == null || theme.wallPrefab == null) return;
             var torchRoot = new GameObject("WallTorches").transform;
             torchRoot.SetParent(levelRoot, false);
             foreach (var room in Layout.Rooms)
-            {
-                for (int side = 0; side < 4; side++)
-                {
-                    foreach (float along in WallTorchOffsets(room, side))
-                    {
-                        Vector3 inward = side switch
-                        {
-                            0 => Vector3.forward,
-                            1 => Vector3.back,
-                            2 => Vector3.right,
-                            _ => Vector3.left
-                        };
-                        Vector3 position;
-                        if (side < 2)
-                        {
-                            int y = side == 0 ? room.y : room.y + room.height - 1;
-                            position = new Vector3(along, 0f, (y + 0.5f) * settings.tileSize);
-                        }
-                        else
-                        {
-                            int x = side == 2 ? room.x : room.x + room.width - 1;
-                            position = new Vector3((x + 0.5f) * settings.tileSize, 0f, along);
-                        }
-                        if (side == 0) position.z = room.y * settings.tileSize;
-                        else if (side == 1) position.z = (room.y + room.height) * settings.tileSize;
-                        else if (side == 2) position.x = room.x * settings.tileSize;
-                        else position.x = (room.x + room.width) * settings.tileSize;
-                        PlaceWallTorch(torchRoot, position + Vector3.up * 4.2f, inward);
-                    }
-
-                }
-            }
+            for (int side = 0; side < 4; side++)
+            foreach (float along in WallTorchOffsets(room, side))
+                if (WallAnchor(room, side, along, out var point, out var inward))
+                    PlaceWallTorch(torchRoot, point + Vector3.up * 4.2f, inward);
         }
 
         IEnumerable<float> WallTorchOffsets(DungeonRoom room, int side)
         {
             float tileSize = settings.tileSize;
             float length = (side < 2 ? room.width : room.height) * tileSize;
-            float minimum = 1.2f;
+            float minimum = 1.7f;
             float maximum = length - minimum;
             if (maximum <= minimum) yield break;
 
@@ -500,6 +511,7 @@ namespace Razef.PCG
             var col = panelObj.AddComponent<BoxCollider>();
             col.size = new Vector3(ts, gateHeight, 0.5f);
 
+            panelObj.AddComponent<NavMeshModifier>().ignoreFromBuild = true;
             var navObs = panelObj.AddComponent<NavMeshObstacle>();
             navObs.shape = NavMeshObstacleShape.Box;
             navObs.size = new Vector3(ts, gateHeight, 0.5f);
@@ -601,11 +613,8 @@ namespace Razef.PCG
                         }
                     }
                 }
-                if (infernalColumn)
-                {
-                    placedDecorationBounds.Add(box.bounds);
-                    floorDecorationBounds.Add(box.bounds);
-                }
+                placedDecorationBounds.Add(box.bounds);
+                floorDecorationBounds.Add(box.bounds);
             }
 
             var coverRoot = new GameObject("CoverPoints").transform;
@@ -626,68 +635,16 @@ namespace Razef.PCG
         {
             if (theme == null || theme.cornerPillarPrefab == null) return;
             float ts = settings.tileSize;
-            var corners = new[]
+            float x0 = roomData.x * ts, x1 = (roomData.x + roomData.width) * ts;
+            float z0 = roomData.y * ts, z1 = (roomData.y + roomData.height) * ts;
+            for (int i = 0; i < 4; i++)
             {
-                (new Vector2Int(roomData.x, roomData.y), new Vector3(roomData.x * ts + 0.35f, 0f, roomData.y * ts + 0.35f)),
-                (new Vector2Int(roomData.x + roomData.width - 1, roomData.y), new Vector3((roomData.x + roomData.width) * ts - 0.35f, 0f, roomData.y * ts + 0.35f)),
-                (new Vector2Int(roomData.x, roomData.y + roomData.height - 1), new Vector3(roomData.x * ts + 0.35f, 0f, (roomData.y + roomData.height) * ts - 0.35f)),
-                (new Vector2Int(roomData.x + roomData.width - 1, roomData.y + roomData.height - 1), new Vector3((roomData.x + roomData.width) * ts - 0.35f, 0f, (roomData.y + roomData.height) * ts - 0.35f)),
-            };
-            for (int i = 0; i < corners.Length; i++)
-            {
-                wallPillarCells.Add(corners[i].Item1);
-                SpawnRoomPillar(parent, roomData, $"CornerPillar_{i}", corners[i].Item2);
-            }
-
-            var sideCandidates = new List<(Vector2Int cell, Vector3 position)>();
-            for (int x = roomData.x + 1; x < roomData.x + roomData.width - 1; x++)
-            {
-                sideCandidates.Add((new Vector2Int(x, roomData.y),
-                    new Vector3((x + 0.5f) * ts, 0f, roomData.y * ts + 0.35f)));
-                sideCandidates.Add((new Vector2Int(x, roomData.y + roomData.height - 1),
-                    new Vector3((x + 0.5f) * ts, 0f, (roomData.y + roomData.height) * ts - 0.35f)));
-            }
-            for (int y = roomData.y + 1; y < roomData.y + roomData.height - 1; y++)
-            {
-                sideCandidates.Add((new Vector2Int(roomData.x, y),
-                    new Vector3(roomData.x * ts + 0.35f, 0f, (y + 0.5f) * ts)));
-                sideCandidates.Add((new Vector2Int(roomData.x + roomData.width - 1, y),
-                    new Vector3((roomData.x + roomData.width) * ts - 0.35f, 0f, (y + 0.5f) * ts)));
-            }
-
-            var sideCenters = new[]
-            {
-                new Vector2(roomData.x + roomData.width * 0.5f, roomData.y),
-                new Vector2(roomData.x + roomData.width * 0.5f, roomData.y + roomData.height - 1),
-                new Vector2(roomData.x, roomData.y + roomData.height * 0.5f),
-                new Vector2(roomData.x + roomData.width - 1, roomData.y + roomData.height * 0.5f),
-            };
-            for (int side = 0; side < sideCenters.Length; side++)
-            {
-                if (HasDoorwayOnWall(roomData, side)) continue;
-                int wallIndex = side == 0 ? roomData.y
-                    : side == 1 ? roomData.y + roomData.height - 1
-                    : side == 2 ? roomData.x
-                    : roomData.x + roomData.width - 1;
-                var candidates = sideCandidates
-                    .Where(item => (side < 2 ? item.cell.y : item.cell.x) == wallIndex
-                        && !IsPillarAlignedWithDoorway(roomData, side, item.cell))
-                    .OrderBy(item => ((Vector2)item.cell - sideCenters[side]).sqrMagnitude)
-                    .ToList();
-                if (candidates.Count > 0)
-                {
-                    var selected = candidates[0];
-                    Vector3 position = selected.position;
-                    if (!HasDoorwayOnWall(roomData, side))
-                    {
-                        if (side < 2)
-                            position.x = sideCenters[side].x * ts;
-                        else
-                            position.z = sideCenters[side].y * ts;
-                    }
-                    wallPillarCells.Add(selected.cell);
-                    SpawnRoomPillar(parent, roomData, $"WallPillar_Side_{side}", position);
-                }
+                var corner = new Vector3((i & 1) == 0 ? x0 + 0.35f : x1 - 0.35f, 0f,
+                    i < 2 ? z0 + 0.35f : z1 - 0.35f);
+                SpawnRoomPillar(parent, roomData, $"CornerPillar_{i}", corner);
+                float mid = i < 2 ? (x0 + x1) / 2 : (z0 + z1) / 2;
+                if (!HasDoorwayOnWall(roomData, i) && WallAnchor(roomData, i, mid, out var point, out var inward))
+                    SpawnRoomPillar(parent, roomData, $"WallPillar_Side_{i}", point + inward * (0.35f - WallFace));
             }
         }
 
@@ -727,25 +684,6 @@ namespace Razef.PCG
                 if (side == 1 && doorway.cell.y == room.y + room.height) return true;
                 if (side == 2 && doorway.cell.x == room.x - 1) return true;
                 if (side == 3 && doorway.cell.x == room.x + room.width) return true;
-            }
-            return false;
-        }
-
-        static bool IsPillarAlignedWithDoorway(DungeonRoom room, int side, Vector2Int cell)
-        {
-            foreach (var doorway in room.doorways)
-            {
-                bool sameWall = side switch
-                {
-                    0 => doorway.cell.y == room.y - 1,
-                    1 => doorway.cell.y == room.y + room.height,
-                    2 => doorway.cell.x == room.x - 1,
-                    _ => doorway.cell.x == room.x + room.width
-                };
-                if (!sameWall) continue;
-
-                if (side < 2 && doorway.cell.x == cell.x) return true;
-                if (side >= 2 && doorway.cell.y == cell.y) return true;
             }
             return false;
         }
@@ -969,15 +907,18 @@ namespace Razef.PCG
             if (theme == null) return;
             var wallDecor = theme.corridorWallDecorPrefabs;
             var floorDecor = theme.corridorFloorDecorPrefabs;
-            var roomEdgeDecor = theme.roomEdgeDecorPrefabs;
             var floorCandles = theme.floorCandlePrefabs != null
                 ? theme.floorCandlePrefabs.Where(prefab => prefab != null).ToArray()
                 : new GameObject[0];
             if (floorCandles.Length == 0 && theme.floorCandlePrefab != null)
                 floorCandles = new[] { theme.floorCandlePrefab };
             if ((wallDecor == null || wallDecor.Length == 0) && (floorDecor == null || floorDecor.Length == 0)
-                && (roomEdgeDecor == null || roomEdgeDecor.Length == 0) && floorCandles.Length == 0)
+                && theme.cupboards.Length == 0 && floorCandles.Length == 0)
                 return;
+
+            foreach (var room in Layout.Rooms)
+            foreach (var cell in room.enemySpawnCells)
+                floorDecorationBounds.Add(new Bounds(Layout.GridToWorldCenter(cell.x, cell.y), new Vector3(1.4f, 2f, 1.4f)));
 
             var dressingRoot = new GameObject("DungeonDressing").transform;
             dressingRoot.SetParent(levelRoot, false);
@@ -1009,10 +950,11 @@ namespace Razef.PCG
                 }
             }
 
-            if (roomEdgeDecor != null && roomEdgeDecor.Length > 0)
-                PlaceRoomEdgeDecor(dressingRoot, roomEdgeDecor, rng);
-            if (wallDecor != null && wallDecor.Length > 0)
-                PlaceRoomWallDecor(dressingRoot, wallDecor, rng);
+            if (theme.wallPrefab != null)
+            {
+                FurnishRooms(dressingRoot, rng);
+                HangLanterns();
+            }
             if (floorCandles.Length > 0)
                 PlaceFloorCandles(dressingRoot, floorCandles, rng);
         }
@@ -1125,264 +1067,205 @@ namespace Razef.PCG
             return true;
         }
 
-        bool PlaceCorridorWallDecor(Transform parent, Vector2Int cell, GameObject[] prefabs, System.Random rng)
+        bool CorridorAnchor(Vector2Int cell, System.Random rng, out Vector3 point, out Vector3 inward)
         {
-            if (IsWallFixtureCell(cell)) return false;
-            var walls = new List<(Vector3 position, Vector3 normal)>();
-            float ts = settings.tileSize;
-            Vector3 center = Layout.GridToWorldCenter(cell.x, cell.y);
-            if (IsWall(cell.x, cell.y + 1))
-                walls.Add((new Vector3(center.x, 0f, (cell.y + 1) * ts - 0.22f), Vector3.back));
-            if (IsWall(cell.x, cell.y - 1))
-                walls.Add((new Vector3(center.x, 0f, cell.y * ts + 0.22f), Vector3.forward));
-            if (IsWall(cell.x + 1, cell.y))
-                walls.Add((new Vector3((cell.x + 1) * ts - 0.22f, 0f, center.z), Vector3.left));
-            if (IsWall(cell.x - 1, cell.y))
-                walls.Add((new Vector3(cell.x * ts + 0.22f, 0f, center.z), Vector3.right));
-            if (walls.Count == 0) return false;
-
-            var wall = walls[rng.Next(walls.Count)];
-            var prefab = prefabs[rng.Next(prefabs.Length)];
-            wall.position.y = rng.NextDouble() < 0.3 ? 8.2f : 2f;
-            if (NearTrap(cell, 1)) return false;
-            return SpawnDecoration(prefab, parent, wall.position, WallDecorRotation(prefab, wall.normal),
-                0.8f + (float)rng.NextDouble() * 0.2f, rejectDecorationOverlap: true) != null;
+            int start = rng.Next(4);
+            for (int i = 0; i < 4; i++)
+            {
+                var dir = Inward[(start + i) % 4];
+                if (!IsWall(cell.x - dir.x, cell.y - dir.y)) continue;
+                inward = new Vector3(dir.x, 0f, dir.y);
+                point = Layout.GridToWorldCenter(cell.x, cell.y) - inward * (settings.tileSize / 2 - WallFace);
+                return true;
+            }
+            point = inward = default;
+            return false;
         }
 
-        static Quaternion WallDecorRotation(GameObject prefab, Vector3 normal)
+        bool PlaceCorridorWallDecor(Transform parent, Vector2Int cell, GameObject[] prefabs, System.Random rng)
         {
-            var rotation = Quaternion.LookRotation(normal, Vector3.up);
-            return prefab != null && prefab.name.StartsWith("BannerHanging")
-                ? rotation * Quaternion.Euler(90f, 0f, 0f)
-                : rotation;
+            if (NearTrap(cell, 1) || !CorridorAnchor(cell, rng, out var point, out var inward)) return false;
+            var prefab = prefabs[rng.Next(prefabs.Length)];
+            if (prefab == null) return false;
+            var rotation = Quaternion.LookRotation(inward);
+            if (prefab.name.StartsWith("BannerHanging")) rotation *= Quaternion.Euler(90f, 0f, 0f);
+            return SpawnDecoration(prefab, parent, point, rotation, RandomRange(rng, 0.8f, 1f),
+                bottomY: rng.NextDouble() < 0.3 ? 8.2f : 3f, backWallPoint: point,
+                wallInward: inward, rejectDecorationOverlap: true) != null;
         }
 
         bool PlaceCorridorFloorDecor(Transform parent, Vector2Int cell, GameObject[] prefabs, System.Random rng)
         {
-            float ts = settings.tileSize;
-            Vector3 center = Layout.GridToWorldCenter(cell.x, cell.y);
-            var sides = new List<Vector2Int>();
-            if (IsWall(cell.x, cell.y + 1)) sides.Add(Vector2Int.up);
-            if (IsWall(cell.x, cell.y - 1)) sides.Add(Vector2Int.down);
-            if (IsWall(cell.x + 1, cell.y)) sides.Add(Vector2Int.right);
-            if (IsWall(cell.x - 1, cell.y)) sides.Add(Vector2Int.left);
-            if (sides.Count == 0) return false;
-
-            Vector2Int side = sides[rng.Next(sides.Count)];
-            Vector3 offset = new Vector3(side.x, 0f, side.y) * (ts * 0.16f);
-            return SpawnDecoration(prefabs[rng.Next(prefabs.Length)], parent, center + offset,
-                Quaternion.Euler(0f, (float)rng.NextDouble() * 360f, 0f), 0.8f + (float)rng.NextDouble() * 0.2f,
+            if (!CorridorAnchor(cell, rng, out var point, out var inward)) return false;
+            var prefab = prefabs[rng.Next(prefabs.Length)];
+            if (prefab == null) return false;
+            var facing = prefab.name.StartsWith("Treasure_Chest") ? -inward : inward;
+            return SpawnDecoration(prefab, parent, point, Quaternion.LookRotation(facing), RandomRange(rng, 0.72f, 0.82f),
                 bottomY: 0f, floorOccupancy: true, rejectFloorOverlap: true, rejectDecorationOverlap: true,
-                movable: true) != null;
+                backWallPoint: point, wallInward: inward, movable: true) != null;
         }
 
-        void PlaceRoomWallDecor(Transform parent, GameObject[] prefabs, System.Random rng)
+        void HangLanterns()
         {
-            float ts = settings.tileSize;
+            if (theme.lantern == null || theme.ceilingLink == null || theme.floorTiles == null || theme.floorTiles.Length == 0) return;
+            var ceiling = new GameObject("CeilingLanterns").transform;
+            ceiling.SetParent(levelRoot, false);
             foreach (var room in Layout.Rooms)
             {
-                if (room.levelIndex == 6) continue;
-                for (int x = room.x + 1; x < room.x + room.width - 1; x += 2)
+                // Keep the ceiling over the centre clear for the dragon and camera.
+                for (int side = 0; side < 4; side++)
                 {
-                    if (rng.NextDouble() < 0.62)
+                    float ts = settings.tileSize;
+                    var position = new Vector3((room.x + ((side & 1) == 0 ? 1 : room.width - 1)) * ts,
+                        WallTierHeight * WallTierCount - 0.11f,
+                        (room.y + (side < 2 ? 1 : room.height - 1)) * ts);
+                    int links = (side + room.levelIndex) % 2 == 0 ? 6 : 8;
+                    var pendant = new GameObject($"Pendant_{room.levelIndex}_{side}").transform;
+                    pendant.SetParent(ceiling, false);
+                    pendant.position = position;
+                    for (int i = 0; i <= links; i++)
                     {
-                        var cell = new Vector2Int(x, room.y);
-                        if (IsWall(x, room.y - 1) && !NearDoorway(room, cell)
-                            && !IsWallFixtureCell(cell) && !NearTrap(cell, 1))
+                        bool last = i == links;
+                        var part = Instantiate(last ? theme.lantern : theme.ceilingLink, position,
+                            Quaternion.Euler(0f, i % 2 * 90f, 0f), pendant);
+                        part.transform.localScale = Vector3.one * (last ? 1.65f : 0.63f);
+                        StripNonStaticColliders(part);
+                        var bounds = GetWorldRendererBounds(part.transform);
+                        if (!bounds.HasValue) break;
+                        part.transform.position += Vector3.up * (position.y - bounds.Value.max.y);
+                        // Successive vertical chain links interlock by one wire diameter.
+                        position.y -= bounds.Value.size.y - (i + 1 == links ? 0.045f : 0.13f);
+                        if (last)
                         {
-                            var prefab = prefabs[rng.Next(prefabs.Length)];
-                            SpawnDecoration(prefab, parent,
-                                new Vector3((x + 0.5f) * ts, rng.NextDouble() < 0.3 ? 8.2f : 2f, room.y * ts + 0.22f),
-                                WallDecorRotation(prefab, Vector3.forward), 0.9f, rejectDecorationOverlap: true);
-                        }
-                    }
-                    if (rng.NextDouble() < 0.62)
-                    {
-                        var cell = new Vector2Int(x, room.y + room.height - 1);
-                        if (IsWall(x, room.y + room.height) && !NearDoorway(room, cell)
-                            && !IsWallFixtureCell(cell) && !NearTrap(cell, 1))
-                        {
-                            var prefab = prefabs[rng.Next(prefabs.Length)];
-                            SpawnDecoration(prefab, parent,
-                                new Vector3((x + 0.5f) * ts, rng.NextDouble() < 0.3 ? 8.2f : 2f, (room.y + room.height) * ts - 0.22f),
-                                WallDecorRotation(prefab, Vector3.back), 0.9f, rejectDecorationOverlap: true);
-                        }
-                    }
-                }
-
-                for (int y = room.y + 1; y < room.y + room.height - 1; y += 2)
-                {
-                    if (rng.NextDouble() < 0.62)
-                    {
-                        var cell = new Vector2Int(room.x, y);
-                        if (IsWall(room.x - 1, y) && !NearDoorway(room, cell)
-                            && !IsWallFixtureCell(cell) && !NearTrap(cell, 1))
-                        {
-                            var prefab = prefabs[rng.Next(prefabs.Length)];
-                            SpawnDecoration(prefab, parent,
-                                new Vector3(room.x * ts + 0.22f, rng.NextDouble() < 0.3 ? 8.2f : 2f, (y + 0.5f) * ts),
-                                WallDecorRotation(prefab, Vector3.right), 0.9f, rejectDecorationOverlap: true);
-                        }
-                    }
-                    if (rng.NextDouble() < 0.62)
-                    {
-                        var cell = new Vector2Int(room.x + room.width - 1, y);
-                        if (IsWall(room.x + room.width, y) && !NearDoorway(room, cell)
-                            && !IsWallFixtureCell(cell) && !NearTrap(cell, 1))
-                        {
-                            var prefab = prefabs[rng.Next(prefabs.Length)];
-                            SpawnDecoration(prefab, parent,
-                                new Vector3((room.x + room.width) * ts - 0.22f, rng.NextDouble() < 0.3 ? 8.2f : 2f, (y + 0.5f) * ts),
-                                WallDecorRotation(prefab, Vector3.left), 0.9f, rejectDecorationOverlap: true);
+                            var light = part.GetComponentInChildren<Light>();
+                            if (light == null) continue;
+                            light.color = room.levelIndex == 6 ? new Color(1f, 0.28f, 0.08f) : new Color(1f, 0.69f, 0.38f);
+                            light.range = 5f;
+                            light.intensity = 1.2f;
+                            light.shadows = LightShadows.None;
                         }
                     }
                 }
             }
         }
 
-        void PlaceRoomEdgeDecor(Transform parent, GameObject[] prefabs, System.Random rng)
+        enum Bay { Library, Study, Alchemy, Pantry, Cellar, Treasury, Archive, Shrine }
+
+        // Repeating wall sections for the safe room, stacks, distillery, stores, archive,
+        // royal vault and the dragon's hoard. Door and column positions break the rhythm.
+        static readonly Bay[][] RoomStyles =
         {
-            float ts = settings.tileSize;
+            new[] { Bay.Study, Bay.Library, Bay.Pantry, Bay.Archive },
+            new[] { Bay.Library, Bay.Archive, Bay.Study, Bay.Library, Bay.Cellar },
+            new[] { Bay.Alchemy, Bay.Pantry, Bay.Study, Bay.Alchemy, Bay.Archive },
+            new[] { Bay.Cellar, Bay.Pantry, Bay.Treasury, Bay.Cellar, Bay.Alchemy },
+            new[] { Bay.Archive, Bay.Study, Bay.Library, Bay.Archive, Bay.Alchemy },
+            new[] { Bay.Treasury, Bay.Shrine, Bay.Library, Bay.Treasury, Bay.Study },
+            new[] { Bay.Shrine, Bay.Treasury, Bay.Cellar, Bay.Shrine }
+        };
+
+        void FurnishRooms(Transform parent, System.Random rng)
+        {
+            GameObject Pick(GameObject[] set) => set != null && set.Length > 0 ? set[rng.Next(set.Length)] : null;
             foreach (var room in Layout.Rooms)
             {
-                if (room.levelIndex == 6) continue;
-                var candidates = new List<(Vector2Int cell, Vector3 inward)>();
-                for (int x = room.x + 1; x < room.x + room.width - 1; x++)
+                var style = RoomStyles[room.levelIndex];
+                int section = rng.Next(style.Length);
+                for (int side = 0; side < 4; side++)
                 {
-                    candidates.Add((new Vector2Int(x, room.y), Vector3.forward));
-                    candidates.Add((new Vector2Int(x, room.y + room.height - 1), Vector3.back));
-                }
-                for (int y = room.y + 1; y < room.y + room.height - 1; y++)
-                {
-                    candidates.Add((new Vector2Int(room.x, y), Vector3.right));
-                    candidates.Add((new Vector2Int(room.x + room.width - 1, y), Vector3.left));
-                }
-
-                int placed = 0;
-                foreach (var candidate in candidates.OrderBy(_ => rng.Next()))
-                {
-                    var cell = candidate.cell;
-                    if (Layout.Grid[cell.x, cell.y] != TileType.Floor
-                        || NearDoorway(room, cell)
-                        || IsWallFixtureCell(cell)
-                        || room.obstacles.Any(obstacle => obstacle.cell == cell)
-                        || room.enemySpawnCells.Contains(cell)
-                        || room.playerSpawnCell == cell
-                        || NearTrap(cell, 0))
-                        continue;
-
-                    var prefab = placed == 0 && theme.alchemyTablePrefab != null
-                        ? theme.alchemyTablePrefab
-                        : placed == 1 && theme.bookshelfPrefab != null
-                            ? theme.bookshelfPrefab
-                            : prefabs[(room.levelIndex * 3 + placed + cell.x + cell.y) % prefabs.Length];
-                    float scale = 0.85f + (float)rng.NextDouble() * 0.2f;
-                    Vector3 wallPoint = RoomWallPoint(room, cell, candidate.inward, ts);
-                    var decoration = SpawnDecoration(prefab, parent, wallPoint, Quaternion.LookRotation(candidate.inward), scale,
-                        bottomY: 0f, floorOccupancy: true,
-                        backWallPoint: wallPoint, wallInward: candidate.inward, movable: true);
-                    if (decoration == null) continue;
-
-                    if ((prefab == theme.alchemyTablePrefab || prefab.name.Contains("Table"))
-                        && theme.tabletopDecorPrefabs != null && theme.tabletopDecorPrefabs.Length > 0)
-                        PlaceTabletopProps(decoration.transform, theme.tabletopDecorPrefabs, rng);
-                    placed++;
-                }
-
-                if (placed >= 2 || prefabs.Length == 0) continue;
-                var fallbackCells = new List<(Vector2Int cell, Vector3 inward)>();
-                for (int x = room.x + 1; x < room.x + room.width - 1; x++)
-                {
-                    for (int y = room.y + 1; y < room.y + room.height - 1; y++)
+                    int length = side < 2 ? room.width : room.height;
+                    int start = side < 2 ? room.x : room.y;
+                    for (int i = 0; i < length; i++)
                     {
-                        var cell = new Vector2Int(x, y);
-                        if (Layout.Grid[x, y] != TileType.Floor || NearDoorway(room, cell)
-                            || NearTrap(cell, 1) || room.obstacles.Any(obstacle => obstacle.cell == cell)
-                            || room.enemySpawnCells.Contains(cell) || room.playerSpawnCell == cell
-                            || room.altarCell == cell)
+                        float along = (start + i + 0.5f) * settings.tileSize;
+                        if (!WallAnchor(room, side, along, out var point, out var inward)) continue;
+                        var across = Vector3.Cross(Vector3.up, inward);
+                        var rotation = Quaternion.LookRotation(inward);
+                        // Multistory desks, cabinets, shelves and chairs face local +X. Chest latches face -Z.
+                        var furniture = rotation * Quaternion.Euler(0f, -90f, 0f);
+                        var chest = rotation * Quaternion.Euler(0f, 180f, 0f);
+
+                        GameObject Place(GameObject prefab, float offset, Quaternion facing,
+                            float height = 0f, bool loose = false, float scale = 1f)
+                        {
+                            var anchor = point + across * offset;
+                            return SpawnDecoration(prefab, parent, anchor, facing, scale,
+                                bottomY: height, floorOccupancy: height == 0f, rejectDecorationOverlap: true,
+                                rejectFloorOverlap: height == 0f, backWallPoint: anchor, wallInward: inward,
+                                movable: loose);
+                        }
+
+                        if (i == 0 || i == length - 1)
+                        {
+                            // Only one side owns each corner. Leave a walkway around the masonry.
+                            if (side < 2)
+                                Place(Pick(theme.jugs), 0f, rotation, loose: true, scale: 0.85f);
                             continue;
+                        }
 
-                        int[] edgeDistances =
+                        if (!HasDoorwayOnWall(room, side) && i * 2 + 1 == length) continue;
+                        var bay = style[section++ % style.Length];
+                        switch (bay)
                         {
-                            y - room.y,
-                            room.y + room.height - 1 - y,
-                            x - room.x,
-                            room.x + room.width - 1 - x
-                        };
-                        int side = System.Array.IndexOf(edgeDistances, edgeDistances.Min());
-                        Vector3 inward = side switch
-                        {
-                            0 => Vector3.forward,
-                            1 => Vector3.back,
-                            2 => Vector3.right,
-                            _ => Vector3.left
-                        };
-                        fallbackCells.Add((cell, inward));
+                            case Bay.Library:
+                                Place(Pick(theme.libraryCases), 0f, furniture);
+                                break;
+                            case Bay.Study:
+                                var desk = Place(theme.alchemyTablePrefab, -0.54f, furniture);
+                                if (desk != null) PlaceTabletopProps(desk.transform, theme.tabletopDecorPrefabs, rng);
+                                Place(theme.chair, 0.85f, furniture, loose: true);
+                                Place(Pick(theme.shelves), -0.54f, furniture, 1.68f);
+                                break;
+                            case Bay.Alchemy:
+                                Place(Pick(theme.workbenches), 0.59f, furniture);
+                                Place(Pick(theme.shelves), 0.59f, furniture, 1.82f);
+                                Place(Pick(theme.jugs), -1.02f, rotation, loose: true, scale: 0.86f);
+                                break;
+                            case Bay.Pantry:
+                                Place(Pick(theme.drawers), -0.9f, furniture);
+                                Place(Pick(theme.shelves), -0.9f, furniture, 1.92f);
+                                Place(Pick(theme.jugs), 0.76f, rotation, loose: true);
+                                break;
+                            case Bay.Archive:
+                                Place(Pick(theme.cupboards), -0.62f, furniture);
+                                Place(theme.ladder, 1.04f, rotation, scale: 1.9f);
+                                break;
+                            case Bay.Cellar:
+                                Place(Pick(theme.barrels), 0f, rotation, scale: 0.87f);
+                                Place(Pick(theme.shelves), 0f, furniture, 1.6f);
+                                break;
+                            case Bay.Treasury:
+                                Place(Pick(theme.chests), -0.91f, chest, loose: true, scale: 1.18f);
+                                Place(Pick(theme.chests), 0.48f, chest, loose: true);
+                                Place(theme.floorLight, 1.48f, rotation);
+                                break;
+                            case Bay.Shrine:
+                                Place(theme.floorLight, -1.1f, rotation);
+                                Place(Pick(theme.jugs), 0f, rotation, scale: 0.88f);
+                                Place(theme.floorLight, 1.1f, rotation);
+                                break;
+                        }
                     }
-                }
-
-                foreach (var candidate in fallbackCells.OrderBy(_ => rng.Next()))
-                {
-                    Vector3 position = Layout.GridToWorldCenter(candidate.cell.x, candidate.cell.y)
-                        + candidate.inward * (settings.tileSize * 0.2f);
-                    var prefab = prefabs[(room.levelIndex + placed) % prefabs.Length];
-                    var decoration = SpawnDecoration(prefab, parent, position,
-                        Quaternion.LookRotation(candidate.inward), 0.7f, bottomY: 0f,
-                        floorOccupancy: true, rejectFloorOverlap: true, rejectDecorationOverlap: true,
-                        movable: true);
-                    if (decoration == null) continue;
-                    if (prefab.name.Contains("Table") && theme.tabletopDecorPrefabs != null
-                        && theme.tabletopDecorPrefabs.Length > 0)
-                        PlaceTabletopProps(decoration.transform, theme.tabletopDecorPrefabs, rng);
-                    placed++;
-                    if (placed >= 2) break;
                 }
             }
         }
-
-        static Vector3 RoomWallPoint(DungeonRoom room, Vector2Int cell, Vector3 inward, float tileSize)
-        {
-            var point = new Vector3((cell.x + 0.5f) * tileSize, 0f, (cell.y + 0.5f) * tileSize);
-            if (inward.z > 0f) point.z = room.y * tileSize;
-            else if (inward.z < 0f) point.z = (room.y + room.height) * tileSize;
-            else if (inward.x > 0f) point.x = room.x * tileSize;
-            else point.x = (room.x + room.width) * tileSize;
-            return point + inward * 0.05f;
-        }
-
-        bool IsWallFixtureCell(Vector2Int cell) => wallPillarCells.Contains(cell);
 
         void PlaceTabletopProps(Transform table, GameObject[] prefabs, System.Random rng)
         {
-            var tableRenderer = table.GetComponentInChildren<MeshRenderer>();
-            if (tableRenderer == null) return;
-
-            Bounds bounds = tableRenderer.bounds;
-            float top = bounds.max.y + 0.025f;
-            int count = rng.Next(2, 5);
-            var placedOnTable = new List<Bounds>();
-            for (int i = 0; i < count; i++)
+            if (prefabs == null || prefabs.Length == 0 || !TryGetLocalRendererBounds(table, out var bounds)) return;
+            // Three separate spaces along the long axis of Table_01. Each item follows the desk.
+            for (int i = -1; i <= 1; i++)
             {
                 var prefab = prefabs[rng.Next(prefabs.Length)];
                 if (prefab == null) continue;
-                Vector3 position = new Vector3(
-                    RandomRange(rng, bounds.center.x - bounds.extents.x * 0.45f, bounds.center.x + bounds.extents.x * 0.45f),
-                    top,
-                    RandomRange(rng, bounds.center.z - bounds.extents.z * 0.45f, bounds.center.z + bounds.extents.z * 0.45f));
-                var prop = SpawnDecoration(prefab, table, position, Quaternion.Euler(0f, (float)rng.NextDouble() * 360f, 0f),
-                    RandomRange(rng, 0.3f, 0.48f), bottomY: top);
-                if (prop == null) continue;
-
-                var propBounds = GetWorldRendererBounds(prop.transform);
-                if (propBounds.HasValue && Overlaps(propBounds.Value, placedOnTable, 0.015f))
-                {
-                    if (placedDecorationBounds.Count > 0) placedDecorationBounds.RemoveAt(placedDecorationBounds.Count - 1);
-                    foreach (var collider in prop.GetComponentsInChildren<Collider>(true))
-                        collider.enabled = false;
-                    DestroyUnplacedDecoration(prop);
-                    continue;
-                }
-                if (propBounds.HasValue) placedOnTable.Add(propBounds.Value);
+                var spot = table.TransformPoint(new Vector3(i == 0 ? 0.13f : -0.08f, bounds.max.y, i * 0.51f));
+                var prop = Instantiate(prefab, spot, table.rotation, table);
+                StripNonStaticColliders(prop);
+                if (!TryGetLocalRendererBounds(prop.transform, out var item)) continue;
+                float scale = Mathf.Min(1f, 0.45f / item.size.z, 0.75f / item.size.x);
+                prop.transform.localScale = Vector3.one * scale;
+                prop.transform.position += spot - prop.transform.TransformPoint(
+                    new Vector3(item.center.x, item.min.y, item.center.z));
             }
         }
 
@@ -1456,6 +1339,7 @@ namespace Razef.PCG
 
         static void DestroyUnplacedDecoration(GameObject decoration)
         {
+            decoration.SetActive(false);
             if (Application.isPlaying) Destroy(decoration);
             else DestroyImmediate(decoration);
         }
@@ -1469,12 +1353,14 @@ namespace Razef.PCG
 
         static void AlignBackToWall(Transform root, Vector3 wallPoint, Vector3 inward)
         {
-            if (inward.sqrMagnitude < 1e-6f || !TryGetLocalRendererBounds(root, out var localBounds))
-                return;
-            float backExtent = -localBounds.min.z * Mathf.Abs(root.lossyScale.z);
-            Vector3 position = wallPoint + inward.normalized * (backExtent + 0.02f);
-            position.y = root.position.y;
-            root.position = position;
+            var bounds = GetWorldRendererBounds(root);
+            if (!bounds.HasValue) return;
+            // Project the actual world bounds, independent of the prefab's pivot and local front axis.
+            var b = bounds.Value;
+            float depth = Mathf.Abs(Vector3.Dot(b.extents, inward));
+            var target = wallPoint + inward * depth;
+            target.y = b.center.y;
+            root.position += target - b.center;
         }
 
         void ConfigurePhysicalDecoration(GameObject decoration)
@@ -1483,7 +1369,10 @@ namespace Razef.PCG
             if (!TryGetLocalRendererBounds(decoration.transform, out var bounds))
                 return;
 
-            var box = decoration.AddComponent<BoxCollider>();
+            var box = decoration.GetComponent<BoxCollider>();
+            if (box == null) box = decoration.AddComponent<BoxCollider>();
+            box.isTrigger = false;
+            box.enabled = true;
             box.center = bounds.center;
             box.size = bounds.size;
             SetLayerRecursively(decoration.transform, Layers.Obstacle);

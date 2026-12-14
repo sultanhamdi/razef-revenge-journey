@@ -38,6 +38,7 @@ namespace Razef.UI
         public Color drawRingColor = new Color(0.66f, 0.54f, 0.29f);
         public Color drawRingFullColor = new Color(1f, 0.95f, 0.77f);
 
+        ExitGuide exitGuide;
         GameManager game;
         Razef.Player.PlayerCombat boundPlayer;
         float swappedAt = float.NegativeInfinity, fullFor, drawFullAt = -1f;
@@ -120,6 +121,10 @@ namespace Razef.UI
             if (reserveText != null) reserveText.color = Color.Lerp(reserveColor, Color.white, flash);
 
             int level = game.Flow.LevelIndex;
+            bool guide = game.Flow.DoorShouldBeOpen && game.levelManager != null
+                && game.levelManager.IsConnectedDungeon && level + 1 < game.levelManager.Rooms.Count;
+            if (guide && exitGuide == null) exitGuide = new ExitGuide(transform, levelText);
+            exitGuide?.Refresh(game, guide);
             levelText.text = level == 0 ? Loc.T("hud.saferoom") : Loc.T("hud.level", level, GameFlow.FinalLevel);
             bool combat = game.Flow.Phase == RunPhase.Combat && game.levelManager.Squad != null;
             enemiesText.gameObject.SetActive(combat);

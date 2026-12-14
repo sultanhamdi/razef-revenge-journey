@@ -158,28 +158,42 @@ namespace Razef.Editor
                 AssetDatabase.LoadAssetAtPath<GameObject>("Assets/ithappy/Inferno_World_Free/Prefabs/Props/Vase_001.prefab"),
                 AssetDatabase.LoadAssetAtPath<GameObject>("Assets/ithappy/Inferno_World_Free/Prefabs/Rocks/StoneSmall_005.prefab"),
             };
-            theme.roomEdgeDecorPrefabs = new[]
+            GameObject Prop(string name) => AssetDatabase.LoadAssetAtPath<GameObject>(
+                $"Assets/Multistory Dungeons 2/Prefabs/Props/{name}.prefab");
+            GameObject[] Presets(string prefix, int count) =>
+                Enumerable.Range(1, count).Select(i => Prop($"{prefix}_Preset_{i:00}")).ToArray();
+            theme.cupboards = Presets("Furniture/Cupboard", 9);
+            theme.libraryCases = Presets("Furniture/Cupboard_Big", 3);
+            theme.workbenches = Presets("Furniture/Table", 7);
+            theme.shelves = Presets("Furniture/Shelf", 4);
+            theme.drawers = Presets("Furniture/Drawer", 2);
+            theme.barrels = Presets("Barrels", 4);
+            theme.jugs = Presets("Jugs", 3);
+            theme.chests = new[]
             {
-                AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Multistory Dungeons 2/Prefabs/Props/Furniture/Shelf_Preset_01.prefab"),
-                AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Multistory Dungeons 2/Prefabs/Props/Furniture/Table_01.prefab"),
-                AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Multistory Dungeons 2/Prefabs/Props/Furniture/Chair_01.prefab"),
-                AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Multistory Dungeons 2/Prefabs/Props/Furniture/Cupboard_Preset_01.prefab"),
-                AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Multistory Dungeons 2/Prefabs/Props/Barrels_Preset_01.prefab"),
-                AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Multistory Dungeons 2/Prefabs/Props/Treasure_Chest_01.prefab"),
-                AssetDatabase.LoadAssetAtPath<GameObject>("Assets/ithappy/Inferno_World_Free/Prefabs/Props/Vase_001.prefab"),
-                AssetDatabase.LoadAssetAtPath<GameObject>("Assets/ithappy/Inferno_World_Free/Prefabs/Rocks/StoneSmall_002.prefab"),
-                AssetDatabase.LoadAssetAtPath<GameObject>("Assets/ithappy/Inferno_World_Free/Prefabs/Rocks/StoneSmall_005.prefab"),
+                Prop("Treasure_Chest_01"),
+                Prop("Treasure_Chest_Base_02"),
             };
+            theme.chair = Prop("Furniture/Chair_01");
+            theme.ladder = Prop("Furniture/Ladder_01");
+            theme.floorLight = Prop("Candlestick_Floor_01_Lit");
+            theme.ceilingLink = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/AurynSky/Dungeon Pack/Prefabs/General/ChainD.prefab");
+            theme.lantern = Prop("Lantern_01");
             theme.tabletopDecorPrefabs = new[]
             {
-                AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Multistory Dungeons 2/Prefabs/Props/Books And Alchemy/Books_Preset_01.prefab"),
-                AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Multistory Dungeons 2/Prefabs/Props/Books And Alchemy/Book_02.prefab"),
-                AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Multistory Dungeons 2/Prefabs/Props/Books And Alchemy/Scroll_01.prefab"),
-                AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Multistory Dungeons 2/Prefabs/Props/Books And Alchemy/Glass_Jar_01.prefab"),
-                AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Multistory Dungeons 2/Prefabs/Props/Books And Alchemy/Flask_01.prefab"),
-                AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Multistory Dungeons 2/Prefabs/Props/Books And Alchemy/Potion_01.prefab"),
-                AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Multistory Dungeons 2/Prefabs/Props/Books And Alchemy/Mortar_01.prefab"),
-                AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Multistory Dungeons 2/Prefabs/Props/Books And Alchemy/Retort_Preset_01.prefab"),
+                Prop("Books And Alchemy/Books_Preset_02"),
+                Prop("Books And Alchemy/Books_Preset_04"),
+                Prop("Books And Alchemy/Book_06"),
+                Prop("Books And Alchemy/Scroll_01"),
+                Prop("Books And Alchemy/Flask_02"),
+                Prop("Books And Alchemy/Glass_Jar_01"),
+                Prop("Books And Alchemy/Potion_Blue_01"),
+                Prop("Books And Alchemy/Potion_Red_01"),
+                Prop("Books And Alchemy/Gas_Burner_01"),
+                Prop("Books And Alchemy/Retort_Preset_01"),
+                Prop("Books And Alchemy/Mortar_01"),
+                Prop("Books And Alchemy/Sandglass_01"),
+                Prop("Books And Alchemy/Scale_01"),
             };
             theme.spikeTrapPrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/AurynSky/Dungeon Pack/Prefabs/Traps/SpikeTrapD.prefab");
             theme.swingTrapPrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/AurynSky/Dungeon Pack/Prefabs/Traps/SwingTrapD.prefab");

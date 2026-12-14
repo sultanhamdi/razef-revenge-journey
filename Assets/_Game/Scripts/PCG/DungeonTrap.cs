@@ -39,7 +39,8 @@ namespace Razef.PCG
             Cooldown
         }
 
-        const float SpikeHeight = 2.1f;
+        const float Rise = 0.23f, Sink = 0.26f;
+        float travel;
         readonly System.Collections.Generic.HashSet<PlayerCombat> occupants = new System.Collections.Generic.HashSet<PlayerCombat>();
         readonly System.Collections.Generic.HashSet<Health> hitPlayers = new System.Collections.Generic.HashSet<Health>();
 
@@ -48,11 +49,8 @@ namespace Razef.PCG
         DungeonTrapKind kind;
         BoxCollider trigger;
         Transform activeVisual;
-        Animator activeAnimator;
+        Transform trapDoors;
         Light warningLight;
-        bool closeTriggerSent;
-        bool hasOpenTrigger;
-        bool hasCloseTrigger;
 
         void Awake()
         {
@@ -104,34 +102,54 @@ namespace Razef.PCG
             visual.transform.localScale = Vector3.one;
             DisableVisualColliders(visual);
 
-            activeAnimator = visual.GetComponentInChildren<Animator>(true);
-            hasOpenTrigger = HasAnimatorTrigger(activeAnimator, "open");
-            hasCloseTrigger = HasAnimatorTrigger(activeAnimator, "close");
-
-            if (kind == DungeonTrapKind.Spikes)
+            // Both demo components launch a coroutine in Awake, even if disabled.
+            if (kind == DungeonTrapKind.Spikes || kind == DungeonTrapKind.TrapDoor)
             {
-                var demo = visual.GetComponent("SpikeTrapDemo");
+                var demo = visual.GetComponent(kind == DungeonTrapKind.Spikes ? "SpikeTrapDemo" : "TrapDoorDemo");
                 if (demo != null)
                 {
                     if (Application.isPlaying) Destroy(demo);
                     else DestroyImmediate(demo);
                 }
-                visual.transform.localPosition = Vector3.up * SpikeHeight;
+                var animator = visual.GetComponentInChildren<Animator>(true);
+                if (animator != null) animator.enabled = false;
             }
-            else if (kind == DungeonTrapKind.Swing)
+
+            switch (kind)
             {
-                visual.transform.localPosition = Vector3.up * 2.4f;
-            }
-            else if (kind == DungeonTrapKind.Spear)
-            {
-                visual.transform.localPosition = Vector3.up * 1.35f;
-            }
-            else if (kind == DungeonTrapKind.Blade)
-            {
-                visual.transform.localPosition = Vector3.up * 1.5f;
+                case DungeonTrapKind.TrapDoor:
+                    // The authored motion opens into a pit. Here a solid floor sits under the hinges.
+                    trapDoors = visual.transform;
+                    break;
+                case DungeonTrapKind.Spikes:
+                    // Keep the floor plate at ground level and extend only the retracted spears.
+                    foreach (Transform spike in visual.transform)
+                        spike.localPosition += Vector3.up * 2.1f;
+                    break;
+                case DungeonTrapKind.Swing:
+                    visual.transform.localScale = new Vector3(0.64f, 1f, 1f);
+                    visual.transform.localPosition = Vector3.up * 2.39f;
+                    break;
+                case DungeonTrapKind.Spear:
+                    visual.transform.localPosition = Vector3.up * 0.96f;
+                    break;
+                case DungeonTrapKind.Blade:
+                    visual.transform.localPosition = Vector3.up * 1.5f;
+                    break;
             }
 
             activeVisual = visualRoot.transform;
+            // Cover the tallest point of the assembled prefab, including off-centre pivots.
+            travel = 0.02f;
+            foreach (var renderer in visual.GetComponentsInChildren<MeshRenderer>(true))
+                travel = Mathf.Max(travel, renderer.bounds.max.y - transform.position.y + 0.02f);
+            activeVisual.localPosition = Vector3.down * travel;
+        }
+
+        internal static float Lift(float elapsed, float duration)
+        {
+            float fraction = Mathf.Min(elapsed / Rise, (duration - elapsed) / Sink);
+            return Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(fraction));
         }
 
         void OnTriggerEnter(Collider other)
@@ -165,13 +183,11 @@ namespace Razef.PCG
                     if (stateTimer <= 0f) ActivateTrap();
                     break;
                 case State.Active:
-                    DamageOccupants();
                     stateTimer -= deltaTime;
-                    if (hasCloseTrigger && activeAnimator != null && stateTimer <= 0.35f && !closeTriggerSent)
-                    {
-                        activeAnimator.SetTrigger("close");
-                        closeTriggerSent = true;
-                    }
+                    float elapsed = activeDuration - stateTimer;
+                    float lift = Lift(elapsed, activeDuration);
+                    SetLift(lift);
+                    if (lift >= 1f) DamageOccupants();
                     if (stateTimer <= 0f)
                     {
                         if (activeVisual != null) activeVisual.gameObject.SetActive(false);
@@ -205,12 +221,18 @@ namespace Razef.PCG
             stateTimer = activeDuration;
             if (activeVisual != null)
             {
+                SetLift(0f);
                 activeVisual.gameObject.SetActive(true);
-                if (hasOpenTrigger && activeAnimator != null)
-                    activeAnimator.SetTrigger("open");
             }
-            closeTriggerSent = false;
-            DamageOccupants();
+        }
+
+        void SetLift(float lift)
+        {
+            if (activeVisual == null) return;
+            activeVisual.localPosition = Vector3.down * (travel * (1f - lift));
+            if (trapDoors == null) return;
+            foreach (Transform leaf in trapDoors)
+                leaf.localRotation = Quaternion.Euler(0f, 0f, -Mathf.Sign(leaf.localPosition.x) * 32f * lift);
         }
 
         /// <summary>Whether this kind of trap hurts a player who is (<paramref name="playerGrounded"/>) or isn't on the
@@ -248,15 +270,5 @@ namespace Razef.PCG
             foreach (var collider in visual.GetComponentsInChildren<Collider>(true))
                 collider.enabled = false;
         }
-
-        static bool HasAnimatorTrigger(Animator animator, string parameter)
-        {
-            if (animator == null) return false;
-            foreach (var item in animator.parameters)
-                if (item.type == AnimatorControllerParameterType.Trigger && item.name == parameter)
-                    return true;
-            return false;
-        }
     }
 }
-
