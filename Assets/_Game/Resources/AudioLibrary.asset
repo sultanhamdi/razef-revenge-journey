@@ -89,7 +89,7 @@ MonoBehaviour:
     sound:
       clips:
       - {fileID: 8300000, guid: da6b89f8309de29418b76eb5c3bee9a4, type: 3}
-      volume: 0.82
+      volume: 1.5
       pitchJitter: 0
       startSeconds: 0.145
       endSeconds: 1.98
@@ -125,7 +125,7 @@ MonoBehaviour:
   staffExplosion:
     clips:
     - {fileID: 8300000, guid: 317f9881efe4e0d4cbfca411c75cb442, type: 3}
-    volume: 0.58
+    volume: 0.48
     pitchJitter: 0
     startSeconds: 0.017
     endSeconds: 2.43

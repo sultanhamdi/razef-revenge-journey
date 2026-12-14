@@ -112,6 +112,9 @@ MonoBehaviour:
   - {fileID: 3008115312500958701, guid: b5f1faf9e937b04409772a8f41ff2ac6, type: 3}
   infernoColumnPrefab: {fileID: 294096222662239958, guid: be30b18102142cd478a9056b86260054, type: 3}
   infernoHornPrefab: {fileID: 5585594115290067192, guid: 8b99e714fa9dc6b459da438ec17fd867, type: 3}
+  lavaMaterial: {fileID: 2100000, guid: 30764fbe8b92cab489214bfb4044b7b6, type: 2}
+  steppingStoneMesh: {fileID: 3178826305080637295, guid: 1fefd456cbbada942a59e1716c680b4d, type: 3}
+  steppingStoneMaterial: {fileID: 2100000, guid: dd4da0b4f81d75d4e96cd492b94c0530, type: 2}
   infernoGrassPrefabs:
   - {fileID: 1922206658435114659, guid: 4803056ce7a6c874a8d21072ebf38e6d, type: 3}
   - {fileID: 2933303413991874928, guid: 14fecc2e00953cf4db4c710dcbd61915, type: 3}

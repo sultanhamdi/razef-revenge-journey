@@ -31,6 +31,7 @@ namespace Razef.PCG
     /// </summary>
     public class BSPDungeonLayout
     {
+        public const int BossRoomSize = 9;
         const float PillarSpacing = 0.95f;
         static readonly Vector2Int[] PillarPatterns =
         {
@@ -229,38 +230,27 @@ namespace Razef.PCG
 
             // Room 6 (Boss Arena): prefer a spacious room far from Start that connects cleanly from Room 5.
             var lastPrev = Rooms[Rooms.Count - 1];
-            var boss = remaining
-                .Where(r => CanConnectCleanly(lastPrev, r, Rooms))
-                .OrderByDescending(r => Vector2Int.Distance(start.Center, r.Center) + r.Area * 0.5f)
-                .FirstOrDefault();
-
-            if (boss == null) return false;
-            var bossLeaf = LeafNodes.FirstOrDefault(leaf => leaf.room == boss);
-            if (bossLeaf != null)
-                ExpandBossArena(boss, bossLeaf);
-            boss.levelIndex = Settings.requiredRooms - 1;
-            Rooms.Add(boss);
-            return true;
-        }
-
-        void ExpandBossArena(DungeonRoom room, BSPNode leaf)
-        {
-            int targetSize = Mathf.Min(6, Settings.maxRoomSize);
-            ExpandBossDimension(ref room.x, ref room.width, leaf.x, leaf.width, targetSize);
-            ExpandBossDimension(ref room.y, ref room.height, leaf.y, leaf.height, targetSize);
-        }
-
-        static void ExpandBossDimension(ref int origin, ref int size, int leafOrigin, int leafSize, int targetSize)
-        {
-            int extra = targetSize - size;
-            if (extra <= 0) return;
-
-            if (origin - extra >= leafOrigin + 1)
-                origin -= extra;
-            else if (origin + size + extra > leafOrigin + leafSize - 1)
-                return;
-
-            size += extra;
+            foreach (var candidate in remaining.OrderByDescending(r =>
+                         Vector2Int.Distance(start.Center, r.Center) + r.Area * 0.5f))
+            {
+                // Test the actual enlarged footprint. Keep the map's outermost cells solid.
+                var leaf = LeafNodes.First(node => node.room == candidate);
+                int xMin = Mathf.Max(1, leaf.x);
+                int yMin = Mathf.Max(1, leaf.y);
+                int xMax = Mathf.Min(Settings.mapWidth - 1, leaf.x + leaf.width) - BossRoomSize;
+                int yMax = Mathf.Min(Settings.mapHeight - 1, leaf.y + leaf.height) - BossRoomSize;
+                if (xMax < xMin || yMax < yMin) continue;
+                var boss = new DungeonRoom(
+                    Mathf.Clamp(candidate.Center.x - BossRoomSize / 2, xMin, xMax),
+                    Mathf.Clamp(candidate.Center.y - BossRoomSize / 2, yMin, yMax),
+                    BossRoomSize, BossRoomSize);
+                if (!CanConnectCleanly(lastPrev, boss, Rooms)) continue;
+                leaf.room = boss;
+                boss.levelIndex = Settings.requiredRooms - 1;
+                Rooms.Add(boss);
+                return true;
+            }
+            return false;
         }
 
         bool CanConnectCleanly(DungeonRoom a, DungeonRoom b, List<DungeonRoom> existing)
@@ -400,9 +390,9 @@ namespace Razef.PCG
                         var cell = new Vector2Int(x, y);
                         if (Grid[x, y] != TileType.Floor || cell == arena.altarCell || cell == arena.playerSpawnCell)
                             continue;
-                        if (arena.levelIndex == 6
-                            && Mathf.Abs(cell.x - arena.altarCell.x) <= 1
-                            && Mathf.Abs(cell.y - arena.altarCell.y) <= 1)
+                        // Keep traps on the two inner flanks, clear of the horns and lava.
+                        if (arena.levelIndex == 6 && (Mathf.Abs(cell.y - arena.Center.y) != 2
+                            || Mathf.Abs(cell.x - arena.Center.x) > 1))
                             continue;
                         if (arena.obstacles.Any(obstacle => obstacle.cell == cell)
                             || arena.enemySpawnCells.Any(spawn => spawn == cell)
@@ -630,6 +620,12 @@ namespace Razef.PCG
             int first = cells.FindIndex(c => !roomA.Contains(c));
             int last = cells.FindLastIndex(c => !roomB.Contains(c));
             if (first < 1 || last + 1 >= cells.Count || last - first < 2) return false;
+            // Leave room for the dry causeway between the entrance and the inner platform.
+            if (roomB.levelIndex == 6)
+            {
+                var offset = cells[last] - roomB.Center;
+                if (Mathf.Min(Mathf.Abs(offset.x), Mathf.Abs(offset.y)) > 2) return false;
+            }
             if (cells[first] - cells[first - 1] != cells[first + 1] - cells[first]
                 || cells[last] - cells[last - 1] != cells[last + 1] - cells[last]) return false;
 
@@ -721,14 +717,9 @@ namespace Razef.PCG
             Vector2Int c = room.Center;
             var candidates = new[]
             {
-                new Vector2Int(c.x - 1, c.y + 1),
-                new Vector2Int(c.x + 1, c.y + 1),
-                new Vector2Int(c.x, c.y - 1),
-                new Vector2Int(c.x - 2, c.y - 2),
-                new Vector2Int(c.x + 2, c.y - 2),
-                new Vector2Int(c.x - 2, c.y),
-                new Vector2Int(c.x + 2, c.y),
-                new Vector2Int(c.x, c.y + 2),
+                new Vector2Int(c.x - 2, c.y + 2),
+                new Vector2Int(c.x + 2, c.y + 2),
+                new Vector2Int(c.x, c.y - 2),
             };
             foreach (var p in candidates)
             {
@@ -739,16 +730,10 @@ namespace Razef.PCG
                     cell = p,
                     pillarColumns = 1,
                     pillarRows = 1,
-                    kind = ObstacleKind.StonePillar
+                    kind = ObstacleKind.StonePillar,
+                    size = new Vector2(1.8f, 1.8f)
                 });
-                var obstacle = room.obstacles[room.obstacles.Count - 1];
-                obstacle.size = new Vector2(PillarSpacing, PillarSpacing);
-                room.obstacles[room.obstacles.Count - 1] = obstacle;
-                if (room.obstacles.Count == 3) break;
             }
-
-            if (room.obstacles.Count == 0)
-                PlaceCombatRoomObstacles(room);
         }
 
         void PlaceCombatRoomObstacles(DungeonRoom room)
@@ -832,6 +817,9 @@ namespace Razef.PCG
                 {
                     var p = new Vector2Int(x, y);
                     if (Grid[x, y] != TileType.Floor) continue;
+                    // The two open corners of the inner platform are reserved for the dragon.
+                    if (room.levelIndex == 6 && (Mathf.Abs(x - room.Center.x) != 2 || y != room.Center.y - 2))
+                        continue;
                     if (p == room.altarCell || p == room.playerSpawnCell) continue;
                     if (room.doorways.Any(d => Vector2Int.Distance(p, d.cell) <= 1.5f)) continue;
                     walkable.Add(p);

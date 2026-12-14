@@ -54,11 +54,11 @@ namespace Razef.Editor
             Attack(lib, "sword", 0.8f, "drawKnife1", "drawKnife2", "drawKnife3");
             Attack(lib, "spear", 0.8f, "knifeSlice", "knifeSlice2");
             Attack(lib, "bow", 0.7f, "clothBelt", "clothBelt2");
-            FillWindow(AttackSlot(lib, "hammer"), "hammer sfx/light_impact.mp3", 0.82f, 0.145f, 1.98f);
+            FillWindow(AttackSlot(lib, "hammer"), "hammer sfx/light_impact.mp3", 0.98f, 0.145f, 1.98f);
             FillWindow(AttackSlot(lib, "staff"), "magic_staf sfx/light charge.wav", 0.65f, 0.072f, 0.705f);
             FillWindow(lib.heavyHammer, "hammer sfx/heavy_impact.wav", 0.87f, 0.605f, 6.38f);
             FillWindow(lib.overcharge, "magic_staf sfx/overcharge.mp3", 0.65f, 1f, 4.6f);
-            FillWindow(lib.staffExplosion, "magic_staf sfx/boom.mp3", 0.58f, 0.017f, 2.43f);
+            FillWindow(lib.staffExplosion, "magic_staf sfx/boom.mp3", 0.48f, 0.017f, 2.43f);
 
             EditorUtility.SetDirty(lib);
             AssetDatabase.SaveAssets();

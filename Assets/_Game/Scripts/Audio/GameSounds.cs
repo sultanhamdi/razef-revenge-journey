@@ -28,6 +28,7 @@ namespace Razef.Audio
             game = manager;
             controller = game.Player.GetComponent<PlayerController>();
             game.Player.CastStarted += OnCast;
+            game.Player.AttackStarted += OnSwing;
             game.Player.AttackCancelled += GameAudio.CancelCharge;
             game.Player.AttackExecuted += OnAttack;
             game.Player.DamageDealt += OnDamageDealt;
@@ -45,6 +46,7 @@ namespace Razef.Audio
             if (game.Player != null)
             {
                 game.Player.CastStarted -= OnCast;
+                game.Player.AttackStarted -= OnSwing;
                 game.Player.AttackCancelled -= GameAudio.CancelCharge;
                 GameAudio.CancelCharge();
                 game.Player.AttackExecuted -= OnAttack;
@@ -66,9 +68,16 @@ namespace Razef.Audio
             GameAudio.PlayCharge(set, Mathf.Clamp(rise / duration, 0.65f, 2f));
         }
 
+        // Hammer releases into its swing here, after charging and before the hit frame.
+        void OnSwing(AttackType type, float cooldown)
+        {
+            if (Lib != null && game.Build.Weapon.id == HammerCharge.WeaponId)
+                GameAudio.Play(Lib.AttackForBuild(game.Build));
+        }
+
         void OnAttack(AttackType type, float cooldown)
         {
-            if (Lib == null) return;
+            if (Lib == null || game.Build.Weapon.id == HammerCharge.WeaponId) return;
             if (type == AttackType.MagicProjectile && game.Build.Weapon.id == "staff"
                 && game.Build.Stats.CastDelay > 0f)
             {

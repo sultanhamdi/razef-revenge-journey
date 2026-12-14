@@ -137,15 +137,16 @@ namespace Razef.Tests
                     Assert.Greater(room.obstacles.Count, 0, $"Room {i} has procedural obstacles");
                     Assert.GreaterOrEqual(room.patrolCells.Count, 4, $"Room {i} has patrol points");
                 }
-                Assert.LessOrEqual(room.width, layout.Settings.maxRoomSize, $"Room {i} width compact");
-                Assert.LessOrEqual(room.height, layout.Settings.maxRoomSize, $"Room {i} height compact");
+                if (i < 6)
+                {
+                    Assert.LessOrEqual(room.width, layout.Settings.maxRoomSize, $"Room {i} width compact");
+                    Assert.LessOrEqual(room.height, layout.Settings.maxRoomSize, $"Room {i} height compact");
+                }
             }
 
             var bossRoom = layout.Rooms.Single(room => room.levelIndex == 6);
-            Assert.GreaterOrEqual(bossRoom.width, Mathf.Min(6, layout.Settings.maxRoomSize),
-                "the boss arena has a wider route between cover");
-            Assert.GreaterOrEqual(bossRoom.height, Mathf.Min(6, layout.Settings.maxRoomSize),
-                "the boss arena has a wider route between cover");
+            Assert.AreEqual(9, bossRoom.width);
+            Assert.AreEqual(9, bossRoom.height);
         }
 
         [Test]
@@ -532,8 +533,8 @@ namespace Razef.Tests
             Assert.IsNotNull(bossArena.Find("TowerBig_001(Clone)"));
             Assert.AreEqual(3, bossArena.Cast<Transform>().Count(child => child.name.StartsWith("StairsMiddle_001")),
                 "three stair sections surround the boss centerpiece");
-            Assert.AreEqual(3, bossArena.Cast<Transform>().Count(child => child.name.StartsWith("Cliff_")),
-                "three Inferno cliff pieces ring the centerpiece");
+            Assert.AreEqual(4, bossArena.Cast<Transform>().Count(child => child.name.StartsWith("Cliff_")),
+                "a rocky outcrop marks each corner of the moat");
             Assert.AreEqual(2, bossArena.Cast<Transform>().Count(child => child.name.StartsWith("Bone_006")),
                 "opposing Inferno bone horns flank the centerpiece");
             Assert.Greater(dressing.Cast<Transform>().Count(child => child.name.StartsWith("InfernoGrass_")),
@@ -591,21 +592,48 @@ namespace Razef.Tests
                 .ToArray();
             Assert.AreEqual(2, horns.Length, $"seed {seed} places both opposing horns");
 
-            float centerX = gen.Layout.GridToWorldCenter(room.altarCell.x, room.altarCell.y).x;
-            Assert.IsTrue(horns.Any(horn => horn.position.x < centerX));
-            Assert.IsTrue(horns.Any(horn => horn.position.x > centerX));
+            var center = gen.Layout.GridToWorldCenter(room.Center.x, room.Center.y);
+            var reference = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>(
+                "Assets/_Game/Prefabs/Levels/Level_6.prefab");
             foreach (var horn in horns)
             {
-                var renderers = horn.GetComponentsInChildren<Renderer>(true)
-                    .Where(renderer => !(renderer is ParticleSystemRenderer)
-                        && !(renderer is LineRenderer) && !(renderer is TrailRenderer))
-                    .ToArray();
-                var bounds = renderers[0].bounds;
-                foreach (var renderer in renderers.Skip(1))
-                    bounds.Encapsulate(renderer.bounds);
-                Assert.That(bounds.min.y, Is.EqualTo(-0.08f).Within(0.01f),
-                    $"{horn.name} base is planted just into the floor");
+                var original = reference.transform.Find(horn.position.x < center.x ? "Bone_006 (1)" : "Bone_006");
+                Assert.Less(Vector3.Distance(horn.position - center, original.localPosition), 0.001f);
+                Assert.Less(Quaternion.Angle(horn.rotation, original.localRotation), 0.01f);
+                Assert.AreEqual(original.localScale, horn.localScale);
+                Assert.IsTrue(horn.GetComponent<MeshCollider>().enabled);
+                var well = arena.Find("WellSmall_001(Clone)").GetComponent<BoxCollider>();
+                Assert.Greater(Mathf.Abs(horn.position.x - center.x) - well.bounds.extents.x
+                    - horn.GetComponent<MeshCollider>().bounds.extents.x, 2f);
             }
+
+            var lava = arena.GetComponentInChildren<BossLava>();
+            Assert.IsNotNull(lava);
+            Assert.AreEqual(5, lava.GetComponents<BoxCollider>().Length, "one side is split around the gate");
+            foreach (var channel in lava.GetComponents<BoxCollider>())
+                Assert.IsTrue(channel.isTrigger);
+            foreach (var dir in new[] { Vector3.forward, Vector3.back, Vector3.left, Vector3.right })
+            {
+                var mid = center + dir * 13.3f;
+                var along = Vector3.Cross(dir, Vector3.up) * 4f;
+                var sample = lava.IsHot(mid + along) ? mid + along : mid - along;
+                Assert.IsTrue(lava.IsHot(sample));
+                Assert.IsFalse(lava.IsHot(sample + Vector3.up * 0.5f));
+            }
+            var stones = arena.Cast<Transform>().Where(t => t.name == "BasaltCrossing").ToArray();
+            Assert.GreaterOrEqual(stones.Length, 11);
+            foreach (var stone in stones)
+            {
+                Assert.IsFalse(lava.IsHot(stone.position));
+                Assert.Less(stone.GetComponent<BoxCollider>().size.y, 0.3f);
+            }
+            var door = room.doorways.Single();
+            var entry = gen.Layout.GridToWorldCenter(door.cell.x, door.cell.y);
+            var inward = new Vector3(-door.outwardDirection.x, 0f, -door.outwardDirection.y);
+            for (float distance = 2f; distance < 10f; distance += 0.25f)
+                Assert.IsFalse(lava.IsHot(entry + inward * distance));
+            foreach (var spawn in room.enemySpawnCells)
+                Assert.IsFalse(lava.IsHot(gen.Layout.GridToWorldCenter(spawn.x, spawn.y)));
         }
 
         [Test]

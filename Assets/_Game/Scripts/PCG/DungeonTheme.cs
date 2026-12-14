@@ -53,6 +53,9 @@ namespace Razef.PCG
         public GameObject[] infernoCliffPrefabs = new GameObject[0];
         public GameObject infernoColumnPrefab;
         public GameObject infernoHornPrefab;
+        public Material lavaMaterial;
+        public Mesh steppingStoneMesh;
+        public Material steppingStoneMaterial;
         public GameObject[] infernoGrassPrefabs = new GameObject[0];
 
         [Header("Procedural Traps")]

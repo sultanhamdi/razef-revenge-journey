@@ -767,125 +767,76 @@ namespace Razef.PCG
             arenaRoot.SetParent(bossRoot.transform, false);
             Vector3 center = Layout.GridToWorldCenter(bossRoom.altarCell.x, bossRoom.altarCell.y);
 
-            SpawnArenaProp(theme.infernoWellPrefab, arenaRoot, center, Quaternion.identity,
-                Vector3.one * 1.15f, addCollider: true);
-            SpawnArenaProp(theme.infernoTowerPrefab, arenaRoot, center, Quaternion.identity,
-                Vector3.one * 0.2f, addCollider: false, rejectPropOverlap: false);
+            if (theme.lavaMaterial != null && theme.steppingStoneMaterial != null && theme.steppingStoneMesh != null)
+            {
+                var moat = new GameObject("LavaMoat");
+                moat.transform.SetParent(arenaRoot, false);
+                moat.transform.position = center;
+                moat.AddComponent<BossLava>().Build(bossRoom, settings.tileSize, theme, floorDecorationBounds);
+            }
 
+            // Keep the stairs against the well as one island, leaving a continuous path around it.
+            SpawnArenaProp(theme.infernoWellPrefab, arenaRoot, center, Quaternion.identity, 0.86f, true);
+            SpawnArenaProp(theme.infernoTowerPrefab, arenaRoot, center, Quaternion.identity, 0.2f, false);
+            foreach (float angle in new[] { 32f, 180f, 328f })
+            {
+                Vector3 radial = Quaternion.Euler(0f, angle, 0f) * Vector3.forward;
+                SpawnArenaProp(theme.infernoStairsPrefab, arenaRoot, center + radial * 2.95f,
+                    Quaternion.LookRotation(-radial), 0.15f, true);
+            }
+
+            // Level_6 uses the authored base pivot and scale. Preserve its curved mesh collider
+            // so the horn's overhang doesn't block the walkable floor underneath it.
             if (theme.infernoHornPrefab != null)
             {
-                float sideDistance = bossRoom.width * settings.tileSize * 0.5f - 3.2f;
-                foreach (int side in new[] { 1, -1 })
+                foreach (int side in new[] { -1, 1 })
                 {
-                    bool placed = false;
-                    foreach (float distance in new[]
-                             {
-                                 sideDistance,
-                                 sideDistance - 0.6f,
-                                 sideDistance - 1.2f,
-                                 sideDistance - 1.8f
-                             })
-                    {
-                        foreach (float zOffset in new[] { 0f, 2f, -2f, 4f, -4f, 6f, -6f })
-                        {
-                            Vector3 position = center + Vector3.right * (side * distance) + Vector3.forward * zOffset;
-                            Vector3 tipDirection = center - position;
-                            tipDirection.y = 0f;
-                            tipDirection = tipDirection.normalized * 0.8f + Vector3.up * 0.6f;
-                            Quaternion rotation = Quaternion.FromToRotation(Vector3.up, tipDirection.normalized);
-                            if (SpawnArenaProp(theme.infernoHornPrefab, arenaRoot, position, rotation,
-                                    new Vector3(0.3f, 0.45f, 0.3f), addCollider: true, bottomY: -0.08f) != null)
-                            {
-                                placed = true;
-                                break;
-                            }
-                        }
-                        if (placed) break;
-                    }
+                    var horn = Instantiate(theme.infernoHornPrefab, center + Vector3.right * (6f * side),
+                        Quaternion.Euler(0f, side < 0 ? 180f : 0f, 0f), arenaRoot);
+                    SetStaticRecursively(horn.transform, true);
+                    SetLayerRecursively(horn.transform, Layers.Obstacle);
+                    var modifier = horn.AddComponent<NavMeshModifier>();
+                    modifier.overrideArea = true;
+                    modifier.area = 1;
+                    ReserveArenaProp(horn);
                 }
             }
 
-            if (theme.infernoStairsPrefab != null)
+            // Put the crags on the dry bank by the corner columns, away from the crossings.
+            var cliffs = theme.infernoCliffPrefabs;
+            if (cliffs == null || cliffs.Length == 0) return;
+            float bend = bossRoom.width * settings.tileSize * 0.5f - 1.45f;
+            for (int i = 0; i < 4; i++)
             {
-                var placedStairs = new List<GameObject>();
-                foreach (float baseAngle in new[] { 60f, 180f, 300f, 0f, 120f, 240f })
-                {
-                    if (placedStairs.Count >= 3) break;
-                    GameObject stairs = null;
-                    for (int attempt = 0; attempt < 6 && stairs == null; attempt++)
-                    {
-                        float angle = baseAngle + attempt * 12f;
-                        Vector3 radial = Quaternion.Euler(0f, angle, 0f) * Vector3.forward;
-                        Vector3 position = center + radial * 6.1f;
-                        stairs = SpawnArenaProp(theme.infernoStairsPrefab, arenaRoot, position,
-                            Quaternion.LookRotation(-radial, Vector3.up), Vector3.one * 0.19f, addCollider: true);
-                    }
-                    if (stairs != null) placedStairs.Add(stairs);
-                }
+                var corner = new Vector3((i & 1) == 0 ? -bend : bend, 0f, i < 2 ? -bend : bend);
+                SpawnArenaProp(cliffs[i % cliffs.Length], arenaRoot, center + corner,
+                    Quaternion.LookRotation(-corner), 0.006f, false);
             }
-
-            if (theme.infernoCliffPrefabs != null && theme.infernoCliffPrefabs.Length > 0)
-            {
-                foreach (float baseAngle in new[] { 0f, 120f, 240f })
-                {
-                    for (int attempt = 0; attempt < 12; attempt++)
-                    {
-                        float angle = baseAngle + attempt * 12f;
-                        Vector3 radial = Quaternion.Euler(0f, angle, 0f) * Vector3.forward;
-                        Vector3 position = center + radial * 7.9f;
-                        var cliff = theme.infernoCliffPrefabs[
-                            (Mathf.RoundToInt(baseAngle / 120f) + attempt) % theme.infernoCliffPrefabs.Length];
-                        if (SpawnArenaProp(cliff, arenaRoot, position, Quaternion.LookRotation(-radial, Vector3.up),
-                                Vector3.one * 0.01f, addCollider: false) != null)
-                            break;
-                    }
-                }
-            }
-
         }
 
-        GameObject SpawnArenaProp(GameObject prefab, Transform parent, Vector3 position, Quaternion rotation,
-            Vector3 scale, bool addCollider, bool recordBounds = true, bool rejectPropOverlap = true,
-            float bottomY = 0f)
+        void SpawnArenaProp(GameObject prefab, Transform parent, Vector3 position, Quaternion rotation,
+            float scale, bool solid)
         {
-            if (prefab == null) return null;
+            if (prefab == null) return;
             var prop = Instantiate(prefab, position, rotation, parent);
-            prop.transform.localScale = scale;
+            prop.transform.localScale = Vector3.one * scale;
             StripNonStaticColliders(prop);
-            AlignBottomTo(prop.transform, bottomY);
-
-            var bounds = GetWorldRendererBounds(prop.transform);
-            if (bounds.HasValue && OverlapsAnyTrap(bounds.Value))
-            {
-                DestroyUnplacedDecoration(prop);
-                return null;
-            }
-            if (bounds.HasValue && rejectPropOverlap
-                && Overlaps(bounds.Value, placedDecorationBounds, 0.08f))
-            {
-                DestroyUnplacedDecoration(prop);
-                return null;
-            }
-
+            // These props use a box or no collision. Discard imported collision meshes
+            // (including non-readable cliff meshes) before baking the runtime NavMesh.
+            foreach (var collider in prop.GetComponentsInChildren<MeshCollider>(true))
+                collider.sharedMesh = null;
+            AlignBottomTo(prop.transform, 0f);
             SetStaticRecursively(prop.transform, true);
-            if (addCollider) ConfigurePhysicalDecoration(prop);
-            bounds = GetWorldRendererBounds(prop.transform);
-            if (bounds.HasValue)
-            {
-                if (recordBounds) placedDecorationBounds.Add(bounds.Value);
-                floorDecorationBounds.Add(bounds.Value);
-            }
-            return prop;
+            if (solid) ConfigurePhysicalDecoration(prop);
+            ReserveArenaProp(prop);
         }
 
-        bool OverlapsAnyTrap(Bounds bounds)
+        void ReserveArenaProp(GameObject prop)
         {
-            foreach (var trap in levelRoot.GetComponentsInChildren<DungeonTrap>(true))
-            {
-                var trigger = trap.GetComponent<BoxCollider>();
-                if (trigger != null && trigger.bounds.Intersects(bounds)) return true;
-            }
-            return false;
+            var bounds = GetWorldRendererBounds(prop.transform);
+            if (!bounds.HasValue) return;
+            placedDecorationBounds.Add(bounds.Value);
+            floorDecorationBounds.Add(bounds.Value);
         }
 
         GameObject GetTrapVisual(DungeonTrapKind kind)
@@ -1177,6 +1128,8 @@ namespace Razef.PCG
                     int start = side < 2 ? room.x : room.y;
                     for (int i = 0; i < length; i++)
                     {
+                        // Keep the outer lane open, especially at the four turns.
+                        if (room.levelIndex == 6 && i % 2 == 0) continue;
                         float along = (start + i + 0.5f) * settings.tileSize;
                         if (!WallAnchor(room, side, along, out var point, out var inward)) continue;
                         var across = Vector3.Cross(Vector3.up, inward);
