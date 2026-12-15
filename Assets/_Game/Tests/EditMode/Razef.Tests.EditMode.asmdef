@@ -9,7 +9,8 @@
         "Unity.TextMeshPro",
         "UnityEngine.UI",
         "UnityEngine.TestRunner",
-        "UnityEditor.TestRunner"
+        "UnityEditor.TestRunner",
+        "Unity.ML-Agents"
     ],
     "includePlatforms": [
         "Editor"
