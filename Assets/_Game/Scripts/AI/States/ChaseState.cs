@@ -60,6 +60,26 @@ namespace Razef.AI
                 return;
             }
 
+            // Cooperative RL steering (VanguardRL .onnx, modulated by DDA Skill): NavMesh-safe steering while in LOS.
+            if (knowsWherePlayerIs && Brain.SquadMLAgent != null && Brain.SquadMLAgent.IsInferenceActive
+                && context.Role != SquadRole.Pincer)
+            {
+                repathLeft -= dt;
+                if (repathLeft <= 0f)
+                {
+                    repathLeft = 0.15f;
+                    Vector3 mlDir = Brain.SquadMLAgent.DesiredWorldDirection;
+                    if (mlDir.sqrMagnitude > 0.04f)
+                    {
+                        if (!Motor.MoveTo(Self.position + mlDir.normalized * 1.8f))
+                            MoveToRing(DesiredDistance(context.HasAttackToken));
+                    }
+                    else Motor.Stop();
+                }
+                Motor.Face(PlayerPosition);
+                return;
+            }
+
             float desired = holding ? context.Player.Reach + Tuning.holdExtraDistance : DesiredDistance(context.HasAttackToken);
             if (knowsWherePlayerIs && distance <= desired + ArriveSlack)
             {
