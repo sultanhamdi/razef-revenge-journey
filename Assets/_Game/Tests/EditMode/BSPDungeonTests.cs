@@ -149,6 +149,29 @@ namespace Razef.Tests
             Assert.AreEqual(9, bossRoom.height);
         }
 
+        [TestCase(101)]
+        [TestCase(202)]
+        [TestCase(303)]
+        [TestCase(404)]
+        [TestCase(505)]
+        [TestCase(12345)]
+        public void AllCombatRoomPatrolCells_AreWalkableAndNotObstacles(int seed)
+        {
+            var layout = new BSPDungeonLayout();
+            Assert.IsTrue(layout.Generate(seed));
+            foreach (var room in layout.Rooms.Where(r => r.levelIndex > 0))
+            {
+                Assert.GreaterOrEqual(room.patrolCells.Count, 4, $"Room {room.levelIndex} seed {seed} needs >= 4 patrol points");
+                foreach (var p in room.patrolCells)
+                {
+                    Assert.IsTrue(layout.IsWalkable(p.x, p.y),
+                        $"Room {room.levelIndex} seed {seed}: patrol cell {p} must be walkable (got {layout.Grid[p.x, p.y]})");
+                    Assert.IsFalse(room.obstacles.Any(o => o.cell == p),
+                        $"Room {room.levelIndex} seed {seed}: patrol cell {p} overlaps an obstacle");
+                }
+            }
+        }
+
         [Test]
         public void Layout_IsDeterministicForSameSeed_AndVariesForDifferentSeeds()
         {

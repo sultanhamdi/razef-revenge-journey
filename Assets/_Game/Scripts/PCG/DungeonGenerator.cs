@@ -868,8 +868,12 @@ namespace Razef.PCG
                 return;
 
             foreach (var room in Layout.Rooms)
-            foreach (var cell in room.enemySpawnCells)
-                floorDecorationBounds.Add(new Bounds(Layout.GridToWorldCenter(cell.x, cell.y), new Vector3(1.4f, 2f, 1.4f)));
+            {
+                foreach (var cell in room.enemySpawnCells)
+                    floorDecorationBounds.Add(new Bounds(Layout.GridToWorldCenter(cell.x, cell.y), new Vector3(1.4f, 2f, 1.4f)));
+                foreach (var cell in room.patrolCells)
+                    floorDecorationBounds.Add(new Bounds(Layout.GridToWorldCenter(cell.x, cell.y), new Vector3(1.4f, 2f, 1.4f)));
+            }
 
             var dressingRoot = new GameObject("DungeonDressing").transform;
             dressingRoot.SetParent(levelRoot, false);
@@ -1010,6 +1014,7 @@ namespace Razef.PCG
                 if (!room.Contains(cell)) continue;
                 if (room.obstacles.Any(obstacle => obstacle.cell == cell)
                     || room.enemySpawnCells.Contains(cell)
+                    || room.patrolCells.Contains(cell)
                     || room.playerSpawnCell == cell
                     || room.altarCell == cell
                     || NearDoorway(room, cell))

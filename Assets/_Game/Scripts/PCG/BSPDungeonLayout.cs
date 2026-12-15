@@ -671,10 +671,12 @@ namespace Razef.PCG
             {
                 room.altarCell = room.Center;
                 room.playerSpawnCell = FindPlayerSpawnCell(room);
-                room.patrolCells.AddRange(BuildPatrolCells(room));
 
                 if (room.levelIndex == 0)
+                {
+                    room.patrolCells.AddRange(BuildPatrolCells(room));
                     continue; // Safe Room has no enemies or obstacles.
+                }
 
                 if (room.levelIndex == 6)
                 {
@@ -687,6 +689,8 @@ namespace Razef.PCG
                     PlaceEnemySpawns(room, 6);
                 }
 
+                // Pick patrol cells AFTER obstacles so waypoints never land inside Not-Walkable pillars.
+                room.patrolCells.AddRange(BuildPatrolCells(room));
                 ComputeCoverPositions(room);
             }
         }
@@ -703,12 +707,55 @@ namespace Razef.PCG
             return new Vector2Int(room.x + 1, room.y + 1);
         }
 
-        static IEnumerable<Vector2Int> BuildPatrolCells(DungeonRoom room)
+        IEnumerable<Vector2Int> BuildPatrolCells(DungeonRoom room)
         {
-            yield return new Vector2Int(room.x + 1, room.y + 1);
-            yield return new Vector2Int(room.x + room.width - 2, room.y + 1);
-            yield return new Vector2Int(room.x + room.width - 2, room.y + room.height - 2);
-            yield return new Vector2Int(room.x + 1, room.y + room.height - 2);
+            Vector2Int[] idealCorners =
+            {
+                new Vector2Int(room.x + 1, room.y + 1),
+                new Vector2Int(room.x + room.width - 2, room.y + 1),
+                new Vector2Int(room.x + room.width - 2, room.y + room.height - 2),
+                new Vector2Int(room.x + 1, room.y + room.height - 2),
+            };
+
+            var used = new HashSet<Vector2Int>();
+            var chosen = new List<Vector2Int>(4);
+            foreach (var target in idealCorners)
+            {
+                if (IsWalkable(target.x, target.y) && !used.Contains(target))
+                {
+                    used.Add(target);
+                    chosen.Add(target);
+                    continue;
+                }
+
+                // Target corner was occupied by a pillar obstacle: pick nearest walkable unused cell in the room.
+                Vector2Int best = target;
+                int bestDistSq = int.MaxValue;
+                bool found = false;
+                for (int x = room.x; x < room.x + room.width; x++)
+                {
+                    for (int y = room.y; y < room.y + room.height; y++)
+                    {
+                        var candidate = new Vector2Int(x, y);
+                        if (!IsWalkable(x, y) || used.Contains(candidate)) continue;
+                        int dx = x - target.x;
+                        int dy = y - target.y;
+                        int dSq = dx * dx + dy * dy;
+                        if (dSq < bestDistSq)
+                        {
+                            bestDistSq = dSq;
+                            best = candidate;
+                            found = true;
+                        }
+                    }
+                }
+                if (found)
+                {
+                    used.Add(best);
+                    chosen.Add(best);
+                }
+            }
+            return chosen;
         }
 
         void PlaceBossObstacles(DungeonRoom room)
@@ -916,7 +963,7 @@ namespace Razef.PCG
                 foreach (var s in room.enemySpawnCells)
                     if (!visited[s.x, s.y]) return false;
                 foreach (var p in room.patrolCells)
-                    if (IsWalkable(p.x, p.y) && !visited[p.x, p.y]) return false;
+                    if (!IsWalkable(p.x, p.y) || !visited[p.x, p.y]) return false;
             }
 
             // Ensure sequential progression: blocking any intermediate room 1..5 must cut off GoalPosition.
