@@ -23,6 +23,8 @@ namespace Razef.AI
         public bool Retreating;
         /// <summary>Flanker already feinted (or chose not to) since its last strike.</summary>
         public bool FeintDone;
+        /// <summary>Vanguard has held in BaitPunish against a stationary player long enough to break the stalemate and strike.</summary>
+        public bool BaitPatienceExpired;
 
         // Squad Tactician orders (design doc §7.6). Role None = no tactician (sandbox/tests): plain archetype behaviour.
         public SquadTactic Tactic;

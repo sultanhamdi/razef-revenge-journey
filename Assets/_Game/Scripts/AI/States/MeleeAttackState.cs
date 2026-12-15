@@ -19,6 +19,8 @@ namespace Razef.AI
         {
             if (Brain.Attack.IsBusy) return;
             Motor.Face(PlayerPosition);
+            if (!Brain.Squad.Tokens.Holds(Brain))
+                Brain.Squad.Tokens.Request(Brain, UnityEngine.Time.time);
             if (Brain.AttackReady && Brain.Squad.Tokens.Holds(Brain))
                 Brain.Attack.StartMelee(Brain.ScaledWindup, Def.attackRange, Brain.ScaledDamage, 1f, false);
         }

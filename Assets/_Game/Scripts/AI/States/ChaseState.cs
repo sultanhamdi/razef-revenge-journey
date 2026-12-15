@@ -62,11 +62,11 @@ namespace Razef.AI
 
             float desired = holding ? context.Player.Reach + Tuning.holdExtraDistance : DesiredDistance(context.HasAttackToken);
 
-            // Cooperative RL steering (VanguardRL .onnx, modulated by DDA Skill): only active in close/mid combat
-            // with direct line of sight. Outside that range (or when blocked by a pillar/wall), NavMesh pathfinding
-            // chases cleanly. Body rotation follows NavMesh travel direction while moving (no sideways sliding) and
-            // faces the player only when stopped.
-            if (context.CanSeePlayer && distance <= 5.5f && Brain.SquadMLAgent != null
+            // Cooperative RL steering (VanguardRL .onnx, modulated by DDA Skill): active in the mid-range tactical
+            // positioning band (between final strike close-in and 5.5 m) with direct line of sight. Once inside
+            // strike-engage distance with a token, drop into direct close-in + facing so Attack triggers immediately.
+            float rlMinDistance = (!holding && context.HasAttackToken) ? Def.attackRange * 1.4f : desired + 0.5f;
+            if (context.CanSeePlayer && distance > rlMinDistance && distance <= 5.5f && Brain.SquadMLAgent != null
                 && Brain.SquadMLAgent.IsInferenceActive && context.Role != SquadRole.Pincer)
             {
                 repathLeft -= dt;
@@ -86,6 +86,27 @@ namespace Razef.AI
                 }
                 if (Motor.Agent.isStopped || Motor.HasArrived(0.35f))
                     Motor.Face(PlayerPosition);
+                return;
+            }
+
+            // Inside final strike-in range: close straight to striking distance and face the player so FOV/CanSeePlayer
+            // immediately allows Attack instead of hovering or turning sideways.
+            if (knowsWherePlayerIs && !holding && context.HasAttackToken && distance <= Def.attackRange + 0.35f)
+            {
+                if (distance > desired + ArriveSlack)
+                {
+                    repathLeft -= dt;
+                    if (repathLeft <= 0f)
+                    {
+                        repathLeft = 0.15f;
+                        MoveToRing(desired);
+                    }
+                }
+                else
+                {
+                    Motor.Stop();
+                }
+                Motor.Face(PlayerPosition);
                 return;
             }
             if (knowsWherePlayerIs && distance <= desired + ArriveSlack)

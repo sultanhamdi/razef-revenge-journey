@@ -92,6 +92,8 @@ namespace Razef.AI
         public float RetreatUntil { get; private set; } = float.NegativeInfinity;
         public bool Retreating => Time.time < RetreatUntil;
         float flankingSince;
+        float baitHoldingSince = float.PositiveInfinity;
+        const float BaitPatienceSeconds = 1.6f;
 
         /// <summary>Flanker feint (design doc §7.6): a fake lunge with the attack glow, to bait the player's dodge.</summary>
         public float FeintUntil { get; private set; } = float.NegativeInfinity;
@@ -287,6 +289,15 @@ namespace Razef.AI
         /// <summary>Archetype-specific context fields.</summary>
         UtilityContext BuildContext(UtilityContext context)
         {
+            if (Definition.archetype == EnemyArchetype.Vanguard)
+            {
+                bool waitingInBait = context.IsAware
+                    && context.DistanceToPlayer <= Definition.attackRange + context.Player.Reach + 1.5f
+                    && VanguardScorer.ShouldHold(context, Definition.tuning);
+                if (!waitingInBait || CurrentAction == ActionId.Attack)
+                    baitHoldingSince = Time.time;
+                context.BaitPatienceExpired = waitingInBait && (Time.time - baitHoldingSince >= BaitPatienceSeconds);
+            }
             if (Definition.archetype == EnemyArchetype.Shooter)
             {
                 coverFatigue.Update(CurrentAction == ActionId.TakeCover && Motor.HasArrived(), Time.time);

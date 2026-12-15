@@ -82,5 +82,34 @@ namespace Razef.Tests
         [Test]
         public void ShouldHold_HammerWithBerserkerSmash_False() =>
             Assert.IsFalse(VanguardScorer.ShouldHold(new UtilityContext { Player = Player(-0.30f, 66f, melee: true) }, T));
+
+        [Test]
+        public void LowDefensePlayer_InRange_AttackBeatsChaseHysteresis()
+        {
+            var s = Score(new UtilityContext
+            {
+                IsAware = true,
+                CanSeePlayer = true,
+                InAttackRange = true,
+                HasAttackToken = true,
+                Player = Player(defense: -0.50f, damage: 15f),
+            });
+            Assert.AreEqual(ActionId.Attack, UtilitySelector.Pick(s, ActionId.Chase, T.hysteresis),
+                "Attack must beat Chase + hysteresis even at maximum Aggression (1.0)");
+        }
+
+        [Test]
+        public void BaitPatienceExpired_BreaksHoldAndAllowsAttack()
+        {
+            var c = new UtilityContext
+            {
+                Tactic = SquadTactic.BaitPunish,
+                Role = SquadRole.Anchor,
+                BaitPatienceExpired = true,
+                Player = Player(damage: 30f, melee: true),
+            };
+            Assert.IsFalse(VanguardScorer.ShouldHold(c, T));
+            Assert.IsTrue(VanguardScorer.OpeningAllowsAttack(c));
+        }
     }
 }
