@@ -142,3 +142,7 @@ desktop.ini
 
 # Playwright MCP working files (used to rasterize the UI silhouette)
 /.playwright-mcp/
+
+# Unity ML-Agents local Python venv and raw training results (only final .onnx models in Assets/_Game/Models are committed)
+/.mlagents-venv/
+/results/
