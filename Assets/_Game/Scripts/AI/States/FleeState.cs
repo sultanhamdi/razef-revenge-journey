@@ -35,10 +35,10 @@ namespace Razef.AI
 
         void Repath()
         {
-            if (Brain.SquadMLAgent != null && Brain.SquadMLAgent.IsInferenceActive)
+            if (Brain.LastContext.CanSeePlayer && Brain.SquadMLAgent != null && Brain.SquadMLAgent.IsInferenceActive)
             {
                 Vector3 mlDir = Brain.SquadMLAgent.DesiredWorldDirection;
-                if (mlDir.sqrMagnitude > 0.04f && Motor.MoveTo(Self.position + mlDir.normalized * 2.5f))
+                if (mlDir.sqrMagnitude > 0.12f && Motor.TryMoveInDirection(mlDir, 2.6f, 0.9f))
                     return;
             }
             Vector3 away = Self.position - PlayerPosition;

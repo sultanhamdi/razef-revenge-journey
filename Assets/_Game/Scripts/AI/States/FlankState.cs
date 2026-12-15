@@ -52,12 +52,17 @@ namespace Razef.AI
 
             repathLeft -= dt;
             if (repathLeft > 0f) return;
-            bool useML = !Brain.Retreating && Brain.SquadMLAgent != null && Brain.SquadMLAgent.IsInferenceActive;
+            bool useML = !Brain.Retreating && Brain.LastContext.CanSeePlayer
+                && Brain.SquadMLAgent != null && Brain.SquadMLAgent.IsInferenceActive;
             repathLeft = useML ? 0.15f : RepathInterval;
             if (useML)
             {
                 Vector3 mlDir = Brain.SquadMLAgent.DesiredWorldDirection;
-                if (mlDir.sqrMagnitude > 0.04f && TryMove(Self.position + mlDir.normalized * 1.8f)) return;
+                if (mlDir.sqrMagnitude > 0.12f && Motor.TryMoveInDirection(mlDir, 2.2f, 0.9f))
+                {
+                    CurrentPoint = Motor.Destination;
+                    return;
+                }
             }
             Repath();
         }

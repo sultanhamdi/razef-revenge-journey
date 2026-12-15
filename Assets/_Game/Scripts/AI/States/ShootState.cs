@@ -27,15 +27,15 @@ namespace Razef.AI
         {
             float distance = FlatDistanceToPlayer();
             repathLeft -= dt;
-            if (Brain.SquadMLAgent != null && Brain.SquadMLAgent.IsInferenceActive)
+            if (Brain.LastContext.CanSeePlayer && Brain.SquadMLAgent != null && Brain.SquadMLAgent.IsInferenceActive)
             {
                 if (repathLeft <= 0f)
                 {
                     repathLeft = 0.2f;
                     Vector3 mlDir = Brain.SquadMLAgent.DesiredWorldDirection;
-                    if (mlDir.sqrMagnitude > 0.09f)
+                    if (mlDir.sqrMagnitude > 0.12f)
                     {
-                        if (!Motor.MoveTo(Self.position + mlDir.normalized * 2.0f)) Motor.Stop();
+                        if (!Motor.TryMoveInDirection(mlDir, 2.2f, 0.9f)) Motor.Stop();
                     }
                     else Motor.Stop();
                 }

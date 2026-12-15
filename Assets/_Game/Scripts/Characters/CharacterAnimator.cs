@@ -66,6 +66,13 @@ namespace Razef.Characters
         PlayerCombat combat;
         bool charging;
         float chargeTime;
+        Vector3 prevFlatPos;
+        bool hasPrevFlatPos;
+
+        /// <summary>Caps an enemy's NavMeshAgent velocity by actual frame displacement so a blocked enemy never walks
+        /// in place against a wall, pillar, or teammate.</summary>
+        public static float EnemyLocomotionSpeed(float agentSpeed, float displacementSpeed) =>
+            Mathf.Min(Mathf.Max(0f, agentSpeed), Mathf.Max(0f, displacementSpeed));
 
         void Awake()
         {
@@ -99,7 +106,19 @@ namespace Razef.Characters
             Vector3 v = player != null ? (body != null ? body.velocity : player.Velocity)
                 : agent != null && agent.enabled ? agent.velocity : Vector3.zero;
             v.y = 0f;
-            animator.SetFloat(SpeedId, v.magnitude, 0.08f, Time.deltaTime);
+            float speed = v.magnitude;
+            if (player == null)
+            {
+                Vector3 flatPos = new Vector3(transform.position.x, 0f, transform.position.z);
+                if (hasPrevFlatPos && Time.deltaTime > 1e-5f)
+                {
+                    float dispSpeed = Vector3.Distance(flatPos, prevFlatPos) / Time.deltaTime;
+                    speed = EnemyLocomotionSpeed(speed, dispSpeed);
+                }
+                prevFlatPos = flatPos;
+                hasPrevFlatPos = true;
+            }
+            animator.SetFloat(SpeedId, speed, 0.08f, Time.deltaTime);
             if (player != null)
             {
                 Vector2 blend = MoveBlend(transform.InverseTransformDirection(v));

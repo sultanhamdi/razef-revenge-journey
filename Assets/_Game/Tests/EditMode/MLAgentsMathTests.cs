@@ -108,5 +108,13 @@ namespace Razef.Tests
             Assert.AreEqual(ActionId.FireBreath, DragonMLAgent.MapAction(DragonMLAgent.ActionBreath));
             Assert.AreEqual(ActionId.WingGust, DragonMLAgent.MapAction(DragonMLAgent.ActionGust));
         }
+
+        [Test]
+        public void EnemyLocomotionSpeed_StopsWalkInPlaceWhenPhysicallyBlocked()
+        {
+            Assert.AreEqual(0f, Razef.Characters.CharacterAnimator.EnemyLocomotionSpeed(3.5f, 0f), 1e-4f);
+            Assert.AreEqual(0.2f, Razef.Characters.CharacterAnimator.EnemyLocomotionSpeed(3.5f, 0.2f), 1e-4f);
+            Assert.AreEqual(3.5f, Razef.Characters.CharacterAnimator.EnemyLocomotionSpeed(3.5f, 4.0f), 1e-4f);
+        }
     }
 }
