@@ -4,7 +4,8 @@ namespace Razef.UI
 {
     /// <summary>
     /// Main menu scene (spec §5.1): home list (Mulai, Cara Main, Pengaturan, Kredit, Keluar) over the alchemist
-    /// silhouette, plus the shared pages. Esc on a page goes back home; Mulai fades to black and loads the game.
+    /// silhouette, plus the shared pages. Esc on a page goes back home. Mulai shows Cara Main first as a start screen;
+    /// its MULAI fades to black and loads the game.
     /// </summary>
     public class MainMenuUI : MonoBehaviour
     {
@@ -47,8 +48,13 @@ namespace Razef.UI
 #if UNITY_WEBGL && !UNITY_EDITOR
             quitItem.gameObject.SetActive(false);
 #endif
-            startItem.Activated += StartGame;
-            howToItem.Activated += () => OpenPage(HowToPage, howToItem);
+            startItem.Activated += OpenStart;
+            howToItem.Activated += () =>
+            {
+                howTo.SetStartMode(false);
+                OpenPage(HowToPage, howToItem);
+            };
+            howTo.StartRequested += StartGame;
             settingsItem.Activated += () => OpenPage(SettingsPage, settingsItem);
             creditsItem.Activated += () => OpenPage(CreditsPage, creditsItem);
             quitItem.Activated += Application.Quit;
@@ -87,6 +93,14 @@ namespace Razef.UI
             if (input.CancelPressed) Back();
         }
 
+        /// <summary>Mulai: Cara Main with MULAI selected, so Enter (or A) starts the run.</summary>
+        public void OpenStart()
+        {
+            if (IsStarting) return;
+            howTo.SetStartMode(true);
+            OpenPage(HowToPage, startItem);
+        }
+
         public void StartGame()
         {
             if (IsStarting) return;
@@ -111,6 +125,11 @@ namespace Razef.UI
             if (page == HomePage)
             {
                 if (returnTo != null) homeMenu.Select(returnTo);
+                return;
+            }
+            if (page == HowToPage && howTo.StartMode)
+            {
+                howTo.menu.Select(howTo.start);
                 return;
             }
             var view = PageView(page);

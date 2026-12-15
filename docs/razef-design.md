@@ -365,7 +365,8 @@ Gaya **"Lab Alkemis Malam"**: panel kaca gelap berbingkai kuningan dengan stud �
 
 - **Main Menu** (scene `MainMenu`, build index 0): judul RAZEF'S / REVENGE, sub-judul "◆ JOURNEY ◆" (dua belah ketupat hijau), menu **Mulai · Cara Main · Pengaturan · Kredit · Keluar**. Di kanan ada siluet alkemis bertudung dengan botol ramuan menyala, kabut di bawah, dan partikel cahaya yang naik pelan. Mulai memudar ke hitam (0,25 detik) lalu memuat `Game`. Pojok kiri bawah hanya menampilkan versi game (`v` + Application.version, misalnya `v0.1.0`).
 - **Halaman bersama** (dipakai main menu dan pause):
-  - **Cara Main:** tabel kontrol (baris kartu berbunyi "Pilih kartu"), alur game, dan legenda F1 (format `Kuning: FOV …`).
+  - **Cara Main:** tiga kolom: tabel kontrol (baris kartu berbunyi "Pilih kartu"; sejak 2026-12-15 juga Q tukar senjata, klik kiri "tahan: isi tenaga", klik kanan "Bidik / Block"), **teknik senjata** (nama + satu baris teknik tiap senjata, teks yang sama dengan kartu Inventory), lalu alur game dan legenda F1 (format `Kuning: FOV …`).
+  - **Mulai menampilkan Cara Main dulu** (2026-12-15, keputusan Sultan: setiap kali). Halaman yang sama, dengan **Kembali** dan **Mulai** berdampingan; Mulai sudah terpilih, jadi Enter langsung memulai run. Dibuka dari menu Cara Main atau dari Jeda, hanya ada Kembali.
   - **Pengaturan:** **Bahasa** (Indonesia/English, baris pertama), Layar (Jendela/Layar Penuh), Resolusi, Kualitas Grafis (pemilih ‹ ›), Volume Utama/Musik/Efek (slider 0–100%, lihat §16), **Sensitivitas Kamera** (slider 0–100%, default 50% = 1×; 0% = 0,25×, 100% = 2×; `razef.lookSensitivity`), AI Debug (F1) saat mulai. Setiap perubahan langsung diterapkan dan disimpan di PlayerPrefs (`razef.*`). Layar penuh dan Resolusi disembunyikan di WebGL. Resolusi tersimpan yang tidak tersedia lagi (misalnya pindah monitor) diganti resolusi saat ini.
   - **Kredit:** nama dan NRP anggota tim (Sultan Hamdi Jailani Daulay 5054241013, Ferri Adi Prasetya 5054241019, Wijdan Razefi Al Hawwari 5054241044). Sub-judul: "ETS Gim Cerdas · Razef's Revenge Journey". Baris lisensi font tidak ditampilkan lagi (lisensi OFL tetap ada di `Art/Fonts`).
 - **Crosshair:** belah ketupat emas kecil di atas belah ketupat gelap, tepat di tengah layar. Disembunyikan saat menu terbuka.
@@ -521,7 +522,7 @@ Model karakter dan animasinya (pilihan tim sudah dicatat di [daftar aset](razef-
 
 ## 14. Cara main & debug
 
-1. Buka `Assets/_Game/Scenes/MainMenu.unity`, tekan Play, lalu pilih **Mulai** (Enter atau klik). `Game.unity` juga bisa langsung di-Play untuk tes cepat.
+1. Tekan Play di Editor: scene apa pun yang terbuka, game selalu mulai dari Main Menu (seperti build). Pilih **Mulai**, baca Cara Main, lalu **Mulai** lagi. Untuk tes cepat langsung di `Game.unity`, matikan centang **Razef/Play From Main Menu** (tersimpan per komputer).
 2. Di Safe Room, dekati Altar emas dan tekan **E** untuk memilih senjata awal. Atau langsung masuk pintu utara untuk main **tangan kosong**.
 3. Putar kamera dengan mouse, arahkan crosshair ke musuh, dan klik kiri untuk menyerang. Bunuh semua musuh. Pintu terkunci sampai ruangan bersih. Setelah bersih, HP bertambah 30% dan Altar muncul.
 4. Tekan **E** di Altar, lalu pilih kartu dengan **1–4**, klik, atau ←/→ + Enter. Masuk pintu untuk lanjut ke level berikutnya.
@@ -576,7 +577,9 @@ File ada di `Assets/_Game/Audio/`: `Music/`, `Ambience/`, dan `SFX/Kenney RPG/` 
 |---|---|
 | Langkah kaki (setiap 1,6 unit berjalan, tidak saat dash) | `footstep00–09` |
 | Dash | `cloth1–4` |
-| Serangan: Tinju, Pedang, Tombak, Palu, Busur, Tongkat | `handleSmallLeather`, `drawKnife`, `knifeSlice`, `metalPot`, `clothBelt`, `handleCoins` |
+| Serangan: Tinju, Pedang, Tombak, Busur | `handleSmallLeather`, `drawKnife`, `knifeSlice`, `clothBelt` |
+| Palu (sejak 2026-12-15) | `light_impact`, diputar **saat pukulan mendarat** mulai dari dentumannya (detik 0,28). Dengan Earthquake atau Berserker Smash: `heavy_impact`, diputar saat ayunan mulai, karena dentumannya datang 0,34 s kemudian, pas dengan windup palu 0,35 s |
+| Tongkat (sejak 2026-12-15) | `light charge` (atau `overcharge` dengan buff Overcharge) saat mulai cast, dipercepat supaya puncaknya pas saat bola api keluar; `boom` saat bola api meledak |
 | Serangan player mengenai musuh | `chop` |
 | Musuh mati | `bookPlace1–3` |
 | Player terluka | `dropLeather` |
@@ -823,3 +826,4 @@ Jadi build melee yang memukul keras akan didorong menjauh, build ranged diserang
 - **2026-12-12**: Menu Inventory (Tab): dua slot senjata dengan stat akhir dan buff, bisa menukar senjata dari menu. Baris Tab di Cara Main. Total tes: 693.
 - **2026-12-12**: Panah 18 damage untuk klik cepat dan 36 untuk tarikan penuh, jeda 0,3 → 0,6 s. Ciri khas senjata: Palu bisa ditahan, Tombak menerjang dari dodge, Tongkat menunjukkan area ledakan, pukulan ketiga Tinju membuat limbung. Petunjuk teknik di kartu Inventory. Total tes: 705.
 - **2026-12-12**: Merge dungeon dari `main`. Kamera tidak lagi pindah bahu atau terdorong musuh, dan gerakannya di dekat dinding dihaluskan. Di rute uji yang sama (menyusuri dinding ±107 detik): lompatan > 0,5 m dari 144 menjadi 0, ganti sisi dari 96 menjadi 0. Mesh `Arch_A`, `Cliff_004`, `Cliff_005` dibuat Read/Write supaya collider dan NavMesh dungeon bekerja di build.
+- **2026-12-15**: Suara palu biasa diputar saat pukulan mendarat (sebelumnya dentumannya 0,2 s mendahului palu). Play di Editor selalu mulai dari Main Menu (Razef/Play From Main Menu). Cara Main diperbarui (Q, tahan untuk isi tenaga, Bidik / Block, kolom teknik senjata, panah penunjuk) dan tampil setiap kali Mulai ditekan. Total tes: 730.

@@ -75,11 +75,37 @@ namespace Razef.Tests
             {
                 var view = root.GetComponent<HowToPlayView>();
                 Assert.IsNotNull(view, "HowToPlayView");
-                Assert.AreEqual(1, view.menu.items.Count);
-                Assert.AreSame(view.back, view.menu.items[0]);
+                CollectionAssert.AreEqual(new MenuItemView[] { view.back, view.start }, view.menu.items);
+                Assert.IsTrue(view.menu.horizontal);
+                Assert.IsFalse(view.start.gameObject.activeSelf, "the start button is hidden outside the main menu's Mulai");
                 var texts = Texts(root);
-                foreach (var s in new[] { "CARA MAIN", "WASD", "Mouse", "Klik kiri", "Klik kanan", "Shift", "Space", "Loncat", "Tab", "Esc", "F1", "ALUR", "LEGENDA F1", "KEMBALI" })
+                foreach (var s in new[] { "CARA MAIN", "WASD", "Mouse", "Klik kiri", "Klik kanan", "Shift", "Space", "Loncat", "Tab", "Esc", "F1", "ALUR", "LEGENDA F1", "KEMBALI",
+                             "Tukar senjata", "Bidik / Block", "tahan", "TEKNIK SENJATA", "Palu", "Tongkat Sihir", "Tahan klik", "MULAI" })
                     AssertContains(texts, s);
+            });
+        }
+
+        /// <summary>Mulai in the main menu shows Cara Main first, with KEMBALI and MULAI side by side; the page opened from
+        /// the menu (or the pause menu) only has KEMBALI.</summary>
+        [Test]
+        public void HowToPlay_StartMode_ShowsStartBesideBack()
+        {
+            WithPrefab(UIPagesBuilder.HowToPlayPath, root =>
+            {
+                var view = root.GetComponent<HowToPlayView>();
+                int started = 0;
+                view.StartRequested += () => started++;
+                view.SetStartMode(true);
+                Assert.IsTrue(view.StartMode);
+                Assert.IsTrue(view.start.gameObject.activeSelf);
+                Assert.Less(((RectTransform)view.back.transform).anchoredPosition.x, 0f, "KEMBALI moves left");
+                Assert.Greater(((RectTransform)view.start.transform).anchoredPosition.x, 0f, "MULAI on the right");
+                view.start.Activate();
+                Assert.AreEqual(1, started);
+
+                view.SetStartMode(false);
+                Assert.IsFalse(view.start.gameObject.activeSelf);
+                Assert.AreEqual(0f, ((RectTransform)view.back.transform).anchoredPosition.x, 1e-3f, "KEMBALI centred again");
             });
         }
 

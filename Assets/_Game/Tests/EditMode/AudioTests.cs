@@ -110,6 +110,41 @@ namespace Razef.Tests
             Assert.AreEqual("boom", lib.staffExplosion.clips.Single().name);
         }
 
+        /// <summary>Seconds from the start of a sound's window to its loudest 20 ms.</summary>
+        static float LoudestAfterStart(SoundSet set)
+        {
+            var clip = set.clips[0];
+            var data = new float[clip.samples * clip.channels];
+            clip.GetData(data, 0);
+            int window = clip.frequency / 50, start = Mathf.RoundToInt(set.startSeconds * clip.frequency);
+            int end = Mathf.Min(clip.samples, Mathf.RoundToInt(set.endSeconds * clip.frequency));
+            float best = -1f;
+            int bestAt = start;
+            for (int i = start; i + window <= end; i += window)
+            {
+                double sum = 0;
+                for (int k = i; k < i + window; k++) sum += data[k * clip.channels] * data[k * clip.channels];
+                if (sum > best) { best = (float)sum; bestAt = i; }
+            }
+            return (bestAt - start) / (float)clip.frequency;
+        }
+
+        /// <summary>The plain hammer sound plays when the hit lands, starting on its thud; it used to start at the swing
+        /// and thud 0.2 s before the hammer reached the floor. The heavy one plays at the swing: its thud comes after a
+        /// build-up as long as the hammer's windup.</summary>
+        [Test]
+        public void HammerThudLandsWithTheHit()
+        {
+            var lib = GameAudio.Library;
+            var plain = lib.AttackForBuild(new Razef.Progression.PlayerBuild(LoadWeapon("hammer")));
+            Assert.IsTrue(GameSounds.HammerSoundAtImpact(plain, lib));
+            Assert.That(LoudestAfterStart(plain), Is.InRange(0f, 0.06f), "plain: thud right at the impact");
+
+            Assert.IsFalse(GameSounds.HammerSoundAtImpact(lib.heavyHammer, lib));
+            Assert.AreEqual(LoadWeapon("hammer").windup, LoudestAfterStart(lib.heavyHammer), 0.05f,
+                "heavy: thud one windup after the swing starts");
+        }
+
         [Test]
         public void Tracks_Stream_EffectsLoadUpFront()
         {

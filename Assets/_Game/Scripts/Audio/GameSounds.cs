@@ -68,16 +68,26 @@ namespace Razef.Audio
             GameAudio.PlayCharge(set, Mathf.Clamp(rise / duration, 0.65f, 2f));
         }
 
-        // Hammer releases into its swing here, after charging and before the hit frame.
+        /// <summary>The plain hammer sound starts on its thud, so it plays when the hit lands; the heavy one builds up for
+        /// about one windup before its thud, so it plays when the swing starts (after any charge).</summary>
+        public static bool HammerSoundAtImpact(SoundSet set, AudioLibrary lib) => set != lib.heavyHammer;
+
         void OnSwing(AttackType type, float cooldown)
         {
-            if (Lib != null && game.Build.Weapon.id == HammerCharge.WeaponId)
-                GameAudio.Play(Lib.AttackForBuild(game.Build));
+            if (Lib == null || game.Build.Weapon.id != HammerCharge.WeaponId) return;
+            var set = Lib.AttackForBuild(game.Build);
+            if (!HammerSoundAtImpact(set, Lib)) GameAudio.Play(set);
         }
 
         void OnAttack(AttackType type, float cooldown)
         {
-            if (Lib == null || game.Build.Weapon.id == HammerCharge.WeaponId) return;
+            if (Lib == null) return;
+            if (game.Build.Weapon.id == HammerCharge.WeaponId)
+            {
+                var hammer = Lib.AttackForBuild(game.Build);
+                if (HammerSoundAtImpact(hammer, Lib)) GameAudio.Play(hammer);
+                return;
+            }
             if (type == AttackType.MagicProjectile && game.Build.Weapon.id == "staff"
                 && game.Build.Stats.CastDelay > 0f)
             {

@@ -91,7 +91,7 @@ MonoBehaviour:
       - {fileID: 8300000, guid: da6b89f8309de29418b76eb5c3bee9a4, type: 3}
       volume: 1.5
       pitchJitter: 0
-      startSeconds: 0.145
+      startSeconds: 0.28
       endSeconds: 1.98
   - weaponId: bow
     sound:
