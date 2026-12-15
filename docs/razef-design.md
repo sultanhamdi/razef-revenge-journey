@@ -594,7 +594,7 @@ File ada di `Assets/_Game/Audio/`: `Music/`, `Ambience/`, dan `SFX/Kenney RPG/` 
 **Catatan teknis:**
 - Pembagian suara disimpan di `Assets/_Game/Resources/AudioLibrary.asset`, dan bisa diganti di Inspector. Menu `Razef/Build/Audio` mengatur setting import dan **hanya mengisi slot yang kosong**, jadi suara yang diganti manual tidak tertimpa.
 - Musik dan ambience di-stream (Vorbis), supaya WAV 6 MB tidak dimuat penuh ke memori. Efek dimuat di awal (mono, Vorbis).
-- Semua suara 2D, karena kamera top-down dan ruangannya kecil.
+- Semua suara 2D, karena kamera selalu dekat di belakang bahu pemain dan ruangannya kecil.
 - Audio tetap berjalan saat game di-pause.
 
 ---

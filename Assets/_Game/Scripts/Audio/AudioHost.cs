@@ -3,7 +3,7 @@ using UnityEngine;
 namespace Razef.Audio
 {
     /// <summary>The AudioSources behind <see cref="GameAudio"/>: two music sources that crossfade and a ring of
-    /// effect voices. Everything is 2D (the camera looks down on a small room) and runs on unscaled time, so the
+    /// effect voices. Everything is 2D (the camera stays just behind the player in small rooms) and runs on unscaled time, so the
     /// music keeps fading while the game is paused.</summary>
     public class AudioHost : MonoBehaviour
     {

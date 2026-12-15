@@ -569,7 +569,7 @@ namespace Razef.Player
 
         /// <summary>
         /// Calculates the position of the staff's tip (ujung tongkat) based on the player's body and staff shape.
-        /// In top-down combat, adjusts combat height so projectiles reliably hit standard enemy colliders while
+        /// Clamps the tip to combat height (chest level) so projectiles reliably hit standard enemy colliders while
         /// originating from the head of the staff.
         /// </summary>
         public Vector3 GetStaffTipPosition(Vector3 aimDirection)
