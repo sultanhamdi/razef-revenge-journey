@@ -970,7 +970,10 @@ namespace Razef.PCG
                 light.intensity = RandomRange(rng, 0.32f, 0.52f);
                 light.range = RandomRange(rng, 1.8f, 2.6f);
                 light.shadows = LightShadows.None;
+#if UNITY_EDITOR
+                // Editor-only API; a light spawned at runtime in a player has no baked data and renders realtime anyway.
                 light.lightmapBakeType = LightmapBakeType.Realtime;
+#endif
             }
             foreach (var particles in candle.GetComponentsInChildren<ParticleSystem>(true))
             {
