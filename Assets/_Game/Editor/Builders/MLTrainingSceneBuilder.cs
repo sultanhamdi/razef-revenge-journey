@@ -125,9 +125,9 @@ namespace Razef.Editor.Builders
             dummy.arenaHalfSize = 6.5f;
             coord.dummyPlayer = dummy;
 
-            coord.members.Add(CreateSquadAgent("VanguardAgent", area.transform, coord, EnemyArchetype.Vanguard, "VanguardRL", 3.5f, 2.0f, 1.4f, 15f, 60f));
-            coord.members.Add(CreateSquadAgent("FlankerAgent", area.transform, coord, EnemyArchetype.Flanker, "FlankerRL", 6.0f, 1.5f, 1.0f, 12f, 35f));
-            coord.members.Add(CreateSquadAgent("ShooterAgent", area.transform, coord, EnemyArchetype.Shooter, "ShooterRL", 4.0f, 12.0f, 1.2f, 10f, 40f));
+            coord.members.Add(CreateSquadAgent("VanguardAgent", area.transform, coord, EnemyArchetype.Vanguard, "VanguardRL", 3.5f, 2.0f, 1.4f, 15f, 90f));
+            coord.members.Add(CreateSquadAgent("FlankerAgent", area.transform, coord, EnemyArchetype.Flanker, "FlankerRL", 6.0f, 1.5f, 1.0f, 12f, 60f));
+            coord.members.Add(CreateSquadAgent("ShooterAgent", area.transform, coord, EnemyArchetype.Shooter, "ShooterRL", 4.0f, 12.0f, 1.2f, 10f, 50f));
 
             return area;
         }

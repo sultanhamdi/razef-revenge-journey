@@ -192,8 +192,11 @@ namespace Razef.AI.ML
                 if (brain == null || brain.Player == null) return;
                 Vector3 playerFwd = brain.LastContext.Player.Forward;
                 Vector3 rawDir = CombatObservationMath.LocalActionToWorldDirection(moveRight, moveForward, playerFwd);
-                float noise = Mathf.Sin(Time.time * 2.7f + ddaNoisePhase);
-                DesiredWorldDirection = CombatObservationMath.ApplyDdaSteeringModulation(rawDir, brain.Difficulty.Skill, noise);
+                float noise = Mathf.Sin(Time.time * 1.4f + ddaNoisePhase);
+                Vector3 modulated = CombatObservationMath.ApplyDdaSteeringModulation(rawDir, brain.Difficulty.Skill, noise);
+                DesiredWorldDirection = DesiredWorldDirection.sqrMagnitude < 1e-4f
+                    ? modulated
+                    : Vector3.Lerp(DesiredWorldDirection, modulated, 0.45f);
                 return;
             }
 
@@ -256,56 +259,49 @@ namespace Razef.AI.ML
             {
                 case EnemyArchetype.Flanker:
                 {
-                    // Potential-based shaping toward 1.2m behind dummy player (anti-reward-hacking: delta cancels if oscillating)
-                    Vector3 behindPoint = dummy.transform.position - dummy.transform.forward * 1.2f;
+                    // Potential-based shaping toward 1.3m behind dummy player (delta cancels if oscillating)
+                    Vector3 behindPoint = dummy.transform.position - dummy.transform.forward * 1.3f;
                     Vector3 toGoal = behindPoint - transform.position;
                     toGoal.y = 0f;
                     float goalDist = toGoal.magnitude;
                     if (hasPrevGoalDist)
-                        AddReward(Mathf.Clamp((prevGoalDist - goalDist) * 0.15f, -0.05f, 0.05f));
+                        AddReward(Mathf.Clamp((prevGoalDist - goalDist) * 0.20f, -0.06f, 0.06f));
                     prevGoalDist = goalDist;
                     hasPrevGoalDist = true;
 
-                    if (dummy.IsInFrontalDangerCone(transform.localPosition) && !dummy.InOpening)
+                    if (attackCooldownLeft <= 0f && dist <= trainingAttackRange && isBehind)
                     {
-                        AddReward(-0.03f);
-                    }
-                    else
-                    {
-                        if (attackCooldownLeft <= 0f && dist <= trainingAttackRange && isBehind)
+                        attackCooldownLeft = trainingAttackCooldown;
+                        float pincerBonus = 0f;
+                        if (hasAlly)
                         {
-                            attackCooldownLeft = trainingAttackCooldown;
-                            float pincerBonus = 0f;
-                            if (hasAlly)
-                            {
-                                Vector3 allyFromPlayer = allyPos - dummy.transform.position;
-                                allyFromPlayer.y = 0f;
-                                if (allyFromPlayer.sqrMagnitude > 1e-4f && fromPlayer.sqrMagnitude > 1e-4f
-                                    && Vector3.Dot(fromPlayer.normalized, allyFromPlayer.normalized) < -0.3f)
-                                    pincerBonus = 0.4f;
-                            }
-                            AddReward(1.5f + pincerBonus);
-                            coordinator.NotifyBackstabScored(this);
-                            coordinator.NotifyDummyDamaged(this, trainingDamage * 1.5f);
+                            Vector3 allyFromPlayer = allyPos - dummy.transform.position;
+                            allyFromPlayer.y = 0f;
+                            if (allyFromPlayer.sqrMagnitude > 1e-4f && fromPlayer.sqrMagnitude > 1e-4f
+                                && Vector3.Dot(fromPlayer.normalized, allyFromPlayer.normalized) < -0.3f)
+                                pincerBonus = 0.5f;
                         }
+                        AddReward(1.8f + pincerBonus);
+                        coordinator.NotifyBackstabScored(this);
+                        coordinator.NotifyDummyDamaged(this, trainingDamage * 1.5f);
                     }
                     break;
                 }
 
                 case EnemyArchetype.Vanguard:
                 {
-                    // Potential-based shaping: hold 2.8m vs dangerous melee, close to 1.4m during opening/ranged/distracted
-                    float desiredRadius = (dummy.IsMelee && !dummy.InOpening && !playerDistracted) ? 2.8f : 1.4f;
-                    float ringError = Mathf.Abs(dist - desiredRadius);
+                    // Consistent observable frontline tank goal: press directly to 1.4m melee range to draw aggro
+                    // and create backstab/crossfire openings for allies.
+                    float ringError = Mathf.Abs(dist - 1.4f);
                     if (hasPrevGoalDist)
-                        AddReward(Mathf.Clamp((prevGoalDist - ringError) * 0.12f, -0.05f, 0.05f));
+                        AddReward(Mathf.Clamp((prevGoalDist - ringError) * 0.18f, -0.06f, 0.06f));
                     prevGoalDist = ringError;
                     hasPrevGoalDist = true;
 
                     if (attackCooldownLeft <= 0f && dist <= trainingAttackRange)
                     {
                         attackCooldownLeft = trainingAttackCooldown;
-                        float timingBonus = (dummy.InOpening || playerDistracted || !dummy.IsMelee) ? 1.2f : 0.6f;
+                        float timingBonus = (dummy.InOpening || playerDistracted) ? 1.4f : 1.0f;
                         AddReward(timingBonus);
                         coordinator.NotifyDummyDamaged(this, trainingDamage);
                     }
@@ -336,9 +332,15 @@ namespace Razef.AI.ML
         {
             if (!trainingMode || IsTrainingDead) return;
             trainingHp -= damage;
-            AddReward(archetype == EnemyArchetype.Shooter ? -0.9f : -0.6f);
+            float hitPenalty = archetype switch
+            {
+                EnemyArchetype.Vanguard => -0.12f, // Frontline tank absorbs aggro so allies can flank/shoot
+                EnemyArchetype.Flanker => -0.35f,
+                _ => -0.7f,
+            };
+            AddReward(hitPenalty);
             if (trainingHp <= 0f)
-                AddReward(-0.4f);
+                AddReward(-0.25f);
         }
 
         public override void Heuristic(in ActionBuffers actionsOut)

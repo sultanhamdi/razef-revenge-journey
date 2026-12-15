@@ -129,7 +129,7 @@ namespace Razef.AI.ML
                 var m = members[i];
                 if (m != null && m != flanker && !m.IsTrainingDead && m.transform == focus)
                 {
-                    m.AddReward(0.6f); // Vanguard/frontline successfully baited player for Flanker's backstab!
+                    m.AddReward(0.8f); // Vanguard/frontline successfully baited player for Flanker's backstab!
                 }
             }
         }

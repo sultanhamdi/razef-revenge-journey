@@ -18,8 +18,8 @@ namespace Razef.AI.ML
         public float maxHp = 100f;
         public float meleeReach = 2.4f;
         public float meleeHalfAngleDeg = 50f;
-        public float attackCooldownMin = 0.7f;
-        public float attackCooldownMax = 1.25f;
+        public float attackCooldownMin = 1.0f;
+        public float attackCooldownMax = 1.5f;
 
         public float CurrentHp { get; private set; }
         public float HpPercent => maxHp > 0f ? Mathf.Clamp01(CurrentHp / maxHp) : 0f;
