@@ -129,8 +129,24 @@ namespace Razef.Tests
             return (bestAt - start) / (float)clip.frequency;
         }
 
-        /// <summary>The plain hammer sound plays when the hit lands, starting on its thud; it used to start at the swing
-        /// and thud 0.2 s before the hammer reached the floor. The heavy one plays at the swing: its thud comes after a
+        /// <summary>Seconds from the window start to the first 5 ms block within 80% of the window's loudest peak.</summary>
+        static float FirstAttackAfterStart(SoundSet set)
+        {
+            var clip = set.clips[0];
+            var data = new float[clip.samples * clip.channels];
+            clip.GetData(data, 0);
+            int block = clip.frequency / 200, start = Mathf.RoundToInt(set.startSeconds * clip.frequency);
+            int end = Mathf.Min(clip.samples, Mathf.RoundToInt(set.endSeconds * clip.frequency));
+            float max = 0f;
+            for (int k = start; k < end; k++) max = Mathf.Max(max, Mathf.Abs(data[k * clip.channels]));
+            for (int i = start; i + block <= end; i += block)
+                for (int k = i; k < i + block; k++)
+                    if (Mathf.Abs(data[k * clip.channels]) >= 0.8f * max) return (i - start) / (float)clip.frequency;
+            return float.MaxValue;
+        }
+
+        /// <summary>The plain hammer sound starts on its thud, HammerLead before the hit lands (to cover the audio
+        /// buffer); it used to start at the swing and thud 0.2 s before the hammer reached the floor. The heavy one plays at the swing: its thud comes after a
         /// build-up as long as the hammer's windup.</summary>
         [Test]
         public void HammerThudLandsWithTheHit()
@@ -138,7 +154,11 @@ namespace Razef.Tests
             var lib = GameAudio.Library;
             var plain = lib.AttackForBuild(new Razef.Progression.PlayerBuild(LoadWeapon("hammer")));
             Assert.IsTrue(GameSounds.HammerSoundAtImpact(plain, lib));
-            Assert.That(LoudestAfterStart(plain), Is.InRange(0f, 0.06f), "plain: thud right at the impact");
+            Assert.That(FirstAttackAfterStart(plain), Is.InRange(0f, 0.02f), "plain: the thud starts as the sound starts");
+            float windup = LoadWeapon("hammer").windup;
+            Assert.AreEqual(windup - GameSounds.HammerLead, GameSounds.HammerSoundDelay(windup), 1e-5f);
+            Assert.That(GameSounds.HammerLead, Is.InRange(0.03f, 0.08f), "starts just ahead of the hit, for the audio buffer");
+            Assert.AreEqual(0f, GameSounds.HammerSoundDelay(0.01f), "never negative");
 
             Assert.IsFalse(GameSounds.HammerSoundAtImpact(lib.heavyHammer, lib));
             Assert.AreEqual(LoadWeapon("hammer").windup, LoudestAfterStart(lib.heavyHammer), 0.05f,
