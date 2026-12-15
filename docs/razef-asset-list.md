@@ -1,6 +1,6 @@
 # Razef's Revenge Journey: Daftar Kebutuhan Aset
 
-Daftar aset art dan audio yang dibutuhkan untuk rilis final. Sumber utamanya [GDD §6](../game_design_document_isaac_s_equation.md). Aset di luar GDD ditandai **[Tambahan]**.
+Daftar aset art dan audio yang dibutuhkan untuk rilis final. Sumber utamanya [GDD §6](gdd-razef-revenge-journey.md). Aset di luar GDD ditandai **[Tambahan]**.
 
 - **Status saat ini:** karakter dan senjata sudah memakai model (lihat [dokumen desain §17](razef-design.md)). Pintu, Altar, dan proyektil juga sudah memakai aset (dokumen desain §10). Lantai dan dinding memakai DungeonModularPack; enam level kini dihias bervariasi dengan Multistory Dungeons 2 dan Blue Olive Studio. Audio sudah terpasang (§6). UI sudah final (gaya "Lab Alkemis Malam").
 - **Syarat GDD:** rilis final **tidak boleh** memakai primitive Unity (Cube, Capsule).

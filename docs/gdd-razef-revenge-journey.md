@@ -2,6 +2,8 @@
 
 ## ISAAC'S EQUATION: DUNGEON GATE
 
+> Catatan: "Isaac's Equation: Dungeon Gate" adalah judul kerja awal. Game final bernama **Razef's Revenge Journey**; semua mekanik di dokumen ini tetap berlaku.
+
 **Topik UTS:** Topik 6 – MathGate Tactics (Risk & Battle)
 **Genre:** Top-Down Dungeon Crawler / Tactical Action
 **Platform:** PC (Windows / WebGL)

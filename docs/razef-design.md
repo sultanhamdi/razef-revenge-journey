@@ -1,6 +1,6 @@
 # Razef's Revenge Journey — Dokumen Desain Prototype
 
-Dokumen ini mencatat **semua keputusan desain dan detail implementasi** prototype. Sumber utamanya adalah [GDD](../game_design_document_isaac_s_equation.md). Judul di GDD ("Isaac's Equation: Dungeon Gate") hanya judul sementara. Semua yang **tidak ada di GDD** dan diputuskan saat diskusi ditandai **[Asumsi]**.
+Dokumen ini mencatat **semua keputusan desain dan detail implementasi** prototype. Sumber utamanya adalah [GDD](gdd-razef-revenge-journey.md). Judul di GDD ("Isaac's Equation: Dungeon Gate") hanya judul sementara. Semua yang **tidak ada di GDD** dan diputuskan saat diskusi ditandai **[Asumsi]**.
 
 - **Status:** prototype selesai — game dimulai dari `Assets/_Game/Scenes/MainMenu.unity`, lalu full loop di `Game.unity` (lihat §14 Cara main & debug, §15 Cara build & tes). UI sudah memakai gaya final "Lab Alkemis Malam" (§8).
 - **Engine:** Unity 6000.6.10f1 (seluruh tim, sejak 2026-12-01), URP, Input System baru
