@@ -27,7 +27,20 @@ namespace Razef.AI
         {
             float distance = FlatDistanceToPlayer();
             repathLeft -= dt;
-            if (distance < IdealMin)
+            if (Brain.LastContext.CanSeePlayer && Brain.SquadMLAgent != null && Brain.SquadMLAgent.IsInferenceActive)
+            {
+                if (repathLeft <= 0f)
+                {
+                    repathLeft = 0.2f;
+                    Vector3 mlDir = Brain.SquadMLAgent.DesiredWorldDirection;
+                    if (mlDir.sqrMagnitude > 0.12f)
+                    {
+                        if (!Motor.TryMoveInDirection(mlDir, 2.2f, 0.9f)) Motor.Stop();
+                    }
+                    else Motor.Stop();
+                }
+            }
+            else if (distance < IdealMin)
             {
                 if (repathLeft <= 0f)
                 {

@@ -66,6 +66,15 @@ namespace Razef.AI
         public EnemyPerception Perception { get; private set; }
         public EnemyMotor Motor { get; private set; }
         public EnemyAttack Attack { get; private set; }
+        public ML.SquadEnemyMLAgent SquadMLAgent { get; private set; }
+        public ML.DragonMLAgent DragonMLAgent { get; private set; }
+        public bool HasActiveMLPolicy =>
+            (SquadMLAgent != null && SquadMLAgent.IsInferenceActive)
+            || (DragonMLAgent != null && DragonMLAgent.IsInferenceActive);
+        public string MLPolicyLabel =>
+            DragonMLAgent != null && DragonMLAgent.IsInferenceActive ? "AI: ML-AGENT (PPO)"
+            : SquadMLAgent != null && SquadMLAgent.IsInferenceActive ? "AI: ML-AGENT (PPO · COOP)"
+            : null;
         public EnemyMemory Memory { get; } = new EnemyMemory();
         public ActionScores Scores { get; } = new ActionScores();
         public ActionId CurrentAction { get; private set; } = ActionId.Patrol;
@@ -116,6 +125,8 @@ namespace Razef.AI
             Perception = GetComponent<EnemyPerception>();
             Motor = GetComponent<EnemyMotor>();
             Attack = GetComponent<EnemyAttack>();
+            SquadMLAgent = GetComponent<ML.SquadEnemyMLAgent>();
+            DragonMLAgent = GetComponent<ML.DragonMLAgent>();
         }
 
         public void Initialize(EnemyDefinition definition, EnemySquad squad, LevelRoot level, PlayerCombat player,
@@ -265,6 +276,11 @@ namespace Razef.AI
 
             if (Attack.IsBusy) return; // never abandon a swing mid-windup
             var next = UtilitySelector.Pick(Scores, CurrentAction, tuning.hysteresis);
+            if (Definition.archetype == EnemyArchetype.Dragon && context.IsAware
+                && DragonMLAgent != null && DragonMLAgent.IsInferenceActive)
+            {
+                next = DragonMLAgent.RecommendedAction;
+            }
             if (next != CurrentAction) SwitchTo(next);
         }
 

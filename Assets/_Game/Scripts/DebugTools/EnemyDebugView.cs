@@ -84,7 +84,8 @@ namespace Razef.DebugTools
 
         void DrawLabel()
         {
-            label.text = $"<mark=#000000AA padding=\"6,6,3,3\">{UtilityDebugFormat.FormatPanel(brain.StateLabel, brain.TargetLabel, brain.Scores)}\n{UtilityDebugFormat.FormatSquad(brain.SquadTactic, brain.LastContext.Role)}\n{UtilityDebugFormat.FormatDifficulty(brain.Difficulty)}</mark>";
+            string mlLine = brain.MLPolicyLabel != null ? $"\n<color=#7FFFD4>{brain.MLPolicyLabel}</color>" : "";
+            label.text = $"<mark=#000000AA padding=\"6,6,3,3\">{UtilityDebugFormat.FormatPanel(brain.StateLabel, brain.TargetLabel, brain.Scores)}\n{UtilityDebugFormat.FormatSquad(brain.SquadTactic, brain.LastContext.Role)}\n{UtilityDebugFormat.FormatDifficulty(brain.Difficulty)}{mlLine}</mark>";
             var cam = Camera.main;
             if (cam != null) label.transform.rotation = cam.transform.rotation;
         }

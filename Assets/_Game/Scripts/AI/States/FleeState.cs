@@ -35,6 +35,12 @@ namespace Razef.AI
 
         void Repath()
         {
+            if (Brain.LastContext.CanSeePlayer && Brain.SquadMLAgent != null && Brain.SquadMLAgent.IsInferenceActive)
+            {
+                Vector3 mlDir = Brain.SquadMLAgent.DesiredWorldDirection;
+                if (mlDir.sqrMagnitude > 0.12f && Motor.TryMoveInDirection(mlDir, 2.6f, 0.9f))
+                    return;
+            }
             Vector3 away = Self.position - PlayerPosition;
             away.y = 0f;
             if (away.sqrMagnitude < 1e-4f) away = -Self.forward;

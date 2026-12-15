@@ -61,6 +61,33 @@ namespace Razef.AI
             }
 
             float desired = holding ? context.Player.Reach + Tuning.holdExtraDistance : DesiredDistance(context.HasAttackToken);
+
+            // Cooperative RL steering (VanguardRL .onnx, modulated by DDA Skill): only active in close/mid combat
+            // with direct line of sight. Outside that range (or when blocked by a pillar/wall), NavMesh pathfinding
+            // chases cleanly. Body rotation follows NavMesh travel direction while moving (no sideways sliding) and
+            // faces the player only when stopped.
+            if (context.CanSeePlayer && distance <= 5.5f && Brain.SquadMLAgent != null
+                && Brain.SquadMLAgent.IsInferenceActive && context.Role != SquadRole.Pincer)
+            {
+                repathLeft -= dt;
+                if (repathLeft <= 0f)
+                {
+                    repathLeft = 0.15f;
+                    Vector3 mlDir = Brain.SquadMLAgent.DesiredWorldDirection;
+                    if (mlDir.sqrMagnitude > 0.12f)
+                    {
+                        if (!Motor.TryMoveInDirection(mlDir, 2.2f, 0.9f))
+                            MoveToRing(desired);
+                    }
+                    else
+                    {
+                        Motor.Stop();
+                    }
+                }
+                if (Motor.Agent.isStopped || Motor.HasArrived(0.35f))
+                    Motor.Face(PlayerPosition);
+                return;
+            }
             if (knowsWherePlayerIs && distance <= desired + ArriveSlack)
             {
                 // Waiting for a token (or holding off a dangerous melee player): step around the ring instead of

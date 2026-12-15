@@ -50,6 +50,27 @@ namespace Razef.AI
             return true;
         }
 
+        /// <summary>NavMesh-safe directional steering for RL policies: checks <see cref="NavMesh.Raycast"/> before moving
+        /// so wall-blind neural outputs never push an enemy into a wall/pillar to walk in place. Returns false when
+        /// clearance in <paramref name="direction"/> is below <paramref name="minClearance"/>.</summary>
+        public bool TryMoveInDirection(Vector3 direction, float lookAhead, float minClearance = 0.85f)
+        {
+            direction.y = 0f;
+            if (!agent.isOnNavMesh || !IsFinite(direction) || direction.sqrMagnitude < 1e-4f) return false;
+            Vector3 dir = direction.normalized;
+            Vector3 from = transform.position;
+            Vector3 desired = from + dir * lookAhead;
+            Vector3 target = desired;
+            if (NavMesh.Raycast(from, desired, out var hit, NavMesh.AllAreas))
+            {
+                Vector3 toHit = hit.position - from;
+                toHit.y = 0f;
+                if (toHit.magnitude < minClearance) return false;
+                target = from + dir * Mathf.Max(0.4f, toHit.magnitude - 0.25f);
+            }
+            return MoveTo(target);
+        }
+
         public void Stop()
         {
             if (agent == null || !agent.isOnNavMesh) return;
