@@ -39,6 +39,8 @@ namespace Razef.AI.ML
         float trainingHp;
         float attackCooldownLeft;
         float ddaNoisePhase;
+        float prevGoalDist;
+        bool hasPrevGoalDist;
 
         /// <summary>Latest world-space steering direction produced by the neural policy (modulated by DDA Skill).</summary>
         public Vector3 DesiredWorldDirection { get; private set; }
@@ -75,6 +77,7 @@ namespace Razef.AI.ML
             trainingVelocity = Vector3.zero;
             attackCooldownLeft = 0f;
             DesiredWorldDirection = Vector3.zero;
+            hasPrevGoalDist = false;
 
             float half = coordinator != null ? coordinator.arenaHalfSize - 1f : 6f;
             float spawnDist = archetype == EnemyArchetype.Shooter ? Random.Range(6f, 9f) : Random.Range(3.5f, 6f);
@@ -252,14 +255,23 @@ namespace Razef.AI.ML
             switch (archetype)
             {
                 case EnemyArchetype.Flanker:
+                {
+                    // Potential-based shaping toward 1.2m behind dummy player (anti-reward-hacking: delta cancels if oscillating)
+                    Vector3 behindPoint = dummy.transform.position - dummy.transform.forward * 1.2f;
+                    Vector3 toGoal = behindPoint - transform.position;
+                    toGoal.y = 0f;
+                    float goalDist = toGoal.magnitude;
+                    if (hasPrevGoalDist)
+                        AddReward(Mathf.Clamp((prevGoalDist - goalDist) * 0.15f, -0.05f, 0.05f));
+                    prevGoalDist = goalDist;
+                    hasPrevGoalDist = true;
+
                     if (dummy.IsInFrontalDangerCone(transform.localPosition) && !dummy.InOpening)
                     {
                         AddReward(-0.03f);
                     }
                     else
                     {
-                        if (isBehind && dist < 4.5f)
-                            AddReward(0.006f);
                         if (attackCooldownLeft <= 0f && dist <= trainingAttackRange && isBehind)
                         {
                             attackCooldownLeft = trainingAttackCooldown;
@@ -272,24 +284,33 @@ namespace Razef.AI.ML
                                     && Vector3.Dot(fromPlayer.normalized, allyFromPlayer.normalized) < -0.3f)
                                     pincerBonus = 0.4f;
                             }
-                            AddReward(1.2f + pincerBonus);
+                            AddReward(1.5f + pincerBonus);
                             coordinator.NotifyBackstabScored(this);
                             coordinator.NotifyDummyDamaged(this, trainingDamage * 1.5f);
                         }
                     }
                     break;
+                }
 
                 case EnemyArchetype.Vanguard:
-                    if (dist <= 3.0f)
-                        AddReward(0.004f);
+                {
+                    // Potential-based shaping: hold 2.8m vs dangerous melee, close to 1.4m during opening/ranged/distracted
+                    float desiredRadius = (dummy.IsMelee && !dummy.InOpening && !playerDistracted) ? 2.8f : 1.4f;
+                    float ringError = Mathf.Abs(dist - desiredRadius);
+                    if (hasPrevGoalDist)
+                        AddReward(Mathf.Clamp((prevGoalDist - ringError) * 0.12f, -0.05f, 0.05f));
+                    prevGoalDist = ringError;
+                    hasPrevGoalDist = true;
+
                     if (attackCooldownLeft <= 0f && dist <= trainingAttackRange)
                     {
                         attackCooldownLeft = trainingAttackCooldown;
-                        float timingBonus = (dummy.InOpening || playerDistracted || !dummy.IsMelee) ? 1.0f : 0.5f;
+                        float timingBonus = (dummy.InOpening || playerDistracted || !dummy.IsMelee) ? 1.2f : 0.6f;
                         AddReward(timingBonus);
                         coordinator.NotifyDummyDamaged(this, trainingDamage);
                     }
                     break;
+                }
 
                 case EnemyArchetype.Shooter:
                     if (dist < 3.5f)
