@@ -20,6 +20,8 @@ namespace Razef.Audio
         int kills;
         Door door;
         bool doorWasOpen;
+        float hammerIn = -1f;
+        SoundSet hammerSet;
 
         static AudioLibrary Lib => GameAudio.Library;
 
@@ -29,7 +31,7 @@ namespace Razef.Audio
             controller = game.Player.GetComponent<PlayerController>();
             game.Player.CastStarted += OnCast;
             game.Player.AttackStarted += OnSwing;
-            game.Player.AttackCancelled += GameAudio.CancelCharge;
+            game.Player.AttackCancelled += OnAttackCancelled;
             game.Player.AttackExecuted += OnAttack;
             game.Player.DamageDealt += OnDamageDealt;
             game.Player.Health.Damaged += OnPlayerDamaged;
@@ -47,7 +49,7 @@ namespace Razef.Audio
             {
                 game.Player.CastStarted -= OnCast;
                 game.Player.AttackStarted -= OnSwing;
-                game.Player.AttackCancelled -= GameAudio.CancelCharge;
+                game.Player.AttackCancelled -= OnAttackCancelled;
                 GameAudio.CancelCharge();
                 game.Player.AttackExecuted -= OnAttack;
                 game.Player.DamageDealt -= OnDamageDealt;
@@ -72,11 +74,34 @@ namespace Razef.Audio
         /// about one windup before its thud, so it plays when the swing starts (after any charge).</summary>
         public static bool HammerSoundAtImpact(SoundSet set, AudioLibrary lib) => set != lib.heavyHammer;
 
+        /// <summary>How far ahead of the impact the plain hammer sound starts. Unity's audio buffer (1024 × 4 samples)
+        /// delays what you hear by a few tens of milliseconds, so a sound started on the impact frame lands late.</summary>
+        public const float HammerLead = 0.05f;
+
+        /// <summary>Seconds from the swing to the plain hammer sound: the windup minus <see cref="HammerLead"/>.</summary>
+        public static float HammerSoundDelay(float windup) => Mathf.Max(0f, windup - HammerLead);
+
         void OnSwing(AttackType type, float cooldown)
         {
             if (Lib == null || game.Build.Weapon.id != HammerCharge.WeaponId) return;
             var set = Lib.AttackForBuild(game.Build);
-            if (!HammerSoundAtImpact(set, Lib)) GameAudio.Play(set);
+            if (!HammerSoundAtImpact(set, Lib)) { GameAudio.Play(set); return; }
+            hammerSet = set;
+            hammerIn = HammerSoundDelay(game.Player.CurrentAttack.Windup);
+            if (hammerIn <= 0f) PlayHammer();
+        }
+
+        void PlayHammer()
+        {
+            hammerIn = -1f;
+            if (hammerSet != null) GameAudio.Play(hammerSet);
+        }
+
+        /// <summary>A dodge, death or weapon change mid-windup drops the hit, and with it the hammer sound.</summary>
+        void OnAttackCancelled()
+        {
+            GameAudio.CancelCharge();
+            hammerIn = -1f;
         }
 
         void OnAttack(AttackType type, float cooldown)
@@ -84,8 +109,8 @@ namespace Razef.Audio
             if (Lib == null) return;
             if (game.Build.Weapon.id == HammerCharge.WeaponId)
             {
-                var hammer = Lib.AttackForBuild(game.Build);
-                if (HammerSoundAtImpact(hammer, Lib)) GameAudio.Play(hammer);
+                // Normally already played HammerLead before this; a still-pending one plays now.
+                if (hammerIn >= 0f) PlayHammer();
                 return;
             }
             if (type == AttackType.MagicProjectile && game.Build.Weapon.id == "staff"
@@ -142,6 +167,8 @@ namespace Razef.Audio
         void Update()
         {
             if (game == null || Lib == null) return;
+
+            if (hammerIn >= 0f && (hammerIn -= Time.deltaTime) <= 0f) PlayHammer();
 
             if (game.Kills > kills) GameAudio.Play(Lib.enemyDeath);
             kills = game.Kills;
