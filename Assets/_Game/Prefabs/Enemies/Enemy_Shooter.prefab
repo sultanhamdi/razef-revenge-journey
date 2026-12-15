@@ -145,6 +145,9 @@ GameObject:
   - component: {fileID: 630018458219657683}
   - component: {fileID: 3589682652742906948}
   - component: {fileID: 6036070193418785029}
+  - component: {fileID: 3010016408195120196}
+  - component: {fileID: 1069898002799276332}
+  - component: {fileID: 2760248058402714989}
   m_Layer: 7
   m_Name: Enemy_Shooter
   m_TagString: Untagged
@@ -349,6 +352,79 @@ MonoBehaviour:
   losLine: {fileID: 9809053087965739}
   pathLine: {fileID: 1595924742421695162}
   label: {fileID: 2415544341678974173}
+--- !u!114 &3010016408195120196
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2079633928913792821}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5d1c4e0b1822b495aa52bc52839ecb30, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.ML-Agents::Unity.MLAgents.Policies.BehaviorParameters
+  m_BrainParameters:
+    VectorObservationSize: 10
+    NumStackedVectorObservations: 1
+    m_ActionSpec:
+      m_NumContinuousActions: 2
+      BranchSizes: 
+    VectorActionSize: 02000000i
+    VectorActionDescriptions: []
+    VectorActionSpaceType: 1
+    hasUpgradedBrainParametersWithActionSpec: 1
+  m_Model: {fileID: 5022602860645237092, guid: 2539f43f5ce87ea4b88910a2a0f2f1a4, type: 3}
+  m_InferenceDevice: 0
+  m_BehaviorType: 2
+  m_BehaviorName: ShooterRL
+  TeamId: 0
+  m_UseChildSensors: 1
+  m_UseChildActuators: 1
+  m_DeterministicInference: 0
+  m_ObservableAttributeHandling: 0
+--- !u!114 &1069898002799276332
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2079633928913792821}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2712f5882845f2e4eadb8c8053d22cb3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Razef.Runtime::Razef.AI.ML.SquadEnemyMLAgent
+  agentParameters:
+    maxStep: 0
+  hasUpgradedFromAgentParameters: 1
+  MaxStep: 0
+  trainingMode: 0
+  archetype: 1
+  coordinator: {fileID: 0}
+  trainingMoveSpeed: 6
+  trainingAttackRange: 1.5
+  trainingAttackCooldown: 1
+  trainingDamage: 18
+  trainingMaxHp: 40
+  stepPenalty: -0.001
+  clumpPenalty: -0.005
+  clumpDistance: 1.8
+--- !u!114 &2760248058402714989
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2079633928913792821}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3a5c9d521e5ef4759a8246a07d52221e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.ML-Agents::Unity.MLAgents.DecisionRequester
+  DecisionPeriod: 5
+  DecisionStep: 0
+  TakeActionsBetweenDecisions: 1
 --- !u!1 &2089526469371754990
 GameObject:
   m_ObjectHideFlags: 0
