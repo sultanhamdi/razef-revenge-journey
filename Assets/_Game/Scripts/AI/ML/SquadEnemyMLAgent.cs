@@ -27,8 +27,8 @@ namespace Razef.AI.ML
         public float trainingMaxHp = 40f;
 
         [Header("Reward Tuning")]
-        public float stepPenalty = -0.002f;
-        public float clumpPenalty = -0.015f;
+        public float stepPenalty = -0.001f;
+        public float clumpPenalty = -0.005f;
         public float clumpDistance = 1.8f;
 
         readonly float[] obsBuffer = new float[CombatObservationMath.SquadObservationSize];
@@ -211,11 +211,11 @@ namespace Razef.AI.ML
             Vector3 nextLocal = transform.localPosition + trainingVelocity * dt;
             nextLocal.y = 0.5f;
 
-            // Boundary check
+            // Boundary check (scaled per FixedUpdate tick so wall grazing doesn't drown combat rewards)
             float limit = coordinator.arenaHalfSize;
             if (Mathf.Abs(nextLocal.x) > limit || Mathf.Abs(nextLocal.z) > limit)
             {
-                AddReward(-0.5f);
+                AddReward(-0.02f);
                 nextLocal.x = Mathf.Clamp(nextLocal.x, -limit + 0.2f, limit - 0.2f);
                 nextLocal.z = Mathf.Clamp(nextLocal.z, -limit + 0.2f, limit - 0.2f);
                 trainingVelocity = Vector3.zero;
@@ -254,31 +254,38 @@ namespace Razef.AI.ML
                 case EnemyArchetype.Flanker:
                     if (dummy.IsInFrontalDangerCone(transform.localPosition) && !dummy.InOpening)
                     {
-                        AddReward(-0.6f);
+                        AddReward(-0.03f);
                     }
-                    else if (attackCooldownLeft <= 0f && dist <= trainingAttackRange && isBehind)
+                    else
                     {
-                        attackCooldownLeft = trainingAttackCooldown;
-                        float pincerBonus = 0f;
-                        if (hasAlly)
+                        if (isBehind && dist < 4.5f)
+                            AddReward(0.006f);
+                        if (attackCooldownLeft <= 0f && dist <= trainingAttackRange && isBehind)
                         {
-                            Vector3 allyFromPlayer = allyPos - dummy.transform.position;
-                            allyFromPlayer.y = 0f;
-                            if (allyFromPlayer.sqrMagnitude > 1e-4f && fromPlayer.sqrMagnitude > 1e-4f
-                                && Vector3.Dot(fromPlayer.normalized, allyFromPlayer.normalized) < -0.3f)
-                                pincerBonus = 0.3f;
+                            attackCooldownLeft = trainingAttackCooldown;
+                            float pincerBonus = 0f;
+                            if (hasAlly)
+                            {
+                                Vector3 allyFromPlayer = allyPos - dummy.transform.position;
+                                allyFromPlayer.y = 0f;
+                                if (allyFromPlayer.sqrMagnitude > 1e-4f && fromPlayer.sqrMagnitude > 1e-4f
+                                    && Vector3.Dot(fromPlayer.normalized, allyFromPlayer.normalized) < -0.3f)
+                                    pincerBonus = 0.4f;
+                            }
+                            AddReward(1.2f + pincerBonus);
+                            coordinator.NotifyBackstabScored(this);
+                            coordinator.NotifyDummyDamaged(this, trainingDamage * 1.5f);
                         }
-                        AddReward(1.0f + pincerBonus);
-                        coordinator.NotifyBackstabScored(this);
-                        coordinator.NotifyDummyDamaged(this, trainingDamage * 1.5f);
                     }
                     break;
 
                 case EnemyArchetype.Vanguard:
+                    if (dist <= 3.0f)
+                        AddReward(0.004f);
                     if (attackCooldownLeft <= 0f && dist <= trainingAttackRange)
                     {
                         attackCooldownLeft = trainingAttackCooldown;
-                        float timingBonus = (dummy.InOpening || playerDistracted || !dummy.IsMelee) ? 0.8f : 0.35f;
+                        float timingBonus = (dummy.InOpening || playerDistracted || !dummy.IsMelee) ? 1.0f : 0.5f;
                         AddReward(timingBonus);
                         coordinator.NotifyDummyDamaged(this, trainingDamage);
                     }
@@ -287,14 +294,18 @@ namespace Razef.AI.ML
                 case EnemyArchetype.Shooter:
                     if (dist < 3.5f)
                     {
-                        AddReward(-0.04f); // Punish letting melee player get too close
+                        AddReward(-0.02f); // Punish letting melee player get too close
                     }
-                    else if (attackCooldownLeft <= 0f && dist >= 6.5f && dist <= 12f)
+                    else if (dist >= 6.5f && dist <= 11.5f)
                     {
-                        attackCooldownLeft = trainingAttackCooldown;
-                        float crossfire = playerDistracted ? 0.2f : 0f;
-                        AddReward(0.4f + crossfire);
-                        coordinator.NotifyDummyDamaged(this, trainingDamage);
+                        AddReward(0.004f);
+                        if (attackCooldownLeft <= 0f)
+                        {
+                            attackCooldownLeft = trainingAttackCooldown;
+                            float crossfire = playerDistracted ? 0.3f : 0f;
+                            AddReward(0.6f + crossfire);
+                            coordinator.NotifyDummyDamaged(this, trainingDamage);
+                        }
                     }
                     break;
             }

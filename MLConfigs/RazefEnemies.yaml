@@ -18,7 +18,7 @@ behaviors:
       extrinsic:
         gamma: 0.99
         strength: 1.0
-    max_steps: 250000
+    max_steps: 150000
     time_horizon: 64
     summary_freq: 10000
 
@@ -41,7 +41,7 @@ behaviors:
       extrinsic:
         gamma: 0.99
         strength: 1.0
-    max_steps: 250000
+    max_steps: 150000
     time_horizon: 64
     summary_freq: 10000
 
@@ -64,7 +64,7 @@ behaviors:
       extrinsic:
         gamma: 0.99
         strength: 1.0
-    max_steps: 250000
+    max_steps: 150000
     time_horizon: 64
     summary_freq: 10000
 
@@ -87,6 +87,6 @@ behaviors:
       extrinsic:
         gamma: 0.99
         strength: 1.0
-    max_steps: 200000
+    max_steps: 150000
     time_horizon: 64
     summary_freq: 10000
