@@ -102,8 +102,14 @@ namespace Razef.Core
                 for (int i = 0; i < entry.count; i++)
                 {
                     var spawn = room.enemySpawns[spawnIndex++ % room.enemySpawns.Length];
-                    var enemy = Instantiate(entry.enemy.prefab, spawn.position, Quaternion.LookRotation(Vector3.back), room.transform);
+                    Vector3 spawnPos = spawn.position;
+                    if (UnityEngine.AI.NavMesh.SamplePosition(spawnPos, out var navHit, 2.5f, UnityEngine.AI.NavMesh.AllAreas))
+                        spawnPos = navHit.position;
+                    var enemy = Instantiate(entry.enemy.prefab, spawnPos, Quaternion.LookRotation(Vector3.back), room.transform);
                     enemy.name = $"{entry.enemy.prefab.name}_{spawnIndex}";
+                    var navAgent = enemy.GetComponent<UnityEngine.AI.NavMeshAgent>();
+                    if (navAgent != null && navAgent.enabled && !navAgent.isOnNavMesh)
+                        navAgent.Warp(spawnPos);
                     enemy.GetComponent<EnemyBrain>().Initialize(entry.enemy, Squad, room, player, Difficulty);
                 }
             }
