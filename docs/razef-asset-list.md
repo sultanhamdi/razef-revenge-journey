@@ -74,6 +74,8 @@ Gaya ikon sebaiknya cocok dengan UI sekarang: garis emas/kuningan di atas latar 
 | [x] | Pintu | Slab batu yang turun ke lantai (tidak ada model pintu kayu di paket mana pun) | DungeonModularPack `Wall_A` |
 | [x] | Altar Grimoire | Mimbar kayu (*lectern*) dengan buku sihir raksasa yang terbuka, dikelilingi candelabra | Blue Olive Studio (Magic Book-Stand, Magic Book-Opened, Floor Candle Holder) |
 | [x] | Dekorasi **[opsional]** | Torch dan pilar dungeon, lilin, buku sihir, botol ramuan | DungeonModularPack; Multistory Dungeons 2; Blue Olive Studio |
+| [x] | Bola armilari **[Tambahan]** | Penanda di samping Altar Safe Room, cincinnya berputar | Buatan sendiri (Blender lewat MCP) |
+| [x] | Gugus kristal mana **[Tambahan]** | 3 ukuran, di dinding koridor | Buatan sendiri (Blender lewat MCP) |
 
 Catatan teknis: ukuran prop penghalang sebaiknya mendekati ukuran kotak greybox sekarang. Kalau beda jauh, posisi cover point dan jalur NavMesh ikut berubah, dan perilaku AI perlu dicek ulang.
 
