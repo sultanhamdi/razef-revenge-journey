@@ -24,6 +24,7 @@ namespace Razef.PCG
         const float ObstacleHeight = PlayerController.JumpHeight
             + PlayerController.MaxAirJumps * PlayerController.AirJumpHeight + 0.8f;
         const float PillarSpacing = 0.95f;
+        const int LargeCorridorCrystals = 2; // the large cluster carries a light, so keep it rare
 
         [Header("BSP & Grid Settings")]
         public BSPDungeonSettings settings = new BSPDungeonSettings();
@@ -67,6 +68,7 @@ namespace Razef.PCG
             BuildWallTorches();
             BuildTraps();
             BuildInfernalBossArena();
+            BuildHandmadeProps();
             BuildDungeonDressing();
             BuildDeadEndDecor();
 
@@ -851,6 +853,69 @@ namespace Razef.PCG
                 DungeonTrapKind.TrapDoor => theme.floorTrapDoorPrefab,
                 _ => null
             };
+        }
+
+        /// <summary>The team's own Blender models: the armillary sphere beside the Safe Room altar, mana crystals at
+        /// the dead ends and along the corridor walls. Runs before the dressing with its own random stream, so
+        /// the dressing keeps clear of them.</summary>
+        void BuildHandmadeProps()
+        {
+            if (theme == null) return;
+            var root = new GameObject("HandmadeProps").transform;
+            root.SetParent(levelRoot, false);
+            var rng = new System.Random(unchecked(seed ^ 0x51A7C3D9));
+
+            var safeRoom = Layout.Rooms.FirstOrDefault(room => room.levelIndex == 0);
+            if (theme.armillaryPrefab != null && safeRoom != null)
+                SpawnDecoration(theme.armillaryPrefab, root, ArmillarySpot(safeRoom), Quaternion.identity, 1f,
+                    bottomY: 0f, floorOccupancy: true);
+
+            var used = new List<Vector2Int>();
+            foreach (var cell in Layout.DeadEndTips)
+                if (!NearTrap(cell, 0) && PlaceCrystal(root, cell, theme.largeCrystalPrefab, 1f, rng))
+                    used.Add(cell);
+
+            var small = theme.smallCrystalPrefabs;
+            if (small == null || small.Length == 0) return;
+            var corridor = new List<Vector2Int>();
+            for (int x = 0; x < settings.mapWidth; x++)
+                for (int y = 0; y < settings.mapHeight; y++)
+                    if (Layout.Grid[x, y] == TileType.Corridor) corridor.Add(new Vector2Int(x, y));
+
+            int target = used.Count + Mathf.Max(3, corridor.Count / 5);
+            int large = LargeCorridorCrystals;
+            foreach (var cell in corridor.Where(c => !NearTrap(c, 1)).OrderBy(_ => rng.Next()).ToList())
+            {
+                if (used.Count >= target) break;
+                if (!HasDecorClearance(cell, used, 1)) continue;
+                var prefab = large > 0 ? theme.largeCrystalPrefab : small[rng.Next(small.Length)];
+                if (!PlaceCrystal(root, cell, prefab, large > 0 ? 1f : RandomRange(rng, 0.9f, 1.15f), rng)) continue;
+                used.Add(cell);
+                large--;
+            }
+        }
+
+        /// <summary>Diagonally beside the altar, off the walking lines: well to the side of the line from the player's spawn to
+        /// the altar (or the altar hides it on entry), then as far as possible from the doors.</summary>
+        Vector3 ArmillarySpot(DungeonRoom room)
+        {
+            const float Offset = 2.6f;
+            var altar = Layout.GridToWorldCenter(room.altarCell.x, room.altarCell.y);
+            var spawn = Layout.GridToWorldCenter(room.playerSpawnCell.x, room.playerSpawnCell.y);
+            var view = (altar - spawn).normalized;
+            var busy = room.doorways.Select(d => Layout.GridToWorldCenter(d.cell.x, d.cell.y)).Append(spawn).ToArray();
+            return new[] { (1, 1), (1, -1), (-1, 1), (-1, -1) }
+                .Select(s => altar + new Vector3(s.Item1 * Offset, 0f, s.Item2 * Offset))
+                .OrderByDescending(p => Mathf.RoundToInt(Vector3.Cross(view, p - altar).magnitude * 10f))
+                .ThenByDescending(p => busy.Min(b => (b - p).sqrMagnitude)).First();
+        }
+
+        bool PlaceCrystal(Transform parent, Vector2Int cell, GameObject prefab, float scale, System.Random rng)
+        {
+            if (prefab == null || !CorridorAnchor(cell, rng, out var point, out var inward)) return false;
+            return SpawnDecoration(prefab, parent, point, Quaternion.LookRotation(inward), scale,
+                bottomY: 0f, floorOccupancy: true, rejectFloorOverlap: true, rejectDecorationOverlap: true,
+                backWallPoint: point, wallInward: inward) != null;
         }
 
         void BuildDungeonDressing()

@@ -457,6 +457,17 @@ Aturan GDD "tidak boleh ada primitive di rilis final" berlaku untuk fase aset, b
 
 ---
 
+### Objek 3D buatan sendiri [Tambahan] (2026-12-20)
+
+Dibuat dari nol di Blender lewat MCP (MCP for Blender), tanpa aset toko atau generator AI, untuk syarat mata kuliah Pemodelan 3D (minimal 5 objek). Sumber: `ArtSource/Blender/razef-props.blend`. Model: `Assets/_Game/Art/Models/*.fbx`. Menu `Razef/Build/Handmade Props` membuat material URP dan prefab di `Prefabs/Props/`, lalu mengisi `DungeonTheme`.
+
+| Objek | Di game |
+|---|---|
+| **Bola armilari** (2,08 m; 8.892 segitiga) | Satu di Safe Room, serong di samping Altar dan tidak segaris dengan titik mulai. Tiga cincin berputar di porosnya masing-masing (`ArmillarySpin`, 14, 22, dan 34 derajat per detik), berhenti saat pause. Medali `+ − × ÷` mengacu ke MathGate. |
+| **Gugus kristal mana** (3 ukuran: 1,38 m, 0,87 m, 0,50 m) | Menempel di dinding koridor, sekitar satu per 5 petak koridor (minimal 3 yang dicoba), tidak di dekat jebakan. Dua yang besar memancarkan cahaya ungu. |
+
+Penempatannya di `DungeonGenerator.BuildHandmadeProps`, sebelum dekorasi lain, dengan acakan sendiri dari seed yang sama. Objeknya padat dan ada di layer Obstacle.
+
 ## 11. Struktur Project
 
 ```
@@ -828,3 +839,4 @@ Jadi build melee yang memukul keras akan didorong menjauh, build ranged diserang
 - **2026-12-12**: Merge dungeon dari `main`. Kamera tidak lagi pindah bahu atau terdorong musuh, dan gerakannya di dekat dinding dihaluskan. Di rute uji yang sama (menyusuri dinding ±107 detik): lompatan > 0,5 m dari 144 menjadi 0, ganti sisi dari 96 menjadi 0. Mesh `Arch_A`, `Cliff_004`, `Cliff_005` dibuat Read/Write supaya collider dan NavMesh dungeon bekerja di build.
 - **2026-12-15**: Suara palu biasa diputar saat pukulan mendarat (sebelumnya dentumannya 0,2 s mendahului palu). Play di Editor selalu mulai dari Main Menu (Razef/Play From Main Menu). Cara Main diperbarui (Q, tahan untuk isi tenaga, Bidik / Block, kolom teknik senjata, panah penunjuk) dan tampil setiap kali Mulai ditekan. Total tes: 730.
 - **2026-12-15**: Suara palu biasa masih terasa telat (masukan tim): klip dimulai dari awal dentuman (0,25, bukan 0,28) dan diputar 0,05 s sebelum hantaman untuk menutupi jeda buffer audio.
+- **2026-12-20**: Dua objek 3D buatan sendiri masuk ke game: bola armilari di Safe Room dan gugus kristal mana di koridor (§10). Temuan: generator tidak pernah membuat jalan buntu (0 dari 150 seed), belum diperbaiki. Total tes: 753.
