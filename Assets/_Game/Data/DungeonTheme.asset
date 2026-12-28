@@ -126,6 +126,7 @@ MonoBehaviour:
   bladeTrapPrefab: {fileID: 1863951177994420, guid: 56ba4d3d8b4cefa43b3711410ea1ecd0, type: 3}
   floorTrapDoorPrefab: {fileID: 1637446126582564, guid: a1644dd8880d0594d970514153034e86, type: 3}
   armillaryPrefab: {fileID: 2859157905992985290, guid: 260766d786cbd7d44b8ba6a9e28387e0, type: 3}
+  brazierPrefab: {fileID: 2854453236054459394, guid: 1417b5bc1358669428d33e61433f5cfa, type: 3}
   largeCrystalPrefab: {fileID: 3354454246199980667, guid: 33c500cf29786f947aea1150391269e6, type: 3}
   smallCrystalPrefabs:
   - {fileID: 8840926261645991936, guid: dfc062dabe4cb564a8b200de142a6f96, type: 3}

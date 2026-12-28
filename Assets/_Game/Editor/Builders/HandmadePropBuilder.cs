@@ -14,6 +14,7 @@ namespace Razef.Editor
         public const string ModelDir = "Assets/_Game/Art/Models";
         public const string PrefabDir = "Assets/_Game/Prefabs/Props";
         public const string ArmillaryPath = PrefabDir + "/Armilari.prefab";
+        public const string BrazierPath = PrefabDir + "/TungkuApi.prefab";
         public static readonly string[] CrystalPaths =
         {
             PrefabDir + "/KristalMana_Besar.prefab", PrefabDir + "/KristalMana_Sedang.prefab", PrefabDir + "/KristalMana_Kecil.prefab",
@@ -30,11 +31,13 @@ namespace Razef.Editor
             BuilderUtil.InScratchScene(() =>
             {
                 BuildArmillary(materials);
+                BuildBrazier(materials);
                 foreach (var path in CrystalPaths) BuildCrystal(path, materials);
             });
 
             var theme = AssetDatabase.LoadAssetAtPath<DungeonTheme>(ThemePath);
             theme.armillaryPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(ArmillaryPath);
+            theme.brazierPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(BrazierPath);
             theme.largeCrystalPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(CrystalPaths[0]);
             theme.smallCrystalPrefabs = CrystalPaths.Skip(1).Select(AssetDatabase.LoadAssetAtPath<GameObject>).ToArray();
             EditorUtility.SetDirty(theme);
@@ -54,6 +57,72 @@ namespace Razef.Editor
             };
             AddGlow(root, new Vector3(0f, 1.28f, 0f), new Color(0.35f, 0.8f, 1f), 1.2f, 4.5f);
             Save(root, ArmillaryPath);
+        }
+
+        static void BuildBrazier(Dictionary<string, Material> materials)
+        {
+            var root = Wrap("TungkuApi", materials);
+            AddGlow(root, new Vector3(0f, 1.85f, 0f), new Color(1f, 0.50f, 0.14f), 3.2f, 7.5f);
+            AddBrazierFireParticles(root);
+            Save(root, BrazierPath);
+        }
+
+        static void AddBrazierFireParticles(GameObject root)
+        {
+            var fireMat = AssetDatabase.LoadAssetAtPath<Material>(VFXBuilder.VfxMatDir + "/M_VFX_Fire.mat");
+            if (fireMat == null) return;
+
+            var go = new GameObject("FireVFX");
+            go.transform.SetParent(root.transform, false);
+            go.transform.localPosition = new Vector3(0f, 1.66f, 0f);
+            go.transform.localRotation = Quaternion.Euler(-90f, 0f, 0f);
+
+            var ps = go.AddComponent<ParticleSystem>();
+            var main = ps.main;
+            main.loop = true;
+            main.startLifetime = new ParticleSystem.MinMaxCurve(0.45f, 0.85f);
+            main.startSpeed = new ParticleSystem.MinMaxCurve(0.45f, 1.05f);
+            main.startSize = new ParticleSystem.MinMaxCurve(0.22f, 0.42f);
+            main.startColor = new ParticleSystem.MinMaxGradient(
+                new Color(1f, 0.72f, 0.22f, 0.85f),
+                new Color(1f, 0.32f, 0.05f, 0.90f));
+            main.simulationSpace = ParticleSystemSimulationSpace.Local;
+            main.maxParticles = 32;
+
+            var emission = ps.emission;
+            emission.rateOverTime = 16f;
+
+            var shape = ps.shape;
+            shape.shapeType = ParticleSystemShapeType.Cone;
+            shape.radius = 0.24f;
+            shape.angle = 10f;
+
+            var sizeOverLifetime = ps.sizeOverLifetime;
+            sizeOverLifetime.enabled = true;
+            sizeOverLifetime.size = new ParticleSystem.MinMaxCurve(1f,
+                new AnimationCurve(new Keyframe(0f, 0.65f), new Keyframe(0.35f, 1f), new Keyframe(1f, 0f)));
+
+            var colorOverLifetime = ps.colorOverLifetime;
+            colorOverLifetime.enabled = true;
+            var grad = new Gradient();
+            grad.SetKeys(
+                new[]
+                {
+                    new GradientColorKey(new Color(1f, 0.82f, 0.28f), 0f),
+                    new GradientColorKey(new Color(1f, 0.34f, 0.04f), 0.55f),
+                    new GradientColorKey(new Color(0.25f, 0.04f, 0.01f), 1f),
+                },
+                new[]
+                {
+                    new GradientAlphaKey(0f, 0f),
+                    new GradientAlphaKey(0.85f, 0.2f),
+                    new GradientAlphaKey(0f, 1f),
+                });
+            colorOverLifetime.color = grad;
+
+            var renderer = ps.GetComponent<ParticleSystemRenderer>();
+            renderer.sharedMaterial = fireMat;
+            renderer.renderMode = ParticleSystemRenderMode.Billboard;
         }
 
         static void BuildCrystal(string path, Dictionary<string, Material> materials)
@@ -104,6 +173,10 @@ namespace Razef.Editor
             Make("M_Kristal_Batu", new Color(0.12f, 0.11f, 0.15f), 0f, 0.1f),
             Make("M_Kristal_Mana", new Color(0.07f, 0.02f, 0.42f), 0f, 0.85f, new Color(0.05f, 0.008f, 0.42f) * 0.8f),
             Make("M_Kristal_Ujung", new Color(0.18f, 0.08f, 0.85f), 0f, 0.88f, new Color(0.12f, 0.04f, 0.95f) * 1.6f),
+            Make("M_Tungku_Batu", new Color(0.14f, 0.13f, 0.14f), 0f, 0.14f),
+            Make("M_Tungku_Besi", new Color(0.09f, 0.085f, 0.095f), 0.72f, 0.55f),
+            Make("M_Tungku_Bara", new Color(0.04f, 0.015f, 0.01f), 0f, 0.10f, new Color(0.95f, 0.14f, 0.01f) * 1.4f),
+            Make("M_Tungku_Api", new Color(1.0f, 0.42f, 0.04f), 0f, 0.20f, new Color(1.0f, 0.42f, 0.04f) * 2.6f),
         }.ToDictionary(m => m.name);
 
         static Material Make(string name, Color linear, float metallic, float smoothness, Color? emission = null)

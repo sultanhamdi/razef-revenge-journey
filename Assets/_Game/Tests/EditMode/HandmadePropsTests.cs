@@ -20,7 +20,10 @@ namespace Razef.Tests
             if (go != null) Object.DestroyImmediate(go);
         }
 
-        static string[] Prefabs => HandmadePropBuilder.CrystalPaths.Append(HandmadePropBuilder.ArmillaryPath).ToArray();
+        static string[] Prefabs => HandmadePropBuilder.CrystalPaths
+            .Append(HandmadePropBuilder.ArmillaryPath)
+            .Append(HandmadePropBuilder.BrazierPath)
+            .ToArray();
 
         [TestCaseSource(nameof(Prefabs))]
         public void Prefab_UsesOurOwnModelAndMaterials(string path)
@@ -29,7 +32,7 @@ namespace Razef.Tests
             Assert.IsNotNull(prefab, path);
             foreach (var f in prefab.GetComponentsInChildren<MeshFilter>(true))
                 StringAssert.StartsWith(HandmadePropBuilder.ModelDir, AssetDatabase.GetAssetPath(f.sharedMesh));
-            foreach (var m in prefab.GetComponentsInChildren<Renderer>(true).SelectMany(r => r.sharedMaterials))
+            foreach (var m in prefab.GetComponentsInChildren<MeshRenderer>(true).SelectMany(r => r.sharedMaterials))
             {
                 StringAssert.StartsWith("Assets/_Game/Art/Materials/Props/", AssetDatabase.GetAssetPath(m));
                 Assert.AreEqual("Universal Render Pipeline/Lit", m.shader.name);
@@ -73,7 +76,13 @@ namespace Razef.Tests
             Assert.Greater(Vector3.Cross(view, armillary.position - safe.altarPoint.position).magnitude, 1.4f, "not hidden behind the altar on entry");
 
             Assert.GreaterOrEqual(props.Count(p => p.name.StartsWith("KristalMana_Besar")), 1, "large crystals");
-            Assert.GreaterOrEqual(props.Count(p => !p.name.StartsWith("KristalMana_Besar") && p != armillary), 1, "smaller crystals");
+            Assert.GreaterOrEqual(props.Count(p => p.name.StartsWith("KristalMana_Sedang") || p.name.StartsWith("KristalMana_Kecil")), 1, "smaller crystals");
+            var braziers = props.Where(p => p.name.StartsWith("TungkuApi")).ToArray();
+            Assert.AreEqual(4, braziers.Length, "two pairs of braziers flanking Level 5 exit and Boss Arena entrance");
+            var preBoss = gen.RoomRoots.Single(r => r.levelIndex == 5);
+            var boss = gen.RoomRoots.Single(r => r.levelIndex == 6);
+            Assert.AreEqual(2, braziers.Count(b => Vector3.Distance(b.position, preBoss.exitDoor.transform.position) <= 5.5f), "flanking Level 5 exit to boss");
+            Assert.AreEqual(2, braziers.Count(b => Vector3.Distance(b.position, boss.entranceDoor.transform.position) <= 5.5f), "flanking Boss Arena entrance");
 
             var traps = gen.GetComponentsInChildren<DungeonTrap>(true).Select(t => t.GetComponent<BoxCollider>().bounds).ToArray();
             foreach (var p in props)

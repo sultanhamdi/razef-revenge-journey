@@ -60,6 +60,22 @@ namespace Razef.Core
             Loaded?.Invoke(Current);
         }
 
+        /// <summary>Debug-only: destroys living enemies, projectiles, and corpses in the current room before jumping.</summary>
+        public void ClearCurrentRoomEntities()
+        {
+            foreach (var p in FindObjectsByType<Projectile>(FindObjectsInactive.Include))
+                Destroy(p.gameObject);
+            foreach (var c in FindObjectsByType<Razef.Characters.Corpse>(FindObjectsInactive.Include))
+                Destroy(c.gameObject);
+            if (Squad != null)
+            {
+                foreach (var brain in Squad.Members)
+                    if (brain != null) Destroy(brain.gameObject);
+                Destroy(Squad);
+                Squad = null;
+            }
+        }
+
         public void Load(LevelDefinition definition, PlayerCombat player)
         {
             Unload();

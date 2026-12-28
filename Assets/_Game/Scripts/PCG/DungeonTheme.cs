@@ -67,6 +67,7 @@ namespace Razef.PCG
 
         [Header("Handmade Props (Razef/Build/Handmade Props)")]
         public GameObject armillaryPrefab;
+        public GameObject brazierPrefab;
         public GameObject largeCrystalPrefab;
         public GameObject[] smallCrystalPrefabs = new GameObject[0];
     }

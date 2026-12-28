@@ -112,7 +112,7 @@ namespace Razef.DebugTools
             mapTexture.Apply();
 
             if (seedLabel != null)
-                seedLabel.text = $"DUNGEON MAP · SEED {layout.Seed}";
+                seedLabel.text = $"SEED {layout.Seed} · [0-6] LEVEL · [/] PREV/NEXT · [K] CLEAR";
         }
 
         void RefreshTextureIfNeeded()
@@ -157,7 +157,7 @@ namespace Razef.DebugTools
             panelRt.anchorMax = new Vector2(1f, 0f);
             panelRt.pivot = new Vector2(1f, 0f);
             panelRt.anchoredPosition = new Vector2(-Margin, Margin);
-            panelRt.sizeDelta = new Vector2(MapDisplaySize + 16f, MapDisplaySize + 36f);
+            panelRt.sizeDelta = new Vector2(MapDisplaySize + 64f, MapDisplaySize + 40f);
 
             var bg = panel.AddComponent<Image>();
             bg.color = new Color(0.03f, 0.05f, 0.06f, 0.88f);
@@ -188,7 +188,7 @@ namespace Razef.DebugTools
             labelRt.anchoredPosition = new Vector2(0f, 4f);
             labelRt.sizeDelta = new Vector2(-12f, 22f);
             seedLabel = labelGo.AddComponent<TextMeshProUGUI>();
-            seedLabel.fontSize = 13f;
+            seedLabel.fontSize = 11f;
             seedLabel.alignment = TextAlignmentOptions.Center;
             seedLabel.color = new Color(0.75f, 0.82f, 0.78f, 1f);
 

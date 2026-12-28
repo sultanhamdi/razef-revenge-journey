@@ -870,6 +870,8 @@ namespace Razef.PCG
                 SpawnDecoration(theme.armillaryPrefab, root, ArmillarySpot(safeRoom), Quaternion.identity, 1f,
                     bottomY: 0f, floorOccupancy: true);
 
+            PlaceBossEntranceBraziers(root);
+
             var used = new List<Vector2Int>();
             foreach (var cell in Layout.DeadEndTips)
                 if (!NearTrap(cell, 0) && PlaceCrystal(root, cell, theme.largeCrystalPrefab, 1f, rng))
@@ -908,6 +910,58 @@ namespace Razef.PCG
                 .Select(s => altar + new Vector3(s.Item1 * Offset, 0f, s.Item2 * Offset))
                 .OrderByDescending(p => Mathf.RoundToInt(Vector3.Cross(view, p - altar).magnitude * 10f))
                 .ThenByDescending(p => busy.Min(b => (b - p).sqrMagnitude)).First();
+        }
+
+        void PlaceBossEntranceBraziers(Transform parent)
+        {
+            if (theme.brazierPrefab == null) return;
+
+            // 1. Foreshadowing pair inside Level 5 flanking the exit gate toward the Boss Arena.
+            var preBossRoom = Layout.Rooms.FirstOrDefault(room => room.levelIndex == 5);
+            if (preBossRoom != null && preBossRoom.doorways != null && preBossRoom.doorways.Count > 0)
+            {
+                var exitToBoss = preBossRoom.doorways.Any(d => !d.isEntrance)
+                    ? preBossRoom.doorways.First(d => !d.isEntrance)
+                    : preBossRoom.doorways[0];
+                PlaceFlankingBraziers(parent, preBossRoom, exitToBoss, faceIntoRoom: true);
+            }
+
+            // 2. Monumental pair inside Level 6 (Boss Arena) flanking the entrance gate.
+            var bossRoom = Layout.Rooms.FirstOrDefault(room => room.levelIndex == 6);
+            if (bossRoom != null && bossRoom.doorways != null && bossRoom.doorways.Count > 0)
+            {
+                var entrance = bossRoom.doorways.Any(d => d.isEntrance)
+                    ? bossRoom.doorways.First(d => d.isEntrance)
+                    : bossRoom.doorways[0];
+                PlaceFlankingBraziers(parent, bossRoom, entrance, faceIntoRoom: false);
+            }
+        }
+
+        void PlaceFlankingBraziers(Transform parent, DungeonRoom room, DoorwayCell doorway, bool faceIntoRoom)
+        {
+            float ts = settings.tileSize;
+            Vector3 doorCenter = Layout.GridToWorldCenter(doorway.cell.x, doorway.cell.y);
+            Vector3 outward = new Vector3(doorway.outwardDirection.x, 0f, doorway.outwardDirection.y);
+            if (outward.sqrMagnitude < 0.01f) outward = Vector3.back;
+            outward.Normalize();
+            Vector3 right = Vector3.Cross(Vector3.up, outward).normalized;
+            Quaternion facing = Quaternion.LookRotation(faceIntoRoom ? -outward : outward, Vector3.up);
+
+            float margin = 0.85f;
+            float minX = room.x * ts + margin;
+            float maxX = (room.x + room.width) * ts - margin;
+            float minZ = room.y * ts + margin;
+            float maxZ = (room.y + room.height) * ts - margin;
+
+            Vector3 basePos = doorCenter - outward * (ts * 0.72f);
+            foreach (float side in new[] { -1f, 1f })
+            {
+                Vector3 pos = basePos + right * (side * 2.65f);
+                pos.x = Mathf.Clamp(pos.x, minX, maxX);
+                pos.z = Mathf.Clamp(pos.z, minZ, maxZ);
+                SpawnDecoration(theme.brazierPrefab, parent, pos, facing, 1f,
+                    bottomY: 0f, floorOccupancy: true);
+            }
         }
 
         bool PlaceCrystal(Transform parent, Vector2Int cell, GameObject prefab, float scale, System.Random rng)

@@ -7,6 +7,7 @@ using Razef.Levels;
 using Razef.Player;
 using Razef.Progression;
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
 
 namespace Razef.Core
@@ -28,6 +29,7 @@ namespace Razef.Core
         LevelRoot boundLevel;
         LevelRoot trackedNextRoom;
         EnemySquad boundSquad;
+        bool isDebugJumping;
 
         public GameFlow Flow { get; private set; }
         public PlayerBuild Build { get; private set; }
@@ -86,6 +88,28 @@ namespace Razef.Core
             if (!Flow.IsTerminal) PlayTime += Time.deltaTime;
             // Works while paused too (timeScale 0) so the AI's state can be inspected mid-fight.
             if (Player.Input.ToggleDebugPressed) Razef.DebugTools.AIDebugMode.Toggle();
+            HandleDebugShortcuts();
+        }
+
+        void HandleDebugShortcuts()
+        {
+            if (!Razef.DebugTools.AIDebugMode.Enabled || Flow.IsTerminal || Time.timeScale <= 0f) return;
+            var kb = Keyboard.current;
+            if (kb == null) return;
+
+            if (kb.digit0Key.wasPressedThisFrame || kb.numpad0Key.wasPressedThisFrame) DebugJumpToLevel(0);
+            else if (kb.digit1Key.wasPressedThisFrame || kb.numpad1Key.wasPressedThisFrame) DebugJumpToLevel(1);
+            else if (kb.digit2Key.wasPressedThisFrame || kb.numpad2Key.wasPressedThisFrame) DebugJumpToLevel(2);
+            else if (kb.digit3Key.wasPressedThisFrame || kb.numpad3Key.wasPressedThisFrame) DebugJumpToLevel(3);
+            else if (kb.digit4Key.wasPressedThisFrame || kb.numpad4Key.wasPressedThisFrame) DebugJumpToLevel(4);
+            else if (kb.digit5Key.wasPressedThisFrame || kb.numpad5Key.wasPressedThisFrame) DebugJumpToLevel(5);
+            else if (kb.digit6Key.wasPressedThisFrame || kb.numpad6Key.wasPressedThisFrame) DebugJumpToLevel(6);
+            else if (kb.leftBracketKey.wasPressedThisFrame || kb.pageDownKey.wasPressedThisFrame)
+                DebugJumpToLevel(Mathf.Max(0, Flow.LevelIndex - 1));
+            else if (kb.rightBracketKey.wasPressedThisFrame || kb.pageUpKey.wasPressedThisFrame)
+                DebugJumpToLevel(Mathf.Min(GameFlow.FinalLevel, Flow.LevelIndex + 1));
+            else if (kb.kKey.wasPressedThisFrame)
+                DebugKillAllEnemies();
         }
 
         /// <summary>Resolve "level cleared" only after every Update and coroutine of the frame has run, so a hit that
@@ -117,7 +141,12 @@ namespace Razef.Core
             switch (to)
             {
                 case RunPhase.SafeRoom:
-                    if (from != RunPhase.Choosing)
+                    if (isDebugJumping && levelManager.IsConnectedDungeon)
+                    {
+                        LoadLevel(0);
+                        TrackNextRoomEntry();
+                    }
+                    else if (from != RunPhase.Choosing)
                     {
                         Difficulty.Reset();
                         StartRunDungeon();
@@ -341,6 +370,38 @@ namespace Razef.Core
                 Player.Controller.Teleport(next.playerSpawn.position, next.playerSpawn.rotation);
             }
             Flow.OnDoorPassed();
+        }
+
+        /// <summary>Debug-only (F1): jumps directly to any level (0 = Safe Room, 1–5 = Combat, 6 = Boss Arena)
+        /// and teleports the player cleanly into that room.</summary>
+        public void DebugJumpToLevel(int targetLevel)
+        {
+            if (Flow == null || Flow.IsTerminal || config == null || config.levels == null || config.levels.Length == 0)
+                return;
+            int clamped = Mathf.Clamp(targetLevel, 0, Mathf.Min(GameFlow.FinalLevel, config.levels.Length - 1));
+
+            // Close any previous room's doors and clear lingering enemies before switching rooms.
+            UnbindLevel();
+            levelManager.ClearCurrentRoomEntities();
+            if (levelManager.IsConnectedDungeon)
+                foreach (var r in levelManager.Rooms)
+                    r.SetDoorsOpen(false);
+
+            isDebugJumping = true;
+            try
+            {
+                Flow.DebugJumpToLevel(clamped);
+            }
+            finally
+            {
+                isDebugJumping = false;
+            }
+
+            if (levelManager.Current != null && levelManager.Current.playerSpawn != null)
+            {
+                Player.Controller.Teleport(levelManager.Current.playerSpawn.position, levelManager.Current.playerSpawn.rotation);
+                if (cameraFollow != null) cameraFollow.SnapToTarget();
+            }
         }
     }
 }

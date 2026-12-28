@@ -108,6 +108,16 @@ namespace Razef.Core
             SetPhase(RunPhase.GameOver);
         }
 
+        /// <summary>Debug-only (F1) jump directly to any level: 0 = Safe Room, 1..FinalLevel = Combat/Boss.</summary>
+        public void DebugJumpToLevel(int targetLevel)
+        {
+            targetLevel = Math.Clamp(targetLevel, 0, FinalLevel);
+            LevelIndex = targetLevel;
+            ChoiceMade = false;
+            ClearPending = false;
+            SetPhase(targetLevel == 0 ? RunPhase.SafeRoom : RunPhase.Combat, force: true);
+        }
+
         void SetPhase(RunPhase next, bool force = false)
         {
             var from = Phase;
