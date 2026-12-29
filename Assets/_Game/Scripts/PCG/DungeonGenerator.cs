@@ -394,6 +394,8 @@ namespace Razef.PCG
             {
                 if (theme.pillarBrazierPrefab == null)
                     Debug.LogWarning("[DungeonGenerator] Assign BrazierGem to the dungeon theme's Pillar Brazier Prefab.", theme);
+                else if (!theme.pillarBrazierPrefab.TryGetComponent<PillarBrazier>(out _))
+                    Debug.LogWarning("[DungeonGenerator] BrazierGem needs PillarBrazier to animate its gem.", theme.pillarBrazierPrefab);
             }
 
             foreach (var roomData in Layout.Rooms)
@@ -644,7 +646,10 @@ namespace Razef.PCG
                     floorDecorationBounds.Add(bounds);
                     top = new Vector3(bounds.center.x, bounds.max.y, bounds.center.z);
                 }
-                Instantiate(theme.pillarBrazierPrefab, top, Quaternion.identity, colObj.transform);
+                // Spawn the whole prefab even if the animation component is unavailable.
+                var brazier = Instantiate(theme.pillarBrazierPrefab, top, Quaternion.identity, colObj.transform);
+                if (brazier.TryGetComponent<PillarBrazier>(out var animation))
+                    animation.Configure(i);
             }
 
             var coverRoot = new GameObject("CoverPoints").transform;
