@@ -649,7 +649,7 @@ namespace Razef.PCG
                 // Spawn the whole prefab even if the animation component is unavailable.
                 var brazier = Instantiate(theme.pillarBrazierPrefab, top, Quaternion.identity, colObj.transform);
                 if (brazier.TryGetComponent<PillarBrazier>(out var animation))
-                    animation.Configure(i);
+                    animation.Configure(roomData.levelIndex, i);
             }
 
             var coverRoot = new GameObject("CoverPoints").transform;

@@ -4,6 +4,7 @@ using System.Linq;
 using Razef.AI;
 using Razef.Combat;
 using Razef.Levels;
+using Razef.PCG;
 using Razef.Player;
 using Razef.Progression;
 using UnityEngine;
@@ -138,6 +139,11 @@ namespace Razef.Core
 
         void OnPhaseChanged(RunPhase from, RunPhase to)
         {
+            // Only celebrate a confirmed clear. Returning from the altar must not restart it.
+            if (from == RunPhase.Combat && (to == RunPhase.Cleared || to == RunPhase.Victory) && boundLevel != null)
+                foreach (var brazier in boundLevel.GetComponentsInChildren<PillarBrazier>(true))
+                    brazier.Celebrate();
+
             switch (to)
             {
                 case RunPhase.SafeRoom:

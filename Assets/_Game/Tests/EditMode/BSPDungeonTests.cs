@@ -596,6 +596,43 @@ namespace Razef.Tests
                     || side == 3 && doorway.cell.x == room.x + room.width);
         }
 
+        [Test]
+        public void BraziersMatchThePillarsAndCycleFromTheirRoomColor()
+        {
+            generatorGo = new GameObject("BrazierTestDungeon");
+            var gen = generatorGo.AddComponent<DungeonGenerator>();
+            Assert.IsTrue(gen.GenerateDungeon(TestData.LoadConfig().dungeonTheme, 12345));
+            Assert.IsEmpty(gen.RoomRoots[0].GetComponentsInChildren<PillarBrazier>());
+            var colors = new[] { "FFC51E", "2FEE5B", "52CDFF", "B146FF", "DE0C20", "FF560A" };
+            foreach (var room in gen.RoomRoots.Skip(1))
+            {
+                int level = room.levelIndex;
+                for (int i = 0; i <= colors.Length; i++)
+                {
+                    var tint = PillarBrazier.ColorAt(level, PillarBrazier.SecondsPerColor * i);
+                    Assert.AreEqual(colors[(level - 1 + i) % colors.Length], ColorUtility.ToHtmlStringRGB(tint));
+                }
+
+                foreach (Transform obstacle in room.transform.Find("Obstacles"))
+                {
+                    var brazier = obstacle.GetComponentsInChildren<PillarBrazier>().Single();
+                    var support = level == 6 ? obstacle.Find("BrazierPedestal") : obstacle;
+                    var bounds = support.GetComponent<BoxCollider>().bounds;
+                    var basePoint = new Vector3(bounds.center.x, bounds.max.y, bounds.center.z);
+                    Assert.Less(Vector3.Distance(basePoint, brazier.transform.position), 0.001f);
+                    if (level == 6) Assert.Less(bounds.max.y, 1f);
+                    var glow = brazier.GetComponentInChildren<Light>();
+                    Assert.AreEqual(colors[level - 1], ColorUtility.ToHtmlStringRGB(glow.color));
+                    var meshes = brazier.GetComponentsInChildren<MeshRenderer>();
+                    var gem = meshes.Single(m => m.HasPropertyBlock());
+                    var bowl = meshes.Single(m => !m.HasPropertyBlock());
+                    Assert.AreEqual(bounds.max.y, bowl.bounds.min.y, 0.001f);
+                    Assert.Greater(gem.bounds.min.y, bowl.bounds.max.y);
+                    Assert.Less(Vector3.Distance(glow.transform.position, gem.bounds.center), 0.001f);
+                }
+            }
+        }
+
         [TestCase(89012)]
         [TestCase(2)]
         public void Generator_BossArenaPlacesBothHornsOnTheFloor(int seed)
