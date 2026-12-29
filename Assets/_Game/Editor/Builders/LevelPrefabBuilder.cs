@@ -137,6 +137,8 @@ namespace Razef.Editor
             theme.doorSlabPrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/DungeonModularPack/Prefabs/Wall_A.prefab");
 
             theme.stonePillarPrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/DungeonModularPack/Prefabs/Pillar_B.prefab");
+            theme.pillarBrazierPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(
+                PrefabDir + "/Dressing/BrazierGem.prefab");
             theme.partitionWallPrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/DungeonModularPack/Prefabs/Wall_C.prefab");
             theme.alchemyTablePrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Multistory Dungeons 2/Prefabs/Props/Furniture/Table_01.prefab");
             theme.bookshelfPrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Multistory Dungeons 2/Prefabs/Props/Furniture/Cupboard_Preset_01.prefab");

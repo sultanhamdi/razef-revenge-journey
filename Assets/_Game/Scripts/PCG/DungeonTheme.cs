@@ -18,6 +18,7 @@ namespace Razef.PCG
 
         [Header("Procedural Obstacles")]
         public GameObject stonePillarPrefab;
+        public GameObject pillarBrazierPrefab;
         public GameObject partitionWallPrefab;
         public GameObject alchemyTablePrefab;
         public GameObject bookshelfPrefab;

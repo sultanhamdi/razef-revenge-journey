@@ -390,6 +390,11 @@ namespace Razef.PCG
         void BuildRooms()
         {
             float ts = settings.tileSize;
+            if (theme != null && theme.stonePillarPrefab != null)
+            {
+                if (theme.pillarBrazierPrefab == null)
+                    Debug.LogWarning("[DungeonGenerator] Assign BrazierGem to the dungeon theme's Pillar Brazier Prefab.", theme);
+            }
 
             foreach (var roomData in Layout.Rooms)
             {
@@ -567,6 +572,7 @@ namespace Razef.PCG
         {
             var obsRoot = new GameObject("Obstacles").transform;
             obsRoot.SetParent(parent, false);
+            var pedestalBounds = new List<Bounds>();
 
             for (int i = 0; i < roomData.obstacles.Count; i++)
             {
@@ -617,6 +623,28 @@ namespace Razef.PCG
                 }
                 placedDecorationBounds.Add(box.bounds);
                 floorDecorationBounds.Add(box.bounds);
+
+                if (theme == null || theme.pillarBrazierPrefab == null || visualPrefab == null) continue;
+                var top = pos + Vector3.up * obstacleHeight;
+                if (infernalColumn)
+                {
+                    // Each ceiling-height column gets a short stone plinth on its inner face.
+                    // The lava, crossings and spawn points are on the outer side of this row.
+                    if (theme.stonePillarPrefab == null) continue;
+                    var stand = Instantiate(theme.stonePillarPrefab, colObj.transform, false);
+                    stand.name = "BrazierPedestal";
+                    float direction = Mathf.Sign(roomData.Center.y - obs.cell.y);
+                    stand.transform.localPosition = Vector3.forward * (direction * 1.42f);
+                    stand.transform.localScale = new Vector3(1.24f, 0.45f, 1.24f);
+                    AlignBottomTo(stand.transform, pos.y);
+                    ConfigurePhysicalDecoration(stand);
+                    var bounds = stand.GetComponent<BoxCollider>().bounds;
+                    pedestalBounds.Add(bounds);
+                    placedDecorationBounds.Add(bounds);
+                    floorDecorationBounds.Add(bounds);
+                    top = new Vector3(bounds.center.x, bounds.max.y, bounds.center.z);
+                }
+                Instantiate(theme.pillarBrazierPrefab, top, Quaternion.identity, colObj.transform);
             }
 
             var coverRoot = new GameObject("CoverPoints").transform;
@@ -624,9 +652,11 @@ namespace Razef.PCG
             for (int i = 0; i < roomData.coverPositions.Count; i++)
             {
                 Vector2 p = roomData.coverPositions[i];
+                var point = new Vector3(p.x, 0f, p.y);
+                if (pedestalBounds.Any(b => b.SqrDistance(point) < 0.75f * 0.75f)) continue;
                 var coverObj = new GameObject($"Cover_{i}");
                 coverObj.transform.SetParent(coverRoot, false);
-                coverObj.transform.position = new Vector3(p.x, 0f, p.y);
+                coverObj.transform.position = point;
                 coverObj.AddComponent<CoverPoint>();
             }
             // Corner pillars & perimeter dressing so rooms aren't bare.
