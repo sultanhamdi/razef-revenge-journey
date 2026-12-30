@@ -24,7 +24,7 @@ MonoBehaviour:
   - {fileID: 135990, guid: b83d1fb4a7e14defb6ab7dd86e0ff3af, type: 3}
   - {fileID: 113102, guid: 502607ad5cbe456193f957ac30014e3a, type: 3}
   - {fileID: 195364, guid: 57216b0d7e1f41d396ea9e5bb9117953, type: 3}
-  doorSlabPrefab: {fileID: 3591644860445115680, guid: a55e8b944b49e774899ecb13192840e5, type: 3}
+  doorSlabPrefab: {fileID: 919132149155446097, guid: 778379b3e7314e5294c784022b78ade2, type: 3}
   stonePillarPrefab: {fileID: 4284281026231544544, guid: d2670d0ea7d6e7f4cb7e6be1a5541d46, type: 3}
   pillarBrazierPrefab: {fileID: 3053970116558583992, guid: efe701b854ee3404a99424acc009a4d7, type: 3}
   partitionWallPrefab: {fileID: 2886493347970738491, guid: 0e2a0f88f62841f42ae86ae323be43bf, type: 3}

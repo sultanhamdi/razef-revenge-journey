@@ -134,7 +134,7 @@ namespace Razef.Editor
                 AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Multistory Dungeons 2/Prefabs/Props/Candles_02.prefab"),
                 AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Multistory Dungeons 2/Prefabs/Props/Candles_03.prefab"),
             };
-            theme.doorSlabPrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/DungeonModularPack/Prefabs/Wall_A.prefab");
+            theme.doorSlabPrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Game/Art/Source/GateWall.fbx");
 
             theme.stonePillarPrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/DungeonModularPack/Prefabs/Pillar_B.prefab");
             theme.pillarBrazierPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(

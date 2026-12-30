@@ -531,8 +531,10 @@ namespace Razef.PCG
             {
                 var slab = Instantiate(theme.doorSlabPrefab, panelObj.transform, false);
                 slab.name = "Slab";
-                slab.transform.localPosition = new Vector3(-ts * 0.5f, -gateHeight * 0.5f, 0f);
-                slab.transform.localScale = new Vector3(ts / 4f, gateHeight / 4f, 1.5f);
+                // GateWall is fitted to a 4 x 12 m arch, with its pivot at the sill and its relief facing the room (-Z).
+                slab.transform.localPosition = Vector3.down * (gateHeight * 0.5f);
+                slab.transform.localRotation = Quaternion.identity;
+                slab.transform.localScale = new Vector3(ts / 4f, gateHeight / 12f, 1f);
                 StripNonStaticColliders(slab);
             }
 
